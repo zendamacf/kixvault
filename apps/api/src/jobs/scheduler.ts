@@ -2,6 +2,7 @@ import { Cron } from 'croner';
 import { env } from '../lib/env';
 import { getStoredRates } from '../lib/exchange-rates';
 import { logger } from '../lib/logger';
+import { runMonthlySummaries } from '../lib/monthly-summary';
 import { pruneOldNotifications } from '../lib/notifications';
 import { runWearReminders } from '../lib/wear-reminders';
 import { ratesAreStale, runExchangeRatesRefresh } from './exchange-rates-refresh';
@@ -51,7 +52,21 @@ async function sendWearReminders() {
   }
 }
 
-/** Starts the pricing, exchange-rate, notification-prune and wear-reminder cron jobs. Returns a function that stops them. */
+/** 06:00 on the 1st of each month: summarizes the month that just ended. */
+const MONTHLY_SUMMARY_SCHEDULE = '0 6 1 * *';
+
+async function saveMonthlySummaries() {
+  try {
+    const result = await runMonthlySummaries();
+    logger.log(
+      `Saved ${result.summaries} monthly summaries for ${result.users} users, ${result.notifications} notifications`,
+    );
+  } catch (error) {
+    logger.error('Monthly summaries failed:', error);
+  }
+}
+
+/** Starts the pricing, exchange-rate, notification-prune, wear-reminder and monthly-summary cron jobs. Returns a function that stops them. */
 export function startScheduler(): () => void {
   logger.log(`Pricing scheduler started (schedule: ${env.jobSchedule})`);
   logger.log(`Exchange rates scheduler started (schedule: ${env.exchangeRatesSchedule})`);
@@ -61,7 +76,11 @@ export function startScheduler(): () => void {
     new Cron(env.exchangeRatesSchedule, refreshExchangeRates),
     new Cron(NOTIFICATION_PRUNE_SCHEDULE, pruneNotifications),
     new Cron(WEAR_REMINDER_SCHEDULE, sendWearReminders),
+    new Cron(MONTHLY_SUMMARY_SCHEDULE, saveMonthlySummaries),
   ];
+
+  // Fill past months on first deploy, and catch up when the container was down on the 1st.
+  void saveMonthlySummaries();
 
   // Populate rates on first boot instead of waiting for the next scheduled run.
   getStoredRates()

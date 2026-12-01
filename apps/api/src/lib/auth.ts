@@ -19,6 +19,7 @@ export const lucia = new Lucia(adapter, {
     currency: attributes.currency,
     wearRemindersEnabled: attributes.wearRemindersEnabled,
     wearReminderDays: attributes.wearReminderDays,
+    monthlySummaryEnabled: attributes.monthlySummaryEnabled,
   }),
 });
 
@@ -30,6 +31,7 @@ declare module 'lucia' {
       currency: string;
       wearRemindersEnabled: boolean;
       wearReminderDays: number;
+      monthlySummaryEnabled: boolean;
     };
   }
 }

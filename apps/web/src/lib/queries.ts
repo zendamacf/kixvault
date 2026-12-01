@@ -55,6 +55,7 @@ export type AuthUser = {
   currency: string;
   wearRemindersEnabled: boolean;
   wearReminderDays: number;
+  monthlySummaryEnabled: boolean;
 };
 
 export type WishlistItem = {
@@ -296,3 +297,23 @@ export const notificationsQueryOptions = queryOptions({
   },
   refetchInterval: 60_000,
 });
+
+/** A saved monthly summary, or null when the month has none. */
+export function summaryQueryOptions(month: string) {
+  return queryOptions({
+    queryKey: ['summaries', month],
+    queryFn: async () => {
+      const response = await api.api.summaries[':month'].$get({ param: { month } });
+
+      if (response.status === 404) {
+        return null;
+      }
+
+      if (!response.ok) {
+        throw new Error(i18n.t('errors.loadSummary'));
+      }
+
+      return response.json();
+    },
+  });
+}

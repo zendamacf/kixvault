@@ -65,6 +65,40 @@ function sneakerKey(sneaker: AnalyticsSneaker): string | null {
 }
 
 /**
+ * Returns a function that gives a pair's market price on a date: its most recent snapshot
+ * on or before that date. Null for pairs without a catalog link or an earlier snapshot.
+ */
+export function createPriceLookup(
+  snapshots: AnalyticsSnapshot[],
+): (sneaker: AnalyticsSneaker, date: string) => number | null {
+  const byPair = new Map<string, { date: string; price: number }[]>();
+
+  for (const snapshot of snapshots) {
+    const key = pairKey(snapshot.catalogSource, snapshot.sku, snapshot.size);
+    const list = byPair.get(key) ?? [];
+    list.push({ date: snapshot.snapshotDate, price: Number(snapshot.price) });
+    byPair.set(key, list);
+  }
+
+  for (const list of byPair.values()) {
+    list.sort((a, b) => a.date.localeCompare(b.date));
+  }
+
+  return (sneaker, date) => {
+    const key = sneakerKey(sneaker);
+    const history = key ? byPair.get(key) : undefined;
+    let latest: number | null = null;
+
+    for (const entry of history ?? []) {
+      if (entry.date > date) break;
+      latest = entry.price;
+    }
+
+    return latest;
+  };
+}
+
+/**
  * Total market value of the collection on each snapshot date.
  *
  * Each pair uses its most recent snapshot on or before the date (so a missed snapshot does not

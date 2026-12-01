@@ -272,6 +272,7 @@ export const authRoutes = new Hono<ApiEnv>()
         currency: user.currency,
         wearRemindersEnabled: user.wearRemindersEnabled,
         wearReminderDays: user.wearReminderDays,
+        monthlySummaryEnabled: user.monthlySummaryEnabled,
       },
     });
   });

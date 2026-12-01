@@ -10,7 +10,13 @@ mock.module('@tanstack/react-router', () => ({
     HTMLAnchorElement,
     ComponentProps<'a'> & { to: string; params?: Record<string, string> }
   >(({ to, params, ...props }, ref) => (
-    <a ref={ref} href={to.replace('$sneakerId', params?.sneakerId ?? '')} {...props} />
+    <a
+      ref={ref}
+      href={to
+        .replace('$sneakerId', params?.sneakerId ?? '')
+        .replace('$month', params?.month ?? '')}
+      {...props}
+    />
   )),
 }));
 
@@ -183,5 +189,18 @@ describe('NotificationBell', () => {
     // The first pair is no longer active, so it is not listed.
     expect(screen.queryAllByRole('link')).toHaveLength(1);
     await waitFor(() => expect(posts).toEqual([`/api/notifications/${unread.id}/read`]));
+  });
+
+  test('links a monthly summary to its page', async () => {
+    listBody = {
+      notifications: [{ ...unread, type: 'monthly_summary', data: { month: '2026-11' } }],
+      unreadCount: 1,
+    };
+    renderBell();
+    await screen.findByRole('button', { name: /1 unread/ });
+    openMenu(/1 unread/);
+
+    const item = await screen.findByRole('menuitem', { name: /Your November recap/ });
+    expect(item.getAttribute('href')).toBe('/summaries/2026-11');
   });
 });

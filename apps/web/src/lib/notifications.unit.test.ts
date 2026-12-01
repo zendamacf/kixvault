@@ -86,6 +86,15 @@ describe('getNotificationTarget', () => {
     });
   });
 
+  test('opens the summary page for a monthly summary', () => {
+    const summary = { ...base, type: 'monthly_summary' as const, data: { month: '2026-11' } };
+    expect(getNotificationTarget(summary)).toEqual({ kind: 'summary', month: '2026-11' });
+    expect(getNotificationContent(summary)).toEqual({
+      title: 'Your November recap',
+      body: 'See how your collection did in November.',
+    });
+  });
+
   test('opens nothing for other types', () => {
     expect(getNotificationTarget(base)).toBeNull();
   });

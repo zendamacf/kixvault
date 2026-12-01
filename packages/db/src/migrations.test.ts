@@ -57,6 +57,7 @@ describe.skipIf(!databaseUrl)('migrations', () => {
       'catalog_product_cache',
       'email_verification_tokens',
       'exchange_rates',
+      'monthly_summaries',
       'notifications',
       'password_reset_tokens',
       'price_snapshots',
@@ -123,6 +124,24 @@ describe.skipIf(!databaseUrl)('migrations', () => {
       ['wear_reminder_days', '90'],
       ['wear_reminders_enabled', 'true'],
     ]);
+  });
+
+  test('adds monthly summaries with one row per user and month', async () => {
+    const [{ indexdef }] = await client<{ indexdef: string }[]>`
+      SELECT indexdef
+      FROM pg_indexes
+      WHERE indexname = 'monthly_summaries_user_id_month_unique'
+    `;
+    expect(indexdef).toContain('CREATE UNIQUE INDEX');
+
+    const [{ column_default }] = await client<{ column_default: string | null }[]>`
+      SELECT column_default
+      FROM information_schema.columns
+      WHERE table_schema = 'public'
+        AND table_name = 'users'
+        AND column_name = 'monthly_summary_enabled'
+    `;
+    expect(column_default).toBe('true');
   });
 
   test('adds the departure type enum and its index', async () => {

@@ -1,5 +1,12 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, mock, test } from 'bun:test';
-import { sneakerGallery360Images, sneakerImages, sneakers, sneakerWears } from '@kixvault/db';
+import {
+  monthlySummaries,
+  notifications,
+  sneakerGallery360Images,
+  sneakerImages,
+  sneakers,
+  sneakerWears,
+} from '@kixvault/db';
 import type { CreateSneakerFromCatalogInput, CreateSneakerInput } from '@kixvault/shared';
 import { eq } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/postgres-js';
@@ -1915,6 +1922,160 @@ describe.skipIf(!testDatabaseUrl)('API integration', () => {
       await runReminders(90);
 
       expect((await reminders(cookie))[0]?.images).toEqual([{ sneakerId, url }]);
+    });
+  });
+
+  describe('monthly summaries', () => {
+    const NOW = new Date('2026-12-01T06:00:00Z');
+
+    async function withDb<T>(run: (db: ReturnType<typeof drizzle>) => Promise<T>) {
+      const client = postgres(connectionString, { max: 1 });
+      try {
+        return await run(drizzle(client));
+      } finally {
+        await client.end({ timeout: 5 });
+      }
+    }
+
+    async function createPair(cookie: string, model: string, addedOn: string) {
+      const response = await app.request('/api/sneakers/custom', {
+        method: 'POST',
+        headers: { Cookie: cookie, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ brand: 'Nike', model, size: 10, condition: 'deadstock' }),
+      });
+      const { sneaker } = (await response.json()) as { sneaker: { id: string; userId: string } };
+      await withDb((db) =>
+        db
+          .update(sneakers)
+          .set({ createdAt: new Date(`${addedOn}T12:00:00Z`) })
+          .where(eq(sneakers.id, sneaker.id)),
+      );
+      return sneaker;
+    }
+
+    async function getSummary(cookie: string, month: string) {
+      return app.request(`/api/summaries/${month}`, { headers: { Cookie: cookie } });
+    }
+
+    async function runSummaries() {
+      const { runMonthlySummaries } = await import('../lib/monthly-summary');
+      return runMonthlySummaries(NOW);
+    }
+
+    async function seedCollection() {
+      const { cookie } = await registerTestUser(app, `summary-${crypto.randomUUID()}@example.com`);
+      const sold = await createPair(cookie, 'Sold', '2026-07-10');
+      await withDb((db) =>
+        db
+          .update(sneakers)
+          .set({ departureType: 'sold', departedOn: new Date('2026-08-05') })
+          .where(eq(sneakers.id, sold.id)),
+      );
+      const kept = await createPair(cookie, 'Kept', '2026-10-03');
+      const deleted = await createPair(cookie, 'Deleted', '2026-10-04');
+      await withDb((db) =>
+        db.insert(sneakerWears).values([
+          { sneakerId: deleted.id, userId: deleted.userId, wornOn: '2026-10-10' },
+          { sneakerId: deleted.id, userId: deleted.userId, wornOn: '2026-10-11' },
+          { sneakerId: kept.id, userId: kept.userId, wornOn: '2026-10-12' },
+        ]),
+      );
+      return { cookie, userId: kept.userId, kept, deleted };
+    }
+
+    test('fills past months, skips empty months and notifies only for last month', async () => {
+      const { cookie, userId } = await seedCollection();
+
+      expect(await runSummaries()).toEqual({ users: 1, summaries: 4, notifications: 1 });
+
+      const months = await withDb((db) =>
+        db
+          .select({ month: monthlySummaries.month })
+          .from(monthlySummaries)
+          .where(eq(monthlySummaries.userId, userId))
+          .orderBy(monthlySummaries.month),
+      );
+      expect(months.map((row) => row.month)).toEqual([
+        '2026-07-01',
+        '2026-08-01',
+        '2026-10-01',
+        '2026-11-01',
+      ]);
+
+      const feed = await app.request('/api/notifications', { headers: { Cookie: cookie } });
+      const { notifications: items } = (await feed.json()) as {
+        notifications: Array<{ type: string; data: Record<string, unknown> }>;
+      };
+      expect(items.filter((item) => item.type === 'monthly_summary')).toEqual([
+        expect.objectContaining({ data: { month: '2026-11' } }),
+      ]);
+
+      // A second run changes nothing.
+      expect(await runSummaries()).toEqual({ users: 0, summaries: 0, notifications: 0 });
+    });
+
+    test('saves summaries without a notification when the setting is off', async () => {
+      const { cookie, userId } = await seedCollection();
+      await app.request('/api/settings', {
+        method: 'PATCH',
+        headers: { Cookie: cookie, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ monthlySummaryEnabled: false }),
+      });
+
+      expect(await runSummaries()).toEqual({ users: 1, summaries: 4, notifications: 0 });
+      const rows = await withDb((db) =>
+        db.select().from(notifications).where(eq(notifications.userId, userId)),
+      );
+      expect(rows.map((row) => row.type)).toEqual(['welcome']);
+    });
+
+    test('serves a summary with links to the nearest months', async () => {
+      const { cookie, kept, deleted } = await seedCollection();
+      await runSummaries();
+      await app.request(`/api/sneakers/${deleted.id}`, {
+        method: 'DELETE',
+        headers: { Cookie: cookie },
+      });
+
+      const october = await getSummary(cookie, '2026-10');
+      expect(october.status).toBe(200);
+      const body = (await october.json()) as {
+        previousMonth: string | null;
+        nextMonth: string | null;
+        summary: {
+          wears: number;
+          pairsWorn: number;
+          added: Array<{ sneakerId: string; available: boolean }>;
+          mostWorn: Array<{ sneakerId: string; label: string; count: number; available: boolean }>;
+        };
+      };
+      expect(body.previousMonth).toBe('2026-08');
+      expect(body.nextMonth).toBe('2026-11');
+      expect(body.summary.wears).toBe(3);
+      expect(body.summary.pairsWorn).toBe(2);
+      expect(body.summary.mostWorn).toEqual([
+        expect.objectContaining({
+          sneakerId: deleted.id,
+          label: 'Nike Deleted',
+          count: 2,
+          available: false,
+        }),
+        expect.objectContaining({ sneakerId: kept.id, count: 1, available: true }),
+      ]);
+
+      const november = (await (await getSummary(cookie, '2026-11')).json()) as {
+        nextMonth: string | null;
+      };
+      expect(november.nextMonth).toBeNull();
+
+      expect((await getSummary(cookie, '2026-09')).status).toBe(404);
+      expect((await getSummary(cookie, '2026-13')).status).toBe(400);
+
+      const { cookie: otherCookie } = await registerTestUser(
+        app,
+        `summary-other-${crypto.randomUUID()}@example.com`,
+      );
+      expect((await getSummary(otherCookie, '2026-10')).status).toBe(404);
     });
   });
 });
