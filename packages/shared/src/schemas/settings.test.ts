@@ -18,6 +18,7 @@ describe('updateSettingsSchema', () => {
   test('accepts wear reminder settings without a currency', () => {
     expect(updateSettingsSchema.safeParse({ wearRemindersEnabled: false }).success).toBe(true);
     expect(updateSettingsSchema.safeParse({ wearReminderDays: 30 }).success).toBe(true);
+    expect(updateSettingsSchema.safeParse({ monthlySummaryEnabled: false }).success).toBe(true);
   });
 
   test('rejects wear reminder days out of range or not whole', () => {

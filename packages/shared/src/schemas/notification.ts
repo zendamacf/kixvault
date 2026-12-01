@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { summaryMonthSchema } from './monthly-summary';
 
 /**
  * Data stored with each notification type. The API stores only the type and this data;
@@ -19,6 +20,8 @@ export const notificationDataSchemas = {
   wear_reminder_bundle: z.object({
     sneakerIds: z.array(z.string().uuid()).min(1),
   }),
+  /** Links to the summary page for `month` (`YYYY-MM`). */
+  monthly_summary: z.object({ month: summaryMonthSchema }),
 } as const;
 
 export type NotificationType = keyof typeof notificationDataSchemas;

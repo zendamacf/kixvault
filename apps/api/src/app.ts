@@ -14,6 +14,7 @@ import { notificationRoutes } from './routes/notifications';
 import { settingsRoutes } from './routes/settings';
 import { sneakerRoutes } from './routes/sneakers';
 import { statsRoutes } from './routes/stats';
+import { summaryRoutes } from './routes/summaries';
 import { wearRoutes } from './routes/wears';
 import { wishlistRoutes } from './routes/wishlist';
 import type { ApiEnv } from './types';
@@ -54,6 +55,7 @@ export const app = withSentry
   .route('/api/settings', settingsRoutes)
   .route('/api/sneakers', sneakerRoutes)
   .route('/api/stats', statsRoutes)
+  .route('/api/summaries', summaryRoutes)
   .route('/api/wears', wearRoutes)
   .route('/api/wishlist', wishlistRoutes);
 

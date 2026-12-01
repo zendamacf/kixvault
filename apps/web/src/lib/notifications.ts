@@ -7,6 +7,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { getActiveLocale, i18n } from '@/i18n';
 import { api } from '@/lib/api';
+import { formatSummaryMonth } from '@/lib/summaries';
 import { formatDate } from '@/lib/utils';
 import { parseIsoDate } from '@/lib/wears';
 
@@ -15,7 +16,8 @@ type NotificationContent = { title: string; body: string };
 /** What happens when a notification is selected. */
 export type NotificationTarget =
   | { kind: 'sneaker'; sneakerId: string }
-  | { kind: 'pairs'; sneakerIds: string[] };
+  | { kind: 'pairs'; sneakerIds: string[] }
+  | { kind: 'summary'; month: string };
 
 /**
  * Text for each notification type. The mapped type makes TypeScript fail
@@ -53,9 +55,19 @@ const contentByType: {
       body: i18n.t('notifications.types.wear_reminder_bundle.body'),
     };
   },
+  monthly_summary: (data) => {
+    const parsed = notificationDataSchemas.monthly_summary.safeParse(data);
+    if (!parsed.success) return null;
+
+    const month = formatSummaryMonth(parsed.data.month, { year: false });
+    return {
+      title: i18n.t('notifications.types.monthly_summary.title', { month }),
+      body: i18n.t('notifications.types.monthly_summary.body', { month }),
+    };
+  },
 };
 
-/** The pair page or list of pairs a notification opens, or null when it opens nothing. */
+/** The page or list a notification opens, or null when it opens nothing. */
 export function getNotificationTarget(notification: Notification): NotificationTarget | null {
   if (notification.type === 'wear_reminder') {
     const parsed = notificationDataSchemas.wear_reminder.safeParse(notification.data);
@@ -65,6 +77,11 @@ export function getNotificationTarget(notification: Notification): NotificationT
   if (notification.type === 'wear_reminder_bundle') {
     const parsed = notificationDataSchemas.wear_reminder_bundle.safeParse(notification.data);
     return parsed.success ? { kind: 'pairs', sneakerIds: parsed.data.sneakerIds } : null;
+  }
+
+  if (notification.type === 'monthly_summary') {
+    const parsed = notificationDataSchemas.monthly_summary.safeParse(notification.data);
+    return parsed.success ? { kind: 'summary', month: parsed.data.month } : null;
   }
 
   return null;

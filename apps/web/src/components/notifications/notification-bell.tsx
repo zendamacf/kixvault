@@ -32,7 +32,7 @@ function NotificationImage({
   target,
 }: {
   notification: Notification;
-  target: NotificationTarget;
+  target: Exclude<NotificationTarget, { kind: 'summary' }>;
 }) {
   const thumbnail = (
     <SneakerThumbnail
@@ -145,7 +145,7 @@ export function NotificationBell() {
                   >
                     {unread ? <span className="sr-only">{t('notifications.unread')}</span> : null}
                   </span>
-                  {target ? (
+                  {target && target.kind !== 'summary' ? (
                     <NotificationImage notification={notification} target={target} />
                   ) : null}
                   <span className="flex min-w-0 flex-col gap-0.5">
@@ -173,6 +173,21 @@ export function NotificationBell() {
                     onSelect={markItemRead}
                   >
                     <Link to="/sneakers/$sneakerId" params={{ sneakerId: target.sneakerId }}>
+                      {content}
+                    </Link>
+                  </DropdownMenuItem>
+                );
+              }
+
+              if (target?.kind === 'summary') {
+                return (
+                  <DropdownMenuItem
+                    key={notification.id}
+                    asChild
+                    className={cn(className, 'cursor-pointer')}
+                    onSelect={markItemRead}
+                  >
+                    <Link to="/summaries/$month" params={{ month: target.month }}>
                       {content}
                     </Link>
                   </DropdownMenuItem>

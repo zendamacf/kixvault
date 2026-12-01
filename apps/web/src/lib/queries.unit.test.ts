@@ -13,6 +13,7 @@ describe('sessionQueryOptions', () => {
             currency: 'USD',
             wearRemindersEnabled: true,
             wearReminderDays: 90,
+            monthlySummaryEnabled: true,
           },
         }),
     });
@@ -29,6 +30,7 @@ describe('sessionQueryOptions', () => {
         currency: 'USD',
         wearRemindersEnabled: true,
         wearReminderDays: 90,
+        monthlySummaryEnabled: true,
       },
     });
   });

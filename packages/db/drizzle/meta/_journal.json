@@ -162,6 +162,13 @@
       "when": 1796123846925,
       "tag": "0022_wear_reminders",
       "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1796125773704,
+      "tag": "0023_monthly_summaries",
+      "breakpoints": true
     }
   ]
 }

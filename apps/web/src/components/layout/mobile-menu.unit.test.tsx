@@ -38,6 +38,7 @@ function renderMenu(pathname = '/wears') {
           currency: 'USD',
           wearRemindersEnabled: true,
           wearReminderDays: 90,
+          monthlySummaryEnabled: true,
         }}
         pathname={pathname}
       />

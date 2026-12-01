@@ -33,6 +33,7 @@ describe('AppShell', () => {
         currency: 'USD',
         wearRemindersEnabled: true,
         wearReminderDays: 90,
+        monthlySummaryEnabled: true,
       },
     });
 
@@ -59,6 +60,7 @@ describe('AppShell', () => {
         currency: 'USD',
         wearRemindersEnabled: true,
         wearReminderDays: 90,
+        monthlySummaryEnabled: true,
       },
     });
 

@@ -102,7 +102,7 @@ function SettingsPage() {
         </p>
       </section>
 
-      <WearReminderSettings />
+      <NotificationSettings />
 
       <section className="space-y-4 rounded-2xl bg-card p-5 ring-1 ring-border sm:p-6">
         <div className="space-y-1">
@@ -118,7 +118,8 @@ function SettingsPage() {
   );
 }
 
-function WearReminderSettings() {
+/** The Notifications section: wear reminders and the monthly summary. */
+function NotificationSettings() {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
   const { data: session } = useQuery(sessionQueryOptions);
@@ -216,6 +217,48 @@ function WearReminderSettings() {
           })}
         </p>
       </div>
+
+      <MonthlySummarySetting />
     </section>
+  );
+}
+
+function MonthlySummarySetting() {
+  const { t } = useTranslation();
+  const queryClient = useQueryClient();
+  const { data: session } = useQuery(sessionQueryOptions);
+  const enabled = session?.user?.monthlySummaryEnabled ?? true;
+
+  const mutation = useMutation({
+    mutationFn: async (monthlySummaryEnabled: boolean) => {
+      const response = await api.api.settings.$patch({ json: { monthlySummaryEnabled } });
+
+      if (!response.ok) {
+        throw new Error(await parseApiError(response, t('settingsPage.monthlySummarySaveError')));
+      }
+    },
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: sessionQueryOptions.queryKey });
+      toast.success(t('settingsPage.monthlySummarySaved'));
+    },
+    onError: (error) => toast.error(error.message),
+  });
+
+  return (
+    <div className="flex items-start justify-between gap-4 border-t border-border pt-4">
+      <div className="space-y-1">
+        <Label htmlFor="monthly-summary">{t('settingsPage.monthlySummaryLabel')}</Label>
+        <p id="monthly-summary-description" className="text-sm text-muted-foreground">
+          {t('settingsPage.monthlySummaryDescription')}
+        </p>
+      </div>
+      <Switch
+        id="monthly-summary"
+        aria-describedby="monthly-summary-description"
+        checked={enabled}
+        onCheckedChange={(checked) => mutation.mutate(checked)}
+        disabled={mutation.isPending}
+      />
+    </div>
   );
 }

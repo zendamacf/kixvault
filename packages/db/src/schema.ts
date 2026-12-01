@@ -39,6 +39,8 @@ export const users = pgTable('users', {
   /** When true, the daily job reminds the user about pairs not worn for `wearReminderDays`. */
   wearRemindersEnabled: boolean('wear_reminders_enabled').notNull().default(true),
   wearReminderDays: integer('wear_reminder_days').notNull().default(90),
+  /** When true, a notification links to each new monthly summary. Summaries are saved either way. */
+  monthlySummaryEnabled: boolean('monthly_summary_enabled').notNull().default(true),
   createdAt: timestamp('created_at', { withTimezone: true, mode: 'date' }).notNull().defaultNow(),
 });
 
@@ -173,6 +175,27 @@ export const notifications = pgTable(
   ],
 );
 
+/**
+ * One saved summary of a user's collection for one calendar month (UTC). The job fills
+ * past months once and adds each new month on the 1st. `data` follows the shared
+ * `monthlySummaryDataSchema` for its `version`.
+ */
+export const monthlySummaries = pgTable(
+  'monthly_summaries',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    userId: text('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    /** First day of the month. */
+    month: date('month', { mode: 'string' }).notNull(),
+    version: integer('version').notNull(),
+    data: jsonb('data').$type<Record<string, unknown>>().notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true, mode: 'date' }).notNull().defaultNow(),
+  },
+  (table) => [uniqueIndex('monthly_summaries_user_id_month_unique').on(table.userId, table.month)],
+);
+
 export const sneakerWears = pgTable(
   'sneaker_wears',
   {
@@ -233,6 +256,7 @@ export const usersRelations = relations(users, ({ many }) => ({
   sneakers: many(sneakers),
   auditEvents: many(auditEvents),
   notifications: many(notifications),
+  monthlySummaries: many(monthlySummaries),
   wishlistItems: many(wishlistItems),
   sneakerWears: many(sneakerWears),
   emailVerificationTokens: many(emailVerificationTokens),
@@ -263,6 +287,13 @@ export const wishlistItemsRelations = relations(wishlistItems, ({ one }) => ({
 export const auditEventsRelations = relations(auditEvents, ({ one }) => ({
   user: one(users, {
     fields: [auditEvents.userId],
+    references: [users.id],
+  }),
+}));
+
+export const monthlySummariesRelations = relations(monthlySummaries, ({ one }) => ({
+  user: one(users, {
+    fields: [monthlySummaries.userId],
     references: [users.id],
   }),
 }));

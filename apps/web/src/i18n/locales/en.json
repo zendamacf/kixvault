@@ -189,7 +189,8 @@
     "retireSneaker": "Failed to retire pair",
     "restoreSneaker": "Failed to restore pair",
     "loadNotifications": "Failed to load notifications",
-    "markNotificationsRead": "Failed to mark notifications as read"
+    "markNotificationsRead": "Failed to mark notifications as read",
+    "loadSummary": "Could not load this summary."
   },
   "condition": {
     "deadstock": "Deadstock",
@@ -416,7 +417,11 @@
     "wearReminderDaysLabel": "Remind me after this many days without a wear",
     "wearReminderDaysHint": "From {{min}} to {{max}} days.",
     "remindersSaved": "Wear reminders updated.",
-    "remindersSaveError": "Could not update your wear reminders."
+    "remindersSaveError": "Could not update your wear reminders.",
+    "monthlySummaryLabel": "Monthly summary",
+    "monthlySummaryDescription": "Get a notification with a summary of your collection on the first day of each month.",
+    "monthlySummarySaved": "Monthly summary updated.",
+    "monthlySummarySaveError": "Could not update your monthly summary setting."
   },
   "activityPage": {
     "back": "Back to collection",
@@ -703,6 +708,10 @@
         "title_one": "{{count}} pair needs some wear",
         "title_other": "{{count}} pairs need some wear",
         "body": "You have not worn these pairs in a while. Select to see them."
+      },
+      "monthly_summary": {
+        "title": "Your {{month}} recap",
+        "body": "See how your collection did in {{month}}."
       }
     },
     "unwornPairs": {
@@ -714,5 +723,36 @@
       "empty": "These pairs are no longer in your vault.",
       "loadError": "Could not load these pairs."
     }
+  },
+  "summaries": {
+    "eyebrow": "Monthly summary",
+    "navLabel": "Other months",
+    "previous": "Previous month, {{month}}",
+    "next": "Next month, {{month}}",
+    "notFound": "There is no summary for this month.",
+    "stats": {
+      "value": "Collection value",
+      "priceChange": "Price change",
+      "wears": "Wears",
+      "pairsWorn": "Pairs worn"
+    },
+    "value": {
+      "title": "Value",
+      "description": "Market value at the end of the month. Price change counts only pairs you had for the whole month.",
+      "priceChange": "Price change",
+      "added_one": "{{count}} pair added",
+      "added_other": "{{count}} pairs added",
+      "retired_one": "{{count}} pair retired",
+      "retired_other": "{{count}} pairs retired",
+      "end": "Value at month end"
+    },
+    "mostWorn": {
+      "title": "Most worn",
+      "empty": "No wears logged this month."
+    },
+    "added_one": "{{count}} pair added",
+    "added_other": "{{count}} pairs added",
+    "retired_one": "{{count}} pair retired",
+    "retired_other": "{{count}} pairs retired"
   }
 }
