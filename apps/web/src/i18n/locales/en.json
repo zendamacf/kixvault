@@ -666,5 +666,9 @@
       "title": "No pairs left that way",
       "description": "Try another type, or reset the filter."
     }
+  },
+  "pwa": {
+    "updateAvailable": "A new version of {{appName}} is available.",
+    "reload": "Reload"
   }
 }

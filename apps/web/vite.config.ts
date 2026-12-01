@@ -5,6 +5,8 @@ import tailwindcss from '@tailwindcss/vite';
 import { tanstackRouter } from '@tanstack/router-plugin/vite';
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vite';
+import { VitePWA } from 'vite-plugin-pwa';
+import { pwaManifest } from './src/lib/pwa-manifest';
 
 const rootDir = path.dirname(fileURLToPath(import.meta.url));
 
@@ -19,6 +21,22 @@ export default defineConfig({
     }),
     react(),
     tailwindcss(),
+    VitePWA({
+      // PwaUpdatePrompt registers the service worker and asks the user before it reloads.
+      registerType: 'prompt',
+      injectRegister: false,
+      manifest: pwaManifest,
+      includeAssets: ['favicon.svg', 'apple-touch-icon-180x180.png'],
+      workbox: {
+        // Cache only the app shell. API responses and sneaker images always go to the network.
+        globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
+        // The container writes runtime-config.js at start-up, so it must never be precached.
+        globIgnores: ['runtime-config.js', '**/*.map'],
+        navigateFallback: 'index.html',
+        navigateFallbackDenylist: [/^\/api\//],
+        cleanupOutdatedCaches: true,
+      },
+    }),
     ...(process.env.SENTRY_AUTH_TOKEN
       ? [
           sentryVitePlugin({

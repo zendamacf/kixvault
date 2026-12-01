@@ -12,6 +12,16 @@ Styling is Tailwind v4 with the tokens in `src/index.css`.
 - **Sneaker artwork:** the brand mark and silhouette share `src/components/layout/sneaker-art.ts`. `public/favicon.svg` is a static copy, and `sneaker-art.unit.test.ts` fails if the two drift apart.
 - **Motion:** the brand mark's eyelets animate on hover, and only colours change. Avoid rotate and scale on small graphics, which render with jagged edges. The only other motion is the confetti in `src/lib/celebrate.ts`, shown when a sneaker is added or a grail moves to the collection. It is off when the user prefers reduced motion.
 
+## Installable app (PWA)
+
+The app is a Progressive Web App, set up by `vite-plugin-pwa` in `vite.config.ts`.
+
+- **Manifest:** `src/lib/pwa-manifest.ts`. Browsers offer "Install" (or "Add to Home Screen" on iOS) only in a production build served over HTTPS or on `localhost`. The service worker is off in `bun run dev`. Use `bun run build && bun run preview` to try it.
+- **Icons:** the PNG icons in `public/` are made from `public/favicon.svg` by `bun run pwa:icons` (config in `pwa-assets.config.ts`). Run it again and commit the PNGs when the artwork changes. Installed icons always use the default orange, because manifest icons cannot follow the colorway. `ThemeFavicon` keeps the `theme-color` meta tag in the active colorway's chrome colour.
+- **Service worker:** it precaches only the built app shell. API calls, sneaker images and `runtime-config.js` always go to the network, and there is no offline mode.
+- **Updates:** `PwaUpdatePrompt` checks for a new version every hour and when the app is shown again. It then shows a toast with **Reload**. The app never reloads by itself, so a half-filled form is not lost.
+- **Caching:** `nginx.conf` sends `no-cache` for `index.html`, `sw.js`, the manifest and `runtime-config.js`, and a one-year `immutable` cache for the hashed files in `/assets/`. If you put a CDN or proxy in front of the `web` container, keep these headers.
+
 ## Internationalization
 
 The app uses [i18next](https://www.i18next.com/) and [react-i18next](https://react.i18next.com/). English (`en`, US spelling) is the only locale today and the fallback for any other.
