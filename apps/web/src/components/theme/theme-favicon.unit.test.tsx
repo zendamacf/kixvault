@@ -4,17 +4,24 @@ import { SNEAKER_PAIR_BACK_PATH, SNEAKER_PAIR_FRONT_PATH } from '../layout/sneak
 import { buildFaviconSvg, ThemeFavicon } from './theme-favicon';
 
 let link: HTMLLinkElement;
+let themeColor: HTMLMetaElement;
 
 beforeEach(() => {
   link = document.createElement('link');
   link.rel = 'icon';
   link.href = '/favicon.svg';
   document.head.append(link);
+
+  themeColor = document.createElement('meta');
+  themeColor.name = 'theme-color';
+  themeColor.content = '#121317';
+  document.head.append(themeColor);
 });
 
 afterEach(() => {
   cleanup();
   link.remove();
+  themeColor.remove();
   document.documentElement.removeAttribute('style');
   document.documentElement.removeAttribute('data-theme');
 });
@@ -49,5 +56,23 @@ describe('ThemeFavicon', () => {
     render(<ThemeFavicon />);
 
     expect(link.getAttribute('href')).toBe('/favicon.svg');
+  });
+
+  test('sets theme-color from the chrome colour and follows theme changes', async () => {
+    document.documentElement.style.setProperty('--chrome', 'hsl(220 14% 8%)');
+    render(<ThemeFavicon />);
+
+    expect(themeColor.content).toBe('hsl(220 14% 8%)');
+
+    document.documentElement.style.setProperty('--chrome', 'hsl(218 50% 12%)');
+    document.documentElement.setAttribute('data-theme', 'unc');
+
+    await waitFor(() => expect(themeColor.content).toBe('hsl(218 50% 12%)'));
+  });
+
+  test('leaves the static theme-color alone when the theme has no chrome colour', () => {
+    render(<ThemeFavicon />);
+
+    expect(themeColor.content).toBe('#121317');
   });
 });
