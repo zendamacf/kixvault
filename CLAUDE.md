@@ -42,6 +42,12 @@ bun run --cwd apps/web dev            # :5173, proxies /api to the API
 
 **Database (`packages/db`).** `src/schema.ts` is the Drizzle schema; migrations in `drizzle/` are generated with `db:generate` and applied with `db:migrate` — never hand-edit generated SQL/snapshots. The API imports the client/schema from `@kixvault/db`.
 
+Each migration must have its `drizzle/NNNN_*.sql` file, its `drizzle/meta/NNNN_snapshot.json` file and its `drizzle/meta/_journal.json` entry, committed together:
+- For schema changes, edit `schema.ts`, then run `db:generate`. Do not write the SQL, snapshot or journal entry by hand. `db:generate` diffs against the latest snapshot, so a missing snapshot makes it regenerate old changes.
+- For data-only or custom SQL (backfills, `UPDATE`/`DELETE`), run `bun run --cwd packages/db db:generate --custom --name <name>` and put the SQL in the empty file it creates. This also writes the snapshot.
+- Extra data SQL in a generated migration is fine, but the schema statements must match what `schema.ts` declares (for example `uniqueIndex()` → `CREATE UNIQUE INDEX`, `unique()` → `ADD CONSTRAINT ... UNIQUE`).
+- After any change in `drizzle/`, `db:generate` must report "No schema changes" and `bunx drizzle-kit check` must pass.
+
 **Web (`apps/web`).** Vite + React 19, TanStack Router (file-based, routes in `src/routes/`, generated `routeTree.gen.ts` is not hand-edited), TanStack Query (`src/lib/queries.ts`), Tailwind v4. Components in `src/components/` must not import from routes. Protected routes redirect to `/login` when no session cookie exists. Runtime config comes from `public/runtime-config.js` (written by the container entrypoint), not build-time env.
 
 Read `apps/web/README.md` before UI work. Key points:
