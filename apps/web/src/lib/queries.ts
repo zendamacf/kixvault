@@ -279,3 +279,18 @@ export function wearsQueryOptions(range: { from: string; to: string }) {
     },
   });
 }
+
+/** The latest notifications and the unread count, polled so the bell badge stays current. */
+export const notificationsQueryOptions = queryOptions({
+  queryKey: ['notifications'],
+  queryFn: async () => {
+    const response = await api.api.notifications.$get({ query: {} });
+
+    if (!response.ok) {
+      throw new Error(i18n.t('errors.loadNotifications'));
+    }
+
+    return response.json();
+  },
+  refetchInterval: 60_000,
+});

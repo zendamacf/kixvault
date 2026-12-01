@@ -149,6 +149,24 @@ export const auditEvents = pgTable(
   (table) => [index('audit_events_user_id_created_at_idx').on(table.userId, table.createdAt)],
 );
 
+export const notifications = pgTable(
+  'notifications',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    userId: text('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    type: text('type').notNull(),
+    data: jsonb('data').$type<Record<string, unknown>>().notNull().default({}),
+    createdAt: timestamp('created_at', { withTimezone: true, mode: 'date' }).notNull().defaultNow(),
+    readAt: timestamp('read_at', { withTimezone: true, mode: 'date' }),
+  },
+  (table) => [
+    index('notifications_user_id_created_at_idx').on(table.userId, table.createdAt),
+    index('notifications_created_at_idx').on(table.createdAt),
+  ],
+);
+
 export const sneakerWears = pgTable(
   'sneaker_wears',
   {
@@ -208,6 +226,7 @@ export const usersRelations = relations(users, ({ many }) => ({
   sessions: many(sessions),
   sneakers: many(sneakers),
   auditEvents: many(auditEvents),
+  notifications: many(notifications),
   wishlistItems: many(wishlistItems),
   sneakerWears: many(sneakerWears),
   emailVerificationTokens: many(emailVerificationTokens),
@@ -238,6 +257,13 @@ export const wishlistItemsRelations = relations(wishlistItems, ({ one }) => ({
 export const auditEventsRelations = relations(auditEvents, ({ one }) => ({
   user: one(users, {
     fields: [auditEvents.userId],
+    references: [users.id],
+  }),
+}));
+
+export const notificationsRelations = relations(notifications, ({ one }) => ({
+  user: one(users, {
+    fields: [notifications.userId],
     references: [users.id],
   }),
 }));
