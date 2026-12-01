@@ -23,7 +23,9 @@ describe('nginx.conf caching', () => {
     for (const block of locationBlocks) {
       expect(block).not.toContain('add_header');
     }
-    expect(nginxConfig).toContain('add_header Cache-Control $cache_control always;');
+    expect(nginxConfig).toContain('add_header Cache-Control $cache_control;');
+    // With "always", a 404 under /assets/ would be cached for a year.
+    expect(nginxConfig).not.toContain('add_header Cache-Control $cache_control always');
   });
 
   test('revalidates index.html and the files a new deploy must replace', () => {

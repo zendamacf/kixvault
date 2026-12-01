@@ -1,6 +1,6 @@
 import type { ManifestOptions } from 'vite-plugin-pwa';
 
-/** Dark chrome colour of the header (`--chrome` in the default theme). Same as pwa-assets.config.ts. */
+/** Dark chrome colour of the header (`--chrome` in the default theme). Also the icon background. */
 export const PWA_CHROME_COLOR = '#121317';
 
 /**

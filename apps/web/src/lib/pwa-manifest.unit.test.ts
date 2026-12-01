@@ -31,10 +31,9 @@ describe('pwaManifest', () => {
     expect(existsSync(path.join(webRoot, 'public', 'apple-touch-icon-180x180.png'))).toBe(true);
   });
 
-  test('uses the same chrome colour as index.html and the icon generator', () => {
+  test('uses the same chrome colour as index.html', () => {
     expect(read('index.html')).toContain(
       `<meta name="theme-color" content="${PWA_CHROME_COLOR}" />`,
     );
-    expect(read('pwa-assets.config.ts')).toContain(`'${PWA_CHROME_COLOR}'`);
   });
 });

@@ -26,12 +26,11 @@ export default defineConfig({
       registerType: 'prompt',
       injectRegister: false,
       manifest: pwaManifest,
-      includeAssets: ['favicon.svg', 'apple-touch-icon-180x180.png'],
       workbox: {
         // Cache only the app shell. API responses and sneaker images always go to the network.
         globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
         // The container writes runtime-config.js at start-up, so it must never be precached.
-        globIgnores: ['runtime-config.js', '**/*.map'],
+        globIgnores: ['runtime-config.js'],
         navigateFallback: 'index.html',
         navigateFallbackDenylist: [/^\/api\//],
         cleanupOutdatedCaches: true,

@@ -1,7 +1,5 @@
 import { defineConfig } from '@vite-pwa/assets-generator/config';
-
-/** Dark chrome colour of the header (`--chrome` in the default theme). */
-const CHROME_BACKGROUND = '#121317';
+import { PWA_CHROME_COLOR } from './src/lib/pwa-manifest';
 
 /**
  * Makes the PWA icons in `public/` from `public/favicon.svg`.
@@ -16,11 +14,11 @@ export default defineConfig({
     },
     maskable: {
       sizes: [512],
-      resizeOptions: { background: CHROME_BACKGROUND },
+      resizeOptions: { background: PWA_CHROME_COLOR },
     },
     apple: {
       sizes: [180],
-      resizeOptions: { background: CHROME_BACKGROUND },
+      resizeOptions: { background: PWA_CHROME_COLOR },
     },
   },
   images: ['public/favicon.svg'],
