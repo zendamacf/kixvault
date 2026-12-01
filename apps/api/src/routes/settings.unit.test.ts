@@ -40,6 +40,7 @@ function patch(body: unknown) {
 describe('settings routes', () => {
   beforeEach(() => {
     mockSet.mockClear();
+    mockGetStoredRates.mockClear();
   });
 
   test('updates currency when a rate exists', async () => {
@@ -60,6 +61,21 @@ describe('settings routes', () => {
     const res = await patch({ currency: 'GBP' });
 
     expect(res.status).toBe(422);
+    expect(mockSet).not.toHaveBeenCalled();
+  });
+
+  test('updates wear reminder settings without checking rates', async () => {
+    const res = await patch({ wearRemindersEnabled: false, wearReminderDays: 30 });
+
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ wearRemindersEnabled: false, wearReminderDays: 30 });
+    expect(mockSet).toHaveBeenCalledWith({ wearRemindersEnabled: false, wearReminderDays: 30 });
+    expect(mockGetStoredRates).not.toHaveBeenCalled();
+  });
+
+  test('rejects an empty body and out-of-range days', async () => {
+    expect((await patch({})).status).toBe(400);
+    expect((await patch({ wearReminderDays: 400 })).status).toBe(400);
     expect(mockSet).not.toHaveBeenCalled();
   });
 

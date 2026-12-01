@@ -10,9 +10,11 @@ import { auditRoutes } from './routes/audit';
 import { authRoutes } from './routes/auth';
 import { catalogRoutes } from './routes/catalog';
 import { imageRoutes } from './routes/images';
+import { notificationRoutes } from './routes/notifications';
 import { settingsRoutes } from './routes/settings';
 import { sneakerRoutes } from './routes/sneakers';
 import { statsRoutes } from './routes/stats';
+import { summaryRoutes } from './routes/summaries';
 import { wearRoutes } from './routes/wears';
 import { wishlistRoutes } from './routes/wishlist';
 import type { ApiEnv } from './types';
@@ -49,9 +51,11 @@ export const app = withSentry
   .route('/api/auth', authRoutes)
   .route('/api/catalog', catalogRoutes)
   .route('/api/images', imageRoutes)
+  .route('/api/notifications', notificationRoutes)
   .route('/api/settings', settingsRoutes)
   .route('/api/sneakers', sneakerRoutes)
   .route('/api/stats', statsRoutes)
+  .route('/api/summaries', summaryRoutes)
   .route('/api/wears', wearRoutes)
   .route('/api/wishlist', wishlistRoutes);
 

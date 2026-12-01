@@ -7,7 +7,14 @@ describe('sessionQueryOptions', () => {
     installFetchMock({
       authMe: async () =>
         createJsonResponse({
-          user: { id: 'user-1', email: 'collector@example.com', currency: 'USD' },
+          user: {
+            id: 'user-1',
+            email: 'collector@example.com',
+            currency: 'USD',
+            wearRemindersEnabled: true,
+            wearReminderDays: 90,
+            monthlySummaryEnabled: true,
+          },
         }),
     });
 
@@ -17,7 +24,14 @@ describe('sessionQueryOptions', () => {
     const result = await client.fetchQuery(sessionQueryOptions);
 
     expect(result).toEqual({
-      user: { id: 'user-1', email: 'collector@example.com', currency: 'USD' },
+      user: {
+        id: 'user-1',
+        email: 'collector@example.com',
+        currency: 'USD',
+        wearRemindersEnabled: true,
+        wearReminderDays: 90,
+        monthlySummaryEnabled: true,
+      },
     });
   });
 });

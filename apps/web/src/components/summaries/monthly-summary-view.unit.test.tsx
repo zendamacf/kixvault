@@ -1,0 +1,91 @@
+import { afterEach, describe, expect, mock, test } from 'bun:test';
+import type { MonthlySummaryResponse } from '@kixvault/shared';
+import { cleanup, render, screen, within } from '@testing-library/react';
+import type { ComponentProps } from 'react';
+
+mock.module('@tanstack/react-router', () => ({
+  Link: ({
+    to,
+    params,
+    ...props
+  }: ComponentProps<'a'> & { to: string; params?: Record<string, string> }) => (
+    <a
+      href={to
+        .replace('$sneakerId', params?.sneakerId ?? '')
+        .replace('$month', params?.month ?? '')}
+      {...props}
+    />
+  ),
+}));
+
+const { MonthlySummaryView } = await import('./monthly-summary-view');
+
+afterEach(() => {
+  cleanup();
+});
+
+const ID_A = '00000000-0000-4000-8000-00000000000a';
+const ID_B = '00000000-0000-4000-8000-00000000000b';
+
+function pair(sneakerId: string, label: string, available = true) {
+  return { sneakerId, label, imageUrl: null, available };
+}
+
+const data: MonthlySummaryResponse = {
+  month: '2026-11',
+  previousMonth: '2026-08',
+  nextMonth: null,
+  summary: {
+    marketValue: { end: 1250, heldChange: -40, addedValue: 300, retiredValue: null },
+    wears: 9,
+    pairsWorn: 2,
+    added: [pair(ID_A, 'Nike Dunk Low')],
+    retired: [],
+    mostWorn: [
+      { ...pair(ID_A, 'Nike Dunk Low'), count: 6 },
+      { ...pair(ID_B, 'Adidas Samba', false), count: 3 },
+    ],
+  },
+};
+
+describe('MonthlySummaryView', () => {
+  test('shows the month, its figures and a link to the nearest earlier month', () => {
+    render(<MonthlySummaryView data={data} />);
+
+    expect(screen.getByRole('heading', { level: 1, name: 'November 2026' })).toBeTruthy();
+    expect(screen.getByText('$1,250', { selector: 'p' })).toBeTruthy();
+    expect(screen.getAllByText('-$40')[0]?.className).toContain('text-loss');
+
+    const nav = screen.getByRole('navigation', { name: 'Other months' });
+    const previous = within(nav).getByRole('link', { name: 'Previous month, August 2026' });
+    expect(previous.getAttribute('href')).toBe('/summaries/2026-08');
+    expect(within(nav).queryByRole('link', { name: /Next month/ })).toBeNull();
+  });
+
+  test('lists the most worn pairs and does not link deleted pairs', () => {
+    render(<MonthlySummaryView data={data} />);
+
+    expect(screen.getByRole('link', { name: /Nike Dunk Low 6 wears/ }).getAttribute('href')).toBe(
+      `/sneakers/${ID_A}`,
+    );
+    expect(screen.queryByRole('link', { name: /Adidas Samba/ })).toBeNull();
+    expect(screen.getByText('Adidas Samba')).toBeTruthy();
+  });
+
+  test('shows the added pairs and hides the empty retired section', () => {
+    render(<MonthlySummaryView data={data} />);
+
+    expect(screen.getByRole('heading', { name: '1 pair added' })).toBeTruthy();
+    expect(screen.queryByRole('heading', { name: /retired/ })).toBeNull();
+  });
+
+  test('says when no wears were logged', () => {
+    render(
+      <MonthlySummaryView
+        data={{ ...data, summary: { ...data.summary, wears: 0, pairsWorn: 0, mostWorn: [] } }}
+      />,
+    );
+
+    expect(screen.getByText('No wears logged this month.')).toBeTruthy();
+  });
+});

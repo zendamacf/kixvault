@@ -57,6 +57,8 @@ describe.skipIf(!databaseUrl)('migrations', () => {
       'catalog_product_cache',
       'email_verification_tokens',
       'exchange_rates',
+      'monthly_summaries',
+      'notifications',
       'password_reset_tokens',
       'price_snapshots',
       'pricing_refresh_runs',
@@ -91,6 +93,7 @@ describe.skipIf(!databaseUrl)('migrations', () => {
       'departure_type',
       'description',
       'id',
+      'last_wear_reminder_at',
       'model',
       'nickname',
       'notes',
@@ -105,6 +108,40 @@ describe.skipIf(!databaseUrl)('migrations', () => {
       'updated_at',
       'user_id',
     ]);
+  });
+
+  test('adds wear reminder settings with defaults', async () => {
+    const columns = await client<{ column_name: string; column_default: string | null }[]>`
+      SELECT column_name, column_default
+      FROM information_schema.columns
+      WHERE table_schema = 'public'
+        AND table_name = 'users'
+        AND column_name IN ('wear_reminders_enabled', 'wear_reminder_days')
+      ORDER BY column_name
+    `;
+
+    expect(columns.map((row) => [row.column_name, row.column_default])).toEqual([
+      ['wear_reminder_days', '90'],
+      ['wear_reminders_enabled', 'true'],
+    ]);
+  });
+
+  test('adds monthly summaries with one row per user and month', async () => {
+    const [{ indexdef }] = await client<{ indexdef: string }[]>`
+      SELECT indexdef
+      FROM pg_indexes
+      WHERE indexname = 'monthly_summaries_user_id_month_unique'
+    `;
+    expect(indexdef).toContain('CREATE UNIQUE INDEX');
+
+    const [{ column_default }] = await client<{ column_default: string | null }[]>`
+      SELECT column_default
+      FROM information_schema.columns
+      WHERE table_schema = 'public'
+        AND table_name = 'users'
+        AND column_name = 'monthly_summary_enabled'
+    `;
+    expect(column_default).toBe('true');
   });
 
   test('adds the departure type enum and its index', async () => {

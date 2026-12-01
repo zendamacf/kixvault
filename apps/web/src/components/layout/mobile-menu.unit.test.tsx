@@ -32,7 +32,14 @@ function renderMenu(pathname = '/wears') {
   render(
     <QueryClientProvider client={client}>
       <MobileMenu
-        user={{ id: 'user-1', email: 'collector@example.com', currency: 'USD' }}
+        user={{
+          id: 'user-1',
+          email: 'collector@example.com',
+          currency: 'USD',
+          wearRemindersEnabled: true,
+          wearReminderDays: 90,
+          monthlySummaryEnabled: true,
+        }}
         pathname={pathname}
       />
     </QueryClientProvider>,

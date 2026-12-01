@@ -1,5 +1,12 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, mock, test } from 'bun:test';
-import { sneakerGallery360Images, sneakerImages, sneakers } from '@kixvault/db';
+import {
+  monthlySummaries,
+  notifications,
+  sneakerGallery360Images,
+  sneakerImages,
+  sneakers,
+  sneakerWears,
+} from '@kixvault/db';
 import type { CreateSneakerFromCatalogInput, CreateSneakerInput } from '@kixvault/shared';
 import { eq } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/postgres-js';
@@ -1697,6 +1704,378 @@ describe.skipIf(!testDatabaseUrl)('API integration', () => {
       expect(event).toBeDefined();
       expect(event?.resourceId).toBeNull();
       expect(event?.metadata).toEqual({ format: 'csv' });
+    });
+  });
+
+  describe('notifications', () => {
+    type NotificationsBody = {
+      notifications: Array<{ id: string; type: string; readAt: string | null }>;
+      unreadCount: number;
+    };
+
+    async function listNotifications(cookie: string) {
+      const response = await app.request('/api/notifications', { headers: { Cookie: cookie } });
+      expect(response.status).toBe(200);
+      return (await response.json()) as NotificationsBody;
+    }
+
+    test('requires authentication', async () => {
+      const response = await app.request('/api/notifications');
+
+      expect(response.status).toBe(401);
+    });
+
+    test('sends a welcome notification on register and marks it read', async () => {
+      const { cookie } = await registerTestUser(app, `notify-${crypto.randomUUID()}@example.com`);
+
+      const before = await listNotifications(cookie);
+      expect(before.unreadCount).toBe(1);
+      expect(before.notifications).toHaveLength(1);
+      expect(before.notifications[0]?.type).toBe('welcome');
+      expect(before.notifications[0]?.readAt).toBeNull();
+
+      const id = before.notifications[0]?.id ?? '';
+      const markRead = await app.request(`/api/notifications/${id}/read`, {
+        method: 'POST',
+        headers: { Cookie: cookie },
+      });
+      expect(markRead.status).toBe(204);
+
+      // Marking it again is still a success.
+      const markAgain = await app.request(`/api/notifications/${id}/read`, {
+        method: 'POST',
+        headers: { Cookie: cookie },
+      });
+      expect(markAgain.status).toBe(204);
+
+      const after = await listNotifications(cookie);
+      expect(after.unreadCount).toBe(0);
+      expect(after.notifications[0]?.readAt).not.toBeNull();
+    });
+
+    test('keeps notifications private to their owner', async () => {
+      const { cookie: ownerCookie } = await registerTestUser(
+        app,
+        `notify-owner-${crypto.randomUUID()}@example.com`,
+      );
+      const { cookie: otherCookie } = await registerTestUser(
+        app,
+        `notify-other-${crypto.randomUUID()}@example.com`,
+      );
+      const ownerId = (await listNotifications(ownerCookie)).notifications[0]?.id ?? '';
+
+      const response = await app.request(`/api/notifications/${ownerId}/read`, {
+        method: 'POST',
+        headers: { Cookie: otherCookie },
+      });
+      expect(response.status).toBe(404);
+
+      const readAll = await app.request('/api/notifications/read-all', {
+        method: 'POST',
+        headers: { Cookie: otherCookie },
+      });
+      expect(readAll.status).toBe(204);
+      expect((await listNotifications(otherCookie)).unreadCount).toBe(0);
+      expect((await listNotifications(ownerCookie)).unreadCount).toBe(1);
+    });
+
+    test('prunes notifications older than three months', async () => {
+      const { cookie } = await registerTestUser(
+        app,
+        `notify-prune-${crypto.randomUUID()}@example.com`,
+      );
+      const { pruneOldNotifications } = await import('../lib/notifications');
+
+      expect(await pruneOldNotifications()).toBe(0);
+
+      const fourMonthsLater = new Date();
+      fourMonthsLater.setUTCMonth(fourMonthsLater.getUTCMonth() + 4);
+      expect(await pruneOldNotifications(fourMonthsLater)).toBe(1);
+      expect((await listNotifications(cookie)).notifications).toHaveLength(0);
+    });
+  });
+
+  describe('wear reminders', () => {
+    type ReminderNotification = {
+      id: string;
+      type: string;
+      data: Record<string, unknown>;
+      images: Array<{ sneakerId: string; url: string }>;
+    };
+
+    function daysFromNow(days: number) {
+      return new Date(Date.now() + days * 24 * 60 * 60 * 1000);
+    }
+
+    async function runReminders(days: number) {
+      const { runWearReminders } = await import('../lib/wear-reminders');
+      return runWearReminders(daysFromNow(days));
+    }
+
+    async function reminders(cookie: string) {
+      const response = await app.request('/api/notifications', { headers: { Cookie: cookie } });
+      const body = (await response.json()) as { notifications: ReminderNotification[] };
+      return body.notifications.filter((item) => item.type !== 'welcome');
+    }
+
+    async function createPair(cookie: string, model = 'Dunk Low') {
+      const response = await app.request('/api/sneakers/custom', {
+        method: 'POST',
+        headers: { Cookie: cookie, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ brand: 'Nike', model, size: 10, condition: 'deadstock' }),
+      });
+      expect(response.status).toBe(201);
+      return ((await response.json()) as { sneaker: { id: string } }).sneaker.id;
+    }
+
+    async function withDb<T>(run: (db: ReturnType<typeof drizzle>) => Promise<T>) {
+      const client = postgres(connectionString, { max: 1 });
+      try {
+        return await run(drizzle(client));
+      } finally {
+        await client.end({ timeout: 5 });
+      }
+    }
+
+    test('reminds once per period and waits again after a new wear', async () => {
+      const { cookie } = await registerTestUser(app, `remind-${crypto.randomUUID()}@example.com`);
+      const sneakerId = await createPair(cookie);
+
+      expect((await runReminders(89)).notifications).toBe(0);
+      expect(await runReminders(90)).toEqual({ notifications: 1, pairs: 1 });
+
+      const [reminder] = await reminders(cookie);
+      expect(reminder?.type).toBe('wear_reminder');
+      expect(reminder?.data).toEqual({ sneakerId, label: 'Nike Dunk Low', lastWornOn: null });
+
+      // Not again until N more days pass.
+      expect((await runReminders(179)).notifications).toBe(0);
+      expect((await runReminders(180)).notifications).toBe(1);
+
+      // A newer wear moves the next reminder to N days after that wear.
+      const wornOn = daysFromNow(200).toISOString().slice(0, 10);
+      const userId = await withDb(async (db) => {
+        const [row] = await db
+          .select({ userId: sneakers.userId })
+          .from(sneakers)
+          .where(eq(sneakers.id, sneakerId));
+        return row?.userId ?? '';
+      });
+      await withDb((db) => db.insert(sneakerWears).values({ sneakerId, userId, wornOn }));
+
+      expect((await runReminders(289)).notifications).toBe(0);
+      expect((await runReminders(290)).notifications).toBe(1);
+      expect((await reminders(cookie))[0]?.data.lastWornOn).toBe(wornOn);
+    });
+
+    test('bundles more than 3 pairs and skips retired pairs', async () => {
+      const { cookie } = await registerTestUser(app, `bundle-${crypto.randomUUID()}@example.com`);
+      const ids = [];
+      for (const model of ['One', 'Two', 'Three', 'Four', 'Five']) {
+        ids.push(await createPair(cookie, model));
+      }
+      const retiredId = ids.pop() ?? '';
+      await withDb((db) =>
+        db.update(sneakers).set({ departureType: 'sold' }).where(eq(sneakers.id, retiredId)),
+      );
+
+      expect(await runReminders(90)).toEqual({ notifications: 1, pairs: 4 });
+
+      const [bundle] = await reminders(cookie);
+      expect(bundle?.type).toBe('wear_reminder_bundle');
+      expect(bundle?.data.sneakerIds).toEqual(ids);
+    });
+
+    test('follows the user settings', async () => {
+      const { cookie } = await registerTestUser(app, `settings-${crypto.randomUUID()}@example.com`);
+      await createPair(cookie);
+
+      const disable = await app.request('/api/settings', {
+        method: 'PATCH',
+        headers: { Cookie: cookie, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ wearRemindersEnabled: false }),
+      });
+      expect(disable.status).toBe(200);
+      expect((await runReminders(90)).notifications).toBe(0);
+
+      await app.request('/api/settings', {
+        method: 'PATCH',
+        headers: { Cookie: cookie, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ wearRemindersEnabled: true, wearReminderDays: 30 }),
+      });
+      const me = await app.request('/api/auth/me', { headers: { Cookie: cookie } });
+      expect(((await me.json()) as { user: Record<string, unknown> }).user).toMatchObject({
+        wearRemindersEnabled: true,
+        wearReminderDays: 30,
+      });
+
+      expect((await runReminders(29)).notifications).toBe(0);
+      expect((await runReminders(30)).notifications).toBe(1);
+    });
+
+    test('lists the primary image of the reminded pair', async () => {
+      const { cookie } = await registerTestUser(app, `image-${crypto.randomUUID()}@example.com`);
+      const sneakerId = await createPair(cookie);
+      const url = 'https://images.example.com/dunk.png';
+      await withDb((db) => db.insert(sneakerImages).values({ sneakerId, sourceUrl: url }));
+
+      await runReminders(90);
+
+      expect((await reminders(cookie))[0]?.images).toEqual([{ sneakerId, url }]);
+    });
+  });
+
+  describe('monthly summaries', () => {
+    const NOW = new Date('2026-12-01T06:00:00Z');
+
+    async function withDb<T>(run: (db: ReturnType<typeof drizzle>) => Promise<T>) {
+      const client = postgres(connectionString, { max: 1 });
+      try {
+        return await run(drizzle(client));
+      } finally {
+        await client.end({ timeout: 5 });
+      }
+    }
+
+    async function createPair(cookie: string, model: string, addedOn: string) {
+      const response = await app.request('/api/sneakers/custom', {
+        method: 'POST',
+        headers: { Cookie: cookie, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ brand: 'Nike', model, size: 10, condition: 'deadstock' }),
+      });
+      const { sneaker } = (await response.json()) as { sneaker: { id: string; userId: string } };
+      await withDb((db) =>
+        db
+          .update(sneakers)
+          .set({ createdAt: new Date(`${addedOn}T12:00:00Z`) })
+          .where(eq(sneakers.id, sneaker.id)),
+      );
+      return sneaker;
+    }
+
+    async function getSummary(cookie: string, month: string) {
+      return app.request(`/api/summaries/${month}`, { headers: { Cookie: cookie } });
+    }
+
+    async function runSummaries() {
+      const { runMonthlySummaries } = await import('../lib/monthly-summary');
+      return runMonthlySummaries(NOW);
+    }
+
+    async function seedCollection() {
+      const { cookie } = await registerTestUser(app, `summary-${crypto.randomUUID()}@example.com`);
+      const sold = await createPair(cookie, 'Sold', '2026-07-10');
+      await withDb((db) =>
+        db
+          .update(sneakers)
+          .set({ departureType: 'sold', departedOn: new Date('2026-08-05') })
+          .where(eq(sneakers.id, sold.id)),
+      );
+      const kept = await createPair(cookie, 'Kept', '2026-10-03');
+      const deleted = await createPair(cookie, 'Deleted', '2026-10-04');
+      await withDb((db) =>
+        db.insert(sneakerWears).values([
+          { sneakerId: deleted.id, userId: deleted.userId, wornOn: '2026-10-10' },
+          { sneakerId: deleted.id, userId: deleted.userId, wornOn: '2026-10-11' },
+          { sneakerId: kept.id, userId: kept.userId, wornOn: '2026-10-12' },
+        ]),
+      );
+      return { cookie, userId: kept.userId, kept, deleted };
+    }
+
+    test('fills past months, skips empty months and notifies only for last month', async () => {
+      const { cookie, userId } = await seedCollection();
+
+      expect(await runSummaries()).toEqual({ users: 1, summaries: 4, notifications: 1 });
+
+      const months = await withDb((db) =>
+        db
+          .select({ month: monthlySummaries.month })
+          .from(monthlySummaries)
+          .where(eq(monthlySummaries.userId, userId))
+          .orderBy(monthlySummaries.month),
+      );
+      expect(months.map((row) => row.month)).toEqual([
+        '2026-07-01',
+        '2026-08-01',
+        '2026-10-01',
+        '2026-11-01',
+      ]);
+
+      const feed = await app.request('/api/notifications', { headers: { Cookie: cookie } });
+      const { notifications: items } = (await feed.json()) as {
+        notifications: Array<{ type: string; data: Record<string, unknown> }>;
+      };
+      expect(items.filter((item) => item.type === 'monthly_summary')).toEqual([
+        expect.objectContaining({ data: { month: '2026-11' } }),
+      ]);
+
+      // A second run changes nothing.
+      expect(await runSummaries()).toEqual({ users: 0, summaries: 0, notifications: 0 });
+    });
+
+    test('saves summaries without a notification when the setting is off', async () => {
+      const { cookie, userId } = await seedCollection();
+      await app.request('/api/settings', {
+        method: 'PATCH',
+        headers: { Cookie: cookie, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ monthlySummaryEnabled: false }),
+      });
+
+      expect(await runSummaries()).toEqual({ users: 1, summaries: 4, notifications: 0 });
+      const rows = await withDb((db) =>
+        db.select().from(notifications).where(eq(notifications.userId, userId)),
+      );
+      expect(rows.map((row) => row.type)).toEqual(['welcome']);
+    });
+
+    test('serves a summary with links to the nearest months', async () => {
+      const { cookie, kept, deleted } = await seedCollection();
+      await runSummaries();
+      await app.request(`/api/sneakers/${deleted.id}`, {
+        method: 'DELETE',
+        headers: { Cookie: cookie },
+      });
+
+      const october = await getSummary(cookie, '2026-10');
+      expect(october.status).toBe(200);
+      const body = (await october.json()) as {
+        previousMonth: string | null;
+        nextMonth: string | null;
+        summary: {
+          wears: number;
+          pairsWorn: number;
+          added: Array<{ sneakerId: string; available: boolean }>;
+          mostWorn: Array<{ sneakerId: string; label: string; count: number; available: boolean }>;
+        };
+      };
+      expect(body.previousMonth).toBe('2026-08');
+      expect(body.nextMonth).toBe('2026-11');
+      expect(body.summary.wears).toBe(3);
+      expect(body.summary.pairsWorn).toBe(2);
+      expect(body.summary.mostWorn).toEqual([
+        expect.objectContaining({
+          sneakerId: deleted.id,
+          label: 'Nike Deleted',
+          count: 2,
+          available: false,
+        }),
+        expect.objectContaining({ sneakerId: kept.id, count: 1, available: true }),
+      ]);
+
+      const november = (await (await getSummary(cookie, '2026-11')).json()) as {
+        nextMonth: string | null;
+      };
+      expect(november.nextMonth).toBeNull();
+
+      expect((await getSummary(cookie, '2026-09')).status).toBe(404);
+      expect((await getSummary(cookie, '2026-13')).status).toBe(400);
+
+      const { cookie: otherCookie } = await registerTestUser(
+        app,
+        `summary-other-${crypto.randomUUID()}@example.com`,
+      );
+      expect((await getSummary(otherCookie, '2026-10')).status).toBe(404);
     });
   });
 });

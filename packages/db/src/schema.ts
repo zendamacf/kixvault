@@ -13,6 +13,7 @@ import {
   text,
   timestamp,
   unique,
+  uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core';
 import { tsvector } from './custom-types';
@@ -35,6 +36,11 @@ export const users = pgTable('users', {
   currency: text('currency').notNull().default('USD'),
   /** Null until the owner proves they control the address by following an emailed link. */
   emailVerifiedAt: timestamp('email_verified_at', { withTimezone: true, mode: 'date' }),
+  /** When true, the daily job reminds the user about pairs not worn for `wearReminderDays`. */
+  wearRemindersEnabled: boolean('wear_reminders_enabled').notNull().default(true),
+  wearReminderDays: integer('wear_reminder_days').notNull().default(90),
+  /** When true, a notification links to each new monthly summary. Summaries are saved either way. */
+  monthlySummaryEnabled: boolean('monthly_summary_enabled').notNull().default(true),
   createdAt: timestamp('created_at', { withTimezone: true, mode: 'date' }).notNull().defaultNow(),
 });
 
@@ -105,6 +111,8 @@ export const sneakers = pgTable(
     /** Only for sold and traded pairs. */
     salePrice: numeric('sale_price', { precision: 10, scale: 2 }),
     departureNotes: text('departure_notes'),
+    /** When the daily job last sent a wear reminder for this pair. */
+    lastWearReminderAt: timestamp('last_wear_reminder_at', { withTimezone: true, mode: 'date' }),
     searchVector: tsvector('search_vector')
       .notNull()
       .generatedAlwaysAs(
@@ -127,7 +135,7 @@ export const sneakers = pgTable(
   },
   (table) => [
     index('sneakers_search_vector_idx').using('gin', table.searchVector),
-    unique('sneakers_primary_image_id_unique').on(table.primaryImageId),
+    uniqueIndex('sneakers_primary_image_id_unique').on(table.primaryImageId),
     index('sneakers_user_id_departure_type_idx').on(table.userId, table.departureType),
   ],
 );
@@ -147,6 +155,45 @@ export const auditEvents = pgTable(
     createdAt: timestamp('created_at', { withTimezone: true, mode: 'date' }).notNull().defaultNow(),
   },
   (table) => [index('audit_events_user_id_created_at_idx').on(table.userId, table.createdAt)],
+);
+
+export const notifications = pgTable(
+  'notifications',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    userId: text('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    type: text('type').notNull(),
+    data: jsonb('data').$type<Record<string, unknown>>().notNull().default({}),
+    createdAt: timestamp('created_at', { withTimezone: true, mode: 'date' }).notNull().defaultNow(),
+    readAt: timestamp('read_at', { withTimezone: true, mode: 'date' }),
+  },
+  (table) => [
+    index('notifications_user_id_created_at_idx').on(table.userId, table.createdAt),
+    index('notifications_created_at_idx').on(table.createdAt),
+  ],
+);
+
+/**
+ * One saved summary of a user's collection for one calendar month (UTC). The job fills
+ * past months once and adds each new month on the 1st. `data` follows the shared
+ * `monthlySummaryDataSchema` for its `version`.
+ */
+export const monthlySummaries = pgTable(
+  'monthly_summaries',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    userId: text('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    /** First day of the month. */
+    month: date('month', { mode: 'string' }).notNull(),
+    version: integer('version').notNull(),
+    data: jsonb('data').$type<Record<string, unknown>>().notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true, mode: 'date' }).notNull().defaultNow(),
+  },
+  (table) => [uniqueIndex('monthly_summaries_user_id_month_unique').on(table.userId, table.month)],
 );
 
 export const sneakerWears = pgTable(
@@ -208,6 +255,8 @@ export const usersRelations = relations(users, ({ many }) => ({
   sessions: many(sessions),
   sneakers: many(sneakers),
   auditEvents: many(auditEvents),
+  notifications: many(notifications),
+  monthlySummaries: many(monthlySummaries),
   wishlistItems: many(wishlistItems),
   sneakerWears: many(sneakerWears),
   emailVerificationTokens: many(emailVerificationTokens),
@@ -238,6 +287,20 @@ export const wishlistItemsRelations = relations(wishlistItems, ({ one }) => ({
 export const auditEventsRelations = relations(auditEvents, ({ one }) => ({
   user: one(users, {
     fields: [auditEvents.userId],
+    references: [users.id],
+  }),
+}));
+
+export const monthlySummariesRelations = relations(monthlySummaries, ({ one }) => ({
+  user: one(users, {
+    fields: [monthlySummaries.userId],
+    references: [users.id],
+  }),
+}));
+
+export const notificationsRelations = relations(notifications, ({ one }) => ({
+  user: one(users, {
+    fields: [notifications.userId],
     references: [users.id],
   }),
 }));
@@ -273,7 +336,7 @@ export const sneakerImages = pgTable(
   },
   (table) => [
     index('sneaker_images_sneaker_id_idx').on(table.sneakerId),
-    unique('sneaker_images_sneaker_id_unique').on(table.sneakerId),
+    uniqueIndex('sneaker_images_sneaker_id_unique').on(table.sneakerId),
   ],
 );
 
@@ -294,7 +357,7 @@ export const sneakerGallery360Images = pgTable(
   },
   (table) => [
     index('sneaker_gallery_360_images_sneaker_id_idx').on(table.sneakerId),
-    unique('sneaker_gallery_360_images_sneaker_id_sort_order_unique').on(
+    uniqueIndex('sneaker_gallery_360_images_sneaker_id_sort_order_unique').on(
       table.sneakerId,
       table.sortOrder,
     ),

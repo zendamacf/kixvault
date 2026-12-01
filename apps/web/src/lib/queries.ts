@@ -53,6 +53,9 @@ export type AuthUser = {
   id: string;
   email: string;
   currency: string;
+  wearRemindersEnabled: boolean;
+  wearReminderDays: number;
+  monthlySummaryEnabled: boolean;
 };
 
 export type WishlistItem = {
@@ -273,6 +276,41 @@ export function wearsQueryOptions(range: { from: string; to: string }) {
 
       if (!response.ok) {
         throw new Error(i18n.t('errors.loadWears'));
+      }
+
+      return response.json();
+    },
+  });
+}
+
+/** The latest notifications and the unread count, polled so the bell badge stays current. */
+export const notificationsQueryOptions = queryOptions({
+  queryKey: ['notifications'],
+  queryFn: async () => {
+    const response = await api.api.notifications.$get({ query: {} });
+
+    if (!response.ok) {
+      throw new Error(i18n.t('errors.loadNotifications'));
+    }
+
+    return response.json();
+  },
+  refetchInterval: 60_000,
+});
+
+/** A saved monthly summary, or null when the month has none. */
+export function summaryQueryOptions(month: string) {
+  return queryOptions({
+    queryKey: ['summaries', month],
+    queryFn: async () => {
+      const response = await api.api.summaries[':month'].$get({ param: { month } });
+
+      if (response.status === 404) {
+        return null;
+      }
+
+      if (!response.ok) {
+        throw new Error(i18n.t('errors.loadSummary'));
       }
 
       return response.json();

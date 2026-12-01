@@ -6,6 +6,8 @@ export * from './schemas/analytics';
 export * from './schemas/audit';
 export * from './schemas/auth';
 export * from './schemas/catalog';
+export * from './schemas/monthly-summary';
+export * from './schemas/notification';
 export * from './schemas/pricing';
 export * from './schemas/router';
 export * from './schemas/settings';

@@ -9,6 +9,7 @@ import { AuthLayout } from '@/components/layout/auth-layout';
 import { BrandLockup } from '@/components/layout/brand-lockup';
 import { MobileMenu } from '@/components/layout/mobile-menu';
 import { UserMenu } from '@/components/layout/user-menu';
+import { NotificationBell } from '@/components/notifications/notification-bell';
 import { ThemeToggle } from '@/components/theme/theme-toggle';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { QuickLogDialog } from '@/components/wears/quick-log-dialog';
@@ -117,6 +118,7 @@ export function AppShell() {
                   <Plus className="size-4" aria-hidden />
                   <span className="hidden sm:inline">{t('layout.addPair')}</span>
                 </Link>
+                <NotificationBell />
                 <div className="hidden md:block">
                   <UserMenu user={user} />
                 </div>

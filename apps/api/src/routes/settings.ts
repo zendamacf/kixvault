@@ -14,9 +14,10 @@ export const settingsRoutes = new Hono<ApiEnv>()
   .get('/exchange-rates', async (c) => c.json(await getStoredRates()))
   .patch('/', zValidator('json', updateSettingsSchema), async (c) => {
     const user = c.get('user');
-    const { currency } = c.req.valid('json');
+    const updates = c.req.valid('json');
+    const { currency } = updates;
 
-    if (currency !== BASE_CURRENCY) {
+    if (currency && currency !== BASE_CURRENCY) {
       const { rates } = await getStoredRates();
       if (!rates[currency]) {
         return c.json({ error: 'Exchange rate unavailable for that currency' }, 422);
@@ -25,8 +26,8 @@ export const settingsRoutes = new Hono<ApiEnv>()
 
     await db
       .update(users)
-      .set({ currency })
+      .set(updates)
       .where(eq(users.id, user?.id ?? ''));
 
-    return c.json({ currency });
+    return c.json(updates);
   });
