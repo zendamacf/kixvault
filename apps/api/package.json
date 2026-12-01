@@ -40,20 +40,20 @@
     "@kixvault/db": "workspace:*",
     "@kixvault/shared": "workspace:*",
     "@lucia-auth/adapter-drizzle": "^1.1.0",
-    "@sentry/bun": "^11.2.0",
-    "@sentry/hono": "^11.2.0",
-    "croner": "^10.0.1",
+    "@sentry/bun": "^11.10.0",
+    "@sentry/hono": "^11.10.0",
+    "croner": "^11.0.0",
     "csv-stringify": "^6.9.0",
-    "drizzle-orm": "^0.45.3",
-    "hono": "^4.13.7",
-    "i18next": "^26.4.2",
+    "drizzle-orm": "^0.45.4",
+    "hono": "^4.13.16",
+    "i18next": "^26.6.0",
     "ioredis": "^6.0.0",
     "lucia": "^3.2.2",
     "sharp": "^0.35.5"
   },
   "devDependencies": {
-    "@sentry/cli": "^3.8.0",
-    "@types/bun": "^1.4.2",
-    "postgres": "^3.4.7"
+    "@sentry/cli": "^3.8.2",
+    "@types/bun": "^1.4.4",
+    "postgres": "^4.0.0"
   }
 }

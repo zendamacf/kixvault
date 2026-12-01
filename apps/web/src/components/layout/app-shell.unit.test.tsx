@@ -8,13 +8,25 @@ afterEach(() => {
   cleanup();
 });
 
+const MockLink = ({
+  children,
+  to,
+  className,
+}: {
+  children: ReactNode;
+  to: string;
+  className?: string;
+}) => (
+  <a href={to} className={className}>
+    {children}
+  </a>
+);
+
+const MockOutlet = () => <div>Outlet</div>;
+
 mock.module('@tanstack/react-router', () => ({
-  Link: ({ children, to, className }: { children: ReactNode; to: string; className?: string }) => (
-    <a href={to} className={className}>
-      {children}
-    </a>
-  ),
-  Outlet: () => <div>Outlet</div>,
+  Link: MockLink,
+  Outlet: MockOutlet,
   useRouterState: () => ({
     location: { pathname: '/grails' },
   }),

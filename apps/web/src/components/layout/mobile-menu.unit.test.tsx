@@ -3,21 +3,23 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import type { ReactNode } from 'react';
 
+const MockLink = ({
+  children,
+  to,
+  className,
+  ...props
+}: {
+  children: ReactNode;
+  to: string;
+  className?: string;
+}) => (
+  <a href={to} className={className} {...props}>
+    {children}
+  </a>
+);
+
 mock.module('@tanstack/react-router', () => ({
-  Link: ({
-    children,
-    to,
-    className,
-    ...props
-  }: {
-    children: ReactNode;
-    to: string;
-    className?: string;
-  }) => (
-    <a href={to} className={className} {...props}>
-      {children}
-    </a>
-  ),
+  Link: MockLink,
 }));
 
 const { MobileMenu } = await import('./mobile-menu');
