@@ -270,6 +270,8 @@ export const authRoutes = new Hono<ApiEnv>()
         id: user.id,
         email: user.email,
         currency: user.currency,
+        wearRemindersEnabled: user.wearRemindersEnabled,
+        wearReminderDays: user.wearReminderDays,
       },
     });
   });

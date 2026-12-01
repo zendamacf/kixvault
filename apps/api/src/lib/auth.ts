@@ -17,6 +17,8 @@ export const lucia = new Lucia(adapter, {
   getUserAttributes: (attributes) => ({
     email: attributes.email,
     currency: attributes.currency,
+    wearRemindersEnabled: attributes.wearRemindersEnabled,
+    wearReminderDays: attributes.wearReminderDays,
   }),
 });
 
@@ -26,6 +28,8 @@ declare module 'lucia' {
     DatabaseUserAttributes: {
       email: string;
       currency: string;
+      wearRemindersEnabled: boolean;
+      wearReminderDays: number;
     };
   }
 }

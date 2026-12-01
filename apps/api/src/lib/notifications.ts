@@ -3,10 +3,31 @@ import {
   NOTIFICATION_RETENTION_MONTHS,
   type Notification,
   type NotificationData,
+  type NotificationImage,
   type NotificationType,
 } from '@kixvault/shared';
 import { and, count, desc, eq, isNull, lt, sql } from 'drizzle-orm';
 import { db } from './db';
+import { buildSneakerImagePublicUrl } from './sneaker-image-urls';
+import { getPrimaryImagesForSneakerIds } from './sneaker-images';
+
+/** The bell shows one image per notification: the pair, or the first pair of a bundle. */
+const MAX_IMAGES_PER_NOTIFICATION = 1;
+
+/** IDs of the pairs a notification is about, in display order. */
+export function getNotificationSneakerIds(type: string, data: Record<string, unknown>): string[] {
+  if (type === 'wear_reminder' && typeof data.sneakerId === 'string') {
+    return [data.sneakerId];
+  }
+
+  if (type === 'wear_reminder_bundle' && Array.isArray(data.sneakerIds)) {
+    return data.sneakerIds
+      .filter((id): id is string => typeof id === 'string')
+      .slice(0, MAX_IMAGES_PER_NOTIFICATION);
+  }
+
+  return [];
+}
 
 /** Creates a notification for a user. Jobs and routes call this; the web app renders it. */
 export async function createNotification<T extends NotificationType>(
@@ -36,11 +57,26 @@ export async function listNotificationsForUser(
       .where(and(eq(notifications.userId, userId), isNull(notifications.readAt))),
   ]);
 
+  const sneakerIdsByNotification = new Map(
+    rows.map((row) => [row.id, getNotificationSneakerIds(row.type, row.data)]),
+  );
+  // Look up images now, not when the notification is sent: the primary image can change.
+  // Pairs deleted since then have no image, and the web shows its placeholder.
+  const imagesBySneakerId = await getPrimaryImagesForSneakerIds([
+    ...new Set([...sneakerIdsByNotification.values()].flat()),
+  ]);
+
   return {
     notifications: rows.map((row) => ({
       id: row.id,
       type: row.type as NotificationType,
       data: row.data,
+      images: (sneakerIdsByNotification.get(row.id) ?? []).flatMap(
+        (sneakerId): NotificationImage[] => {
+          const image = imagesBySneakerId.get(sneakerId);
+          return image ? [{ sneakerId, url: buildSneakerImagePublicUrl(image) }] : [];
+        },
+      ),
       createdAt: row.createdAt.toISOString(),
       readAt: row.readAt?.toISOString() ?? null,
     })),

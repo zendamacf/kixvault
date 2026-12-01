@@ -36,6 +36,9 @@ export const users = pgTable('users', {
   currency: text('currency').notNull().default('USD'),
   /** Null until the owner proves they control the address by following an emailed link. */
   emailVerifiedAt: timestamp('email_verified_at', { withTimezone: true, mode: 'date' }),
+  /** When true, the daily job reminds the user about pairs not worn for `wearReminderDays`. */
+  wearRemindersEnabled: boolean('wear_reminders_enabled').notNull().default(true),
+  wearReminderDays: integer('wear_reminder_days').notNull().default(90),
   createdAt: timestamp('created_at', { withTimezone: true, mode: 'date' }).notNull().defaultNow(),
 });
 
@@ -106,6 +109,8 @@ export const sneakers = pgTable(
     /** Only for sold and traded pairs. */
     salePrice: numeric('sale_price', { precision: 10, scale: 2 }),
     departureNotes: text('departure_notes'),
+    /** When the daily job last sent a wear reminder for this pair. */
+    lastWearReminderAt: timestamp('last_wear_reminder_at', { withTimezone: true, mode: 'date' }),
     searchVector: tsvector('search_vector')
       .notNull()
       .generatedAlwaysAs(

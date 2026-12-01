@@ -408,7 +408,15 @@
     "saved": "Currency updated.",
     "saveError": "Could not update your currency.",
     "exportTitle": "Export your collection",
-    "exportDescription": "Download the pairs in your vault as a CSV file you can open in a spreadsheet."
+    "exportDescription": "Download the pairs in your vault as a CSV file you can open in a spreadsheet.",
+    "notificationsTitle": "Notifications",
+    "notificationsDescription": "Choose which reminders appear in your notifications.",
+    "wearRemindersLabel": "Wear reminders",
+    "wearRemindersDescription": "Get a reminder about pairs you have not worn for a while.",
+    "wearReminderDaysLabel": "Remind me after this many days without a wear",
+    "wearReminderDaysHint": "From {{min}} to {{max}} days.",
+    "remindersSaved": "Wear reminders updated.",
+    "remindersSaveError": "Could not update your wear reminders."
   },
   "activityPage": {
     "back": "Back to collection",
@@ -685,7 +693,26 @@
       "welcome": {
         "title": "Welcome to KixVault",
         "body": "Add your first pair to start tracking what your collection is worth."
+      },
+      "wear_reminder": {
+        "title": "Time to wear your {{label}}",
+        "body": "Last worn {{date}}.",
+        "bodyNeverWorn": "You have not worn this pair yet."
+      },
+      "wear_reminder_bundle": {
+        "title_one": "{{count}} pair needs some wear",
+        "title_other": "{{count}} pairs need some wear",
+        "body": "You have not worn these pairs in a while. Select to see them."
       }
+    },
+    "unwornPairs": {
+      "title": "Pairs to wear",
+      "description": "You have not worn these pairs in a while.",
+      "listLabel": "Pairs to wear",
+      "lastWorn": "Last worn {{date}}",
+      "neverWorn": "Never worn",
+      "empty": "These pairs are no longer in your vault.",
+      "loadError": "Could not load these pairs."
     }
   }
 }
