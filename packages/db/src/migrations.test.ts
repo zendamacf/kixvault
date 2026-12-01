@@ -57,6 +57,7 @@ describe.skipIf(!databaseUrl)('migrations', () => {
       'catalog_product_cache',
       'email_verification_tokens',
       'exchange_rates',
+      'notifications',
       'password_reset_tokens',
       'price_snapshots',
       'pricing_refresh_runs',

@@ -23,6 +23,7 @@ import {
   sendVerificationEmail,
 } from '../lib/email-verification';
 import { env } from '../lib/env';
+import { createNotification } from '../lib/notifications';
 import {
   consumePasswordResetToken,
   createPasswordResetToken,
@@ -78,6 +79,7 @@ export const authRoutes = new Hono<ApiEnv>()
       action: 'auth.register',
       ip: getRequestClientIp(c),
     });
+    await createNotification(userId, 'welcome', {});
 
     if (requiresVerification) {
       // No session until the address is confirmed. Sending never throws: the user can resend.

@@ -187,7 +187,9 @@
     "deleteSneaker": "Failed to delete sneaker",
     "updateCondition": "Failed to update condition",
     "retireSneaker": "Failed to retire pair",
-    "restoreSneaker": "Failed to restore pair"
+    "restoreSneaker": "Failed to restore pair",
+    "loadNotifications": "Failed to load notifications",
+    "markNotificationsRead": "Failed to mark notifications as read"
   },
   "condition": {
     "deadstock": "Deadstock",
@@ -670,5 +672,20 @@
   "pwa": {
     "updateAvailable": "A new version of {{appName}} is available.",
     "reload": "Reload"
+  },
+  "notifications": {
+    "trigger": "Notifications",
+    "triggerUnread_one": "Notifications, {{count}} unread",
+    "triggerUnread_other": "Notifications, {{count}} unread",
+    "title": "Notifications",
+    "markAllRead": "Mark all as read",
+    "empty": "You're all caught up.",
+    "unread": "Unread",
+    "types": {
+      "welcome": {
+        "title": "Welcome to KixVault",
+        "body": "Add your first pair to start tracking what your collection is worth."
+      }
+    }
   }
 }

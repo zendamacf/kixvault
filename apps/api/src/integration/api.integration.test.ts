@@ -1699,4 +1699,92 @@ describe.skipIf(!testDatabaseUrl)('API integration', () => {
       expect(event?.metadata).toEqual({ format: 'csv' });
     });
   });
+
+  describe('notifications', () => {
+    type NotificationsBody = {
+      notifications: Array<{ id: string; type: string; readAt: string | null }>;
+      unreadCount: number;
+    };
+
+    async function listNotifications(cookie: string) {
+      const response = await app.request('/api/notifications', { headers: { Cookie: cookie } });
+      expect(response.status).toBe(200);
+      return (await response.json()) as NotificationsBody;
+    }
+
+    test('requires authentication', async () => {
+      const response = await app.request('/api/notifications');
+
+      expect(response.status).toBe(401);
+    });
+
+    test('sends a welcome notification on register and marks it read', async () => {
+      const { cookie } = await registerTestUser(app, `notify-${crypto.randomUUID()}@example.com`);
+
+      const before = await listNotifications(cookie);
+      expect(before.unreadCount).toBe(1);
+      expect(before.notifications).toHaveLength(1);
+      expect(before.notifications[0]?.type).toBe('welcome');
+      expect(before.notifications[0]?.readAt).toBeNull();
+
+      const id = before.notifications[0]?.id ?? '';
+      const markRead = await app.request(`/api/notifications/${id}/read`, {
+        method: 'POST',
+        headers: { Cookie: cookie },
+      });
+      expect(markRead.status).toBe(204);
+
+      // Marking it again is still a success.
+      const markAgain = await app.request(`/api/notifications/${id}/read`, {
+        method: 'POST',
+        headers: { Cookie: cookie },
+      });
+      expect(markAgain.status).toBe(204);
+
+      const after = await listNotifications(cookie);
+      expect(after.unreadCount).toBe(0);
+      expect(after.notifications[0]?.readAt).not.toBeNull();
+    });
+
+    test('keeps notifications private to their owner', async () => {
+      const { cookie: ownerCookie } = await registerTestUser(
+        app,
+        `notify-owner-${crypto.randomUUID()}@example.com`,
+      );
+      const { cookie: otherCookie } = await registerTestUser(
+        app,
+        `notify-other-${crypto.randomUUID()}@example.com`,
+      );
+      const ownerId = (await listNotifications(ownerCookie)).notifications[0]?.id ?? '';
+
+      const response = await app.request(`/api/notifications/${ownerId}/read`, {
+        method: 'POST',
+        headers: { Cookie: otherCookie },
+      });
+      expect(response.status).toBe(404);
+
+      const readAll = await app.request('/api/notifications/read-all', {
+        method: 'POST',
+        headers: { Cookie: otherCookie },
+      });
+      expect(readAll.status).toBe(204);
+      expect((await listNotifications(otherCookie)).unreadCount).toBe(0);
+      expect((await listNotifications(ownerCookie)).unreadCount).toBe(1);
+    });
+
+    test('prunes notifications older than three months', async () => {
+      const { cookie } = await registerTestUser(
+        app,
+        `notify-prune-${crypto.randomUUID()}@example.com`,
+      );
+      const { pruneOldNotifications } = await import('../lib/notifications');
+
+      expect(await pruneOldNotifications()).toBe(0);
+
+      const fourMonthsLater = new Date();
+      fourMonthsLater.setUTCMonth(fourMonthsLater.getUTCMonth() + 4);
+      expect(await pruneOldNotifications(fourMonthsLater)).toBe(1);
+      expect((await listNotifications(cookie)).notifications).toHaveLength(0);
+    });
+  });
 });

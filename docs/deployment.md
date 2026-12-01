@@ -167,7 +167,7 @@ Set `UMAMI_WEBSITE_ID` and `UMAMI_DOMAIN` on the `web` service to enable [Umami]
 
 The `jobs` service uses the API image and runs the background jobs in one process, separate from the API:
 
-- **Scheduler:** the weekly pricing refresh, via `croner`. Default schedule: Sunday 03:00 UTC (`JOB_SCHEDULE=0 3 * * 0`). It also refreshes exchange rates (see below).
+- **Scheduler:** the weekly pricing refresh, via `croner`. Default schedule: Sunday 03:00 UTC (`JOB_SCHEDULE=0 3 * * 0`). It also refreshes exchange rates (see below) and, daily at 05:00, deletes in-app notifications older than 3 months.
 - **Image worker:** see [Image worker](#image-worker).
 
 It does not run database migrations. Only the `api` service does that on startup. Run one `jobs` container only, or the jobs run more than once.
