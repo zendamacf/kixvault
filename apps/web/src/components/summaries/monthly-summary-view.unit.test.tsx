@@ -3,19 +3,19 @@ import type { MonthlySummaryResponse } from '@kixvault/shared';
 import { cleanup, render, screen, within } from '@testing-library/react';
 import type { ComponentProps } from 'react';
 
+const MockLink = ({
+  to,
+  params,
+  ...props
+}: ComponentProps<'a'> & { to: string; params?: Record<string, string> }) => (
+  <a
+    href={to.replace('$sneakerId', params?.sneakerId ?? '').replace('$month', params?.month ?? '')}
+    {...props}
+  />
+);
+
 mock.module('@tanstack/react-router', () => ({
-  Link: ({
-    to,
-    params,
-    ...props
-  }: ComponentProps<'a'> & { to: string; params?: Record<string, string> }) => (
-    <a
-      href={to
-        .replace('$sneakerId', params?.sneakerId ?? '')
-        .replace('$month', params?.month ?? '')}
-      {...props}
-    />
-  ),
+  Link: MockLink,
 }));
 
 const { MonthlySummaryView } = await import('./monthly-summary-view');

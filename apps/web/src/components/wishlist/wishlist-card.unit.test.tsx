@@ -7,12 +7,14 @@ afterEach(() => {
   cleanup();
 });
 
+const MockLink = ({ children, className }: { children: ReactNode; className?: string }) => (
+  <a href="/grails/test-id" className={className}>
+    {children}
+  </a>
+);
+
 mock.module('@tanstack/react-router', () => ({
-  Link: ({ children, className }: { children: ReactNode; className?: string }) => (
-    <a href="/grails/test-id" className={className}>
-      {children}
-    </a>
-  ),
+  Link: MockLink,
 }));
 
 describe('WishlistCard', () => {

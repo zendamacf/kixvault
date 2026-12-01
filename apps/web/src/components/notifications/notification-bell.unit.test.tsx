@@ -5,19 +5,19 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import { type ComponentProps, forwardRef } from 'react';
 import { createJsonResponse } from '@/test/mocks/api';
 
+const MockLink = forwardRef<
+  HTMLAnchorElement,
+  ComponentProps<'a'> & { to: string; params?: Record<string, string> }
+>(({ to, params, ...props }, ref) => (
+  <a
+    ref={ref}
+    href={to.replace('$sneakerId', params?.sneakerId ?? '').replace('$month', params?.month ?? '')}
+    {...props}
+  />
+));
+
 mock.module('@tanstack/react-router', () => ({
-  Link: forwardRef<
-    HTMLAnchorElement,
-    ComponentProps<'a'> & { to: string; params?: Record<string, string> }
-  >(({ to, params, ...props }, ref) => (
-    <a
-      ref={ref}
-      href={to
-        .replace('$sneakerId', params?.sneakerId ?? '')
-        .replace('$month', params?.month ?? '')}
-      {...props}
-    />
-  )),
+  Link: MockLink,
 }));
 
 const { NotificationBell } = await import('./notification-bell');

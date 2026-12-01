@@ -8,12 +8,14 @@ afterEach(() => {
   cleanup();
 });
 
+const MockLink = ({ children, className }: { children: ReactNode; className?: string }) => (
+  <a href="/sneakers/test-id" className={className}>
+    {children}
+  </a>
+);
+
 mock.module('@tanstack/react-router', () => ({
-  Link: ({ children, className }: { children: ReactNode; className?: string }) => (
-    <a href="/sneakers/test-id" className={className}>
-      {children}
-    </a>
-  ),
+  Link: MockLink,
 }));
 
 const entry = (id: string, name: string, costPerWear: number) => ({
