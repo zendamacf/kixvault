@@ -13,6 +13,7 @@ import {
   text,
   timestamp,
   unique,
+  uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core';
 import { tsvector } from './custom-types';
@@ -127,7 +128,7 @@ export const sneakers = pgTable(
   },
   (table) => [
     index('sneakers_search_vector_idx').using('gin', table.searchVector),
-    unique('sneakers_primary_image_id_unique').on(table.primaryImageId),
+    uniqueIndex('sneakers_primary_image_id_unique').on(table.primaryImageId),
     index('sneakers_user_id_departure_type_idx').on(table.userId, table.departureType),
   ],
 );
@@ -299,7 +300,7 @@ export const sneakerImages = pgTable(
   },
   (table) => [
     index('sneaker_images_sneaker_id_idx').on(table.sneakerId),
-    unique('sneaker_images_sneaker_id_unique').on(table.sneakerId),
+    uniqueIndex('sneaker_images_sneaker_id_unique').on(table.sneakerId),
   ],
 );
 
@@ -320,7 +321,7 @@ export const sneakerGallery360Images = pgTable(
   },
   (table) => [
     index('sneaker_gallery_360_images_sneaker_id_idx').on(table.sneakerId),
-    unique('sneaker_gallery_360_images_sneaker_id_sort_order_unique').on(
+    uniqueIndex('sneaker_gallery_360_images_sneaker_id_sort_order_unique').on(
       table.sneakerId,
       table.sortOrder,
     ),

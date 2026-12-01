@@ -1,6 +1,6 @@
 {
-  "id": "a6031f85-376a-47f8-80cb-0d17665d19aa",
-  "prevId": "6dc75019-0bdc-43b6-81dc-0e0467a7d712",
+  "id": "83131083-043b-45fe-9a6f-4927c90fb2db",
+  "prevId": "4b680cfd-b98b-4aaa-a513-89f7db3759a3",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -550,6 +550,27 @@
           "concurrently": false,
           "method": "btree",
           "with": {}
+        },
+        "sneaker_gallery_360_images_sneaker_id_sort_order_unique": {
+          "name": "sneaker_gallery_360_images_sneaker_id_sort_order_unique",
+          "columns": [
+            {
+              "expression": "sneaker_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "sort_order",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
         }
       },
       "foreignKeys": {
@@ -568,16 +589,7 @@
         }
       },
       "compositePrimaryKeys": {},
-      "uniqueConstraints": {
-        "sneaker_gallery_360_images_sneaker_id_sort_order_unique": {
-          "name": "sneaker_gallery_360_images_sneaker_id_sort_order_unique",
-          "nullsNotDistinct": false,
-          "columns": [
-            "sneaker_id",
-            "sort_order"
-          ]
-        }
-      },
+      "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {},
       "isRLSEnabled": false
@@ -654,6 +666,21 @@
           "concurrently": false,
           "method": "btree",
           "with": {}
+        },
+        "sneaker_images_sneaker_id_unique": {
+          "name": "sneaker_images_sneaker_id_unique",
+          "columns": [
+            {
+              "expression": "sneaker_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
         }
       },
       "foreignKeys": {
@@ -672,15 +699,7 @@
         }
       },
       "compositePrimaryKeys": {},
-      "uniqueConstraints": {
-        "sneaker_images_sneaker_id_unique": {
-          "name": "sneaker_images_sneaker_id_unique",
-          "nullsNotDistinct": false,
-          "columns": [
-            "sneaker_id"
-          ]
-        }
-      },
+      "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {},
       "isRLSEnabled": false
@@ -943,6 +962,21 @@
           "concurrently": false,
           "method": "gin",
           "with": {}
+        },
+        "sneakers_primary_image_id_unique": {
+          "name": "sneakers_primary_image_id_unique",
+          "columns": [
+            {
+              "expression": "primary_image_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
         }
       },
       "foreignKeys": {
@@ -974,15 +1008,7 @@
         }
       },
       "compositePrimaryKeys": {},
-      "uniqueConstraints": {
-        "sneakers_primary_image_id_unique": {
-          "name": "sneakers_primary_image_id_unique",
-          "nullsNotDistinct": false,
-          "columns": [
-            "primary_image_id"
-          ]
-        }
-      },
+      "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {},
       "isRLSEnabled": false
