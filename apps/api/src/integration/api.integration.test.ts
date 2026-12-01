@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, mock, test } from 'bun:test';
-import { sneakerGallery360Images, sneakerImages, sneakers } from '@kixvault/db';
+import { sneakerGallery360Images, sneakerImages, sneakers, sneakerWears } from '@kixvault/db';
 import type { CreateSneakerFromCatalogInput, CreateSneakerInput } from '@kixvault/shared';
 import { eq } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/postgres-js';
@@ -1785,6 +1785,136 @@ describe.skipIf(!testDatabaseUrl)('API integration', () => {
       fourMonthsLater.setUTCMonth(fourMonthsLater.getUTCMonth() + 4);
       expect(await pruneOldNotifications(fourMonthsLater)).toBe(1);
       expect((await listNotifications(cookie)).notifications).toHaveLength(0);
+    });
+  });
+
+  describe('wear reminders', () => {
+    type ReminderNotification = {
+      id: string;
+      type: string;
+      data: Record<string, unknown>;
+      images: Array<{ sneakerId: string; url: string }>;
+    };
+
+    function daysFromNow(days: number) {
+      return new Date(Date.now() + days * 24 * 60 * 60 * 1000);
+    }
+
+    async function runReminders(days: number) {
+      const { runWearReminders } = await import('../lib/wear-reminders');
+      return runWearReminders(daysFromNow(days));
+    }
+
+    async function reminders(cookie: string) {
+      const response = await app.request('/api/notifications', { headers: { Cookie: cookie } });
+      const body = (await response.json()) as { notifications: ReminderNotification[] };
+      return body.notifications.filter((item) => item.type !== 'welcome');
+    }
+
+    async function createPair(cookie: string, model = 'Dunk Low') {
+      const response = await app.request('/api/sneakers/custom', {
+        method: 'POST',
+        headers: { Cookie: cookie, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ brand: 'Nike', model, size: 10, condition: 'deadstock' }),
+      });
+      expect(response.status).toBe(201);
+      return ((await response.json()) as { sneaker: { id: string } }).sneaker.id;
+    }
+
+    async function withDb<T>(run: (db: ReturnType<typeof drizzle>) => Promise<T>) {
+      const client = postgres(connectionString, { max: 1 });
+      try {
+        return await run(drizzle(client));
+      } finally {
+        await client.end({ timeout: 5 });
+      }
+    }
+
+    test('reminds once per period and waits again after a new wear', async () => {
+      const { cookie } = await registerTestUser(app, `remind-${crypto.randomUUID()}@example.com`);
+      const sneakerId = await createPair(cookie);
+
+      expect((await runReminders(89)).notifications).toBe(0);
+      expect(await runReminders(90)).toEqual({ notifications: 1, pairs: 1 });
+
+      const [reminder] = await reminders(cookie);
+      expect(reminder?.type).toBe('wear_reminder');
+      expect(reminder?.data).toEqual({ sneakerId, label: 'Nike Dunk Low', lastWornOn: null });
+
+      // Not again until N more days pass.
+      expect((await runReminders(179)).notifications).toBe(0);
+      expect((await runReminders(180)).notifications).toBe(1);
+
+      // A newer wear moves the next reminder to N days after that wear.
+      const wornOn = daysFromNow(200).toISOString().slice(0, 10);
+      const userId = await withDb(async (db) => {
+        const [row] = await db
+          .select({ userId: sneakers.userId })
+          .from(sneakers)
+          .where(eq(sneakers.id, sneakerId));
+        return row?.userId ?? '';
+      });
+      await withDb((db) => db.insert(sneakerWears).values({ sneakerId, userId, wornOn }));
+
+      expect((await runReminders(289)).notifications).toBe(0);
+      expect((await runReminders(290)).notifications).toBe(1);
+      expect((await reminders(cookie))[0]?.data.lastWornOn).toBe(wornOn);
+    });
+
+    test('bundles more than 3 pairs and skips retired pairs', async () => {
+      const { cookie } = await registerTestUser(app, `bundle-${crypto.randomUUID()}@example.com`);
+      const ids = [];
+      for (const model of ['One', 'Two', 'Three', 'Four', 'Five']) {
+        ids.push(await createPair(cookie, model));
+      }
+      const retiredId = ids.pop() ?? '';
+      await withDb((db) =>
+        db.update(sneakers).set({ departureType: 'sold' }).where(eq(sneakers.id, retiredId)),
+      );
+
+      expect(await runReminders(90)).toEqual({ notifications: 1, pairs: 4 });
+
+      const [bundle] = await reminders(cookie);
+      expect(bundle?.type).toBe('wear_reminder_bundle');
+      expect(bundle?.data.sneakerIds).toEqual(ids);
+    });
+
+    test('follows the user settings', async () => {
+      const { cookie } = await registerTestUser(app, `settings-${crypto.randomUUID()}@example.com`);
+      await createPair(cookie);
+
+      const disable = await app.request('/api/settings', {
+        method: 'PATCH',
+        headers: { Cookie: cookie, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ wearRemindersEnabled: false }),
+      });
+      expect(disable.status).toBe(200);
+      expect((await runReminders(90)).notifications).toBe(0);
+
+      await app.request('/api/settings', {
+        method: 'PATCH',
+        headers: { Cookie: cookie, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ wearRemindersEnabled: true, wearReminderDays: 30 }),
+      });
+      const me = await app.request('/api/auth/me', { headers: { Cookie: cookie } });
+      expect(((await me.json()) as { user: Record<string, unknown> }).user).toMatchObject({
+        wearRemindersEnabled: true,
+        wearReminderDays: 30,
+      });
+
+      expect((await runReminders(29)).notifications).toBe(0);
+      expect((await runReminders(30)).notifications).toBe(1);
+    });
+
+    test('lists the primary image of the reminded pair', async () => {
+      const { cookie } = await registerTestUser(app, `image-${crypto.randomUUID()}@example.com`);
+      const sneakerId = await createPair(cookie);
+      const url = 'https://images.example.com/dunk.png';
+      await withDb((db) => db.insert(sneakerImages).values({ sneakerId, sourceUrl: url }));
+
+      await runReminders(90);
+
+      expect((await reminders(cookie))[0]?.images).toEqual([{ sneakerId, url }]);
     });
   });
 });

@@ -92,6 +92,7 @@ describe.skipIf(!databaseUrl)('migrations', () => {
       'departure_type',
       'description',
       'id',
+      'last_wear_reminder_at',
       'model',
       'nickname',
       'notes',
@@ -105,6 +106,22 @@ describe.skipIf(!databaseUrl)('migrations', () => {
       'sku',
       'updated_at',
       'user_id',
+    ]);
+  });
+
+  test('adds wear reminder settings with defaults', async () => {
+    const columns = await client<{ column_name: string; column_default: string | null }[]>`
+      SELECT column_name, column_default
+      FROM information_schema.columns
+      WHERE table_schema = 'public'
+        AND table_name = 'users'
+        AND column_name IN ('wear_reminders_enabled', 'wear_reminder_days')
+      ORDER BY column_name
+    `;
+
+    expect(columns.map((row) => [row.column_name, row.column_default])).toEqual([
+      ['wear_reminder_days', '90'],
+      ['wear_reminders_enabled', 'true'],
     ]);
   });
 

@@ -1,10 +1,18 @@
-import { SUPPORTED_CURRENCIES } from '@kixvault/shared';
+import {
+  SUPPORTED_CURRENCIES,
+  type UpdateSettingsInput,
+  WEAR_REMINDER_DEFAULT_DAYS,
+  WEAR_REMINDER_MAX_DAYS,
+  WEAR_REMINDER_MIN_DAYS,
+} from '@kixvault/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { createFileRoute } from '@tanstack/react-router';
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { ExportCsvButton } from '@/components/collection/export-csv-button';
 import { BackLink } from '@/components/layout/back-link';
+import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import {
   Select,
@@ -13,6 +21,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
+import { Switch } from '@/components/ui/switch';
 import { api, parseApiError } from '@/lib/api';
 import { exchangeRatesQueryOptions, sessionQueryOptions, statsQueryOptions } from '@/lib/queries';
 import { formatDate } from '@/lib/utils';
@@ -93,6 +102,8 @@ function SettingsPage() {
         </p>
       </section>
 
+      <WearReminderSettings />
+
       <section className="space-y-4 rounded-2xl bg-card p-5 ring-1 ring-border sm:p-6">
         <div className="space-y-1">
           <h2 className="font-heading text-2xl font-semibold tracking-tight">
@@ -104,5 +115,107 @@ function SettingsPage() {
         <ExportCsvButton disabled={stats?.stats.count === 0} />
       </section>
     </div>
+  );
+}
+
+function WearReminderSettings() {
+  const { t } = useTranslation();
+  const queryClient = useQueryClient();
+  const { data: session } = useQuery(sessionQueryOptions);
+  const enabled = session?.user?.wearRemindersEnabled ?? true;
+  const savedDays = session?.user?.wearReminderDays ?? WEAR_REMINDER_DEFAULT_DAYS;
+  const [days, setDays] = useState(String(savedDays));
+
+  useEffect(() => setDays(String(savedDays)), [savedDays]);
+
+  const mutation = useMutation({
+    mutationFn: async (json: UpdateSettingsInput) => {
+      const response = await api.api.settings.$patch({ json });
+
+      if (!response.ok) {
+        throw new Error(await parseApiError(response, t('settingsPage.remindersSaveError')));
+      }
+    },
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: sessionQueryOptions.queryKey });
+      toast.success(t('settingsPage.remindersSaved'));
+    },
+    onError: (error) => {
+      setDays(String(savedDays));
+      toast.error(error.message);
+    },
+  });
+
+  const parsedDays = Number(days);
+  const daysValid =
+    Number.isInteger(parsedDays) &&
+    parsedDays >= WEAR_REMINDER_MIN_DAYS &&
+    parsedDays <= WEAR_REMINDER_MAX_DAYS;
+
+  function saveDays() {
+    if (!daysValid) {
+      setDays(String(savedDays));
+      return;
+    }
+
+    if (parsedDays !== savedDays) {
+      mutation.mutate({ wearReminderDays: parsedDays });
+    }
+  }
+
+  return (
+    <section className="space-y-4 rounded-2xl bg-card p-5 ring-1 ring-border sm:p-6">
+      <div className="space-y-1">
+        <h2 className="font-heading text-2xl font-semibold tracking-tight">
+          {t('settingsPage.notificationsTitle')}
+        </h2>
+        <p className="text-sm text-muted-foreground">
+          {t('settingsPage.notificationsDescription')}
+        </p>
+      </div>
+
+      <div className="flex items-start justify-between gap-4">
+        <div className="space-y-1">
+          <Label htmlFor="wear-reminders">{t('settingsPage.wearRemindersLabel')}</Label>
+          <p id="wear-reminders-description" className="text-sm text-muted-foreground">
+            {t('settingsPage.wearRemindersDescription')}
+          </p>
+        </div>
+        <Switch
+          id="wear-reminders"
+          aria-describedby="wear-reminders-description"
+          checked={enabled}
+          onCheckedChange={(checked) => mutation.mutate({ wearRemindersEnabled: checked })}
+          disabled={mutation.isPending}
+        />
+      </div>
+
+      <div className="max-w-sm space-y-2">
+        <Label htmlFor="wear-reminder-days">{t('settingsPage.wearReminderDaysLabel')}</Label>
+        <Input
+          id="wear-reminder-days"
+          type="number"
+          inputMode="numeric"
+          min={WEAR_REMINDER_MIN_DAYS}
+          max={WEAR_REMINDER_MAX_DAYS}
+          step={1}
+          aria-describedby="wear-reminder-days-hint"
+          aria-invalid={!daysValid}
+          value={days}
+          onChange={(event) => setDays(event.target.value)}
+          onBlur={saveDays}
+          onKeyDown={(event) => {
+            if (event.key === 'Enter') saveDays();
+          }}
+          disabled={!enabled || mutation.isPending}
+        />
+        <p id="wear-reminder-days-hint" className="text-sm text-muted-foreground">
+          {t('settingsPage.wearReminderDaysHint', {
+            min: WEAR_REMINDER_MIN_DAYS,
+            max: WEAR_REMINDER_MAX_DAYS,
+          })}
+        </p>
+      </div>
+    </section>
   );
 }

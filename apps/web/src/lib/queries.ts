@@ -53,6 +53,8 @@ export type AuthUser = {
   id: string;
   email: string;
   currency: string;
+  wearRemindersEnabled: boolean;
+  wearReminderDays: number;
 };
 
 export type WishlistItem = {
