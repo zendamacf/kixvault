@@ -32,7 +32,6 @@ jobs:
       - name: Write changeset
         env:
           DEPS: ${{ steps.metadata.outputs.dependency-names }}
-          UPDATE_TYPE: ${{ steps.metadata.outputs.update-type }}
           PREVIOUS_VERSION: ${{ steps.metadata.outputs.previous-version }}
           NEW_VERSION: ${{ steps.metadata.outputs.new-version }}
           UPDATED_DEPS_JSON: ${{ steps.metadata.outputs.updated-dependencies-json }}
@@ -42,7 +41,6 @@ jobs:
           set -euo pipefail
 
           SAFE_BRANCH=$(echo "$HEAD_REF" | sed 's/\//-/g')
-          FILE=".changeset/${SAFE_BRANCH}.md"
 
           PKG_PATHS=(
             "apps/api/package.json:@kixvault/api"
@@ -51,44 +49,38 @@ jobs:
             "packages/shared/package.json:@kixvault/shared"
           )
 
-          append_pkg() {
-            local name="$1"
-            for existing in "${PACKAGES[@]}"; do
-              [ "$existing" = "$name" ] && return
-            done
-            PACKAGES+=("$name")
-          }
+          # Start clean so a re-run never leaves a stale file for a package
+          # that is no longer affected (including the old single-file name).
+          rm -f ".changeset/${SAFE_BRANCH}.md"
+          for entry in "${PKG_PATHS[@]}"; do
+            name="${entry#*:}"
+            rm -f ".changeset/${SAFE_BRANCH}-${name#@kixvault/}.md"
+          done
 
-          pkg_has_dep() {
-            jq -e --arg d "$2" '(.dependencies + .devDependencies) | has($d)' "$1" >/dev/null
-          }
-
-          DESCRIPTION=$(echo "$UPDATED_DEPS_JSON" | jq -r '
-            if type == "array" and length > 0 then
-              map(
-                if (.prevVersion // "") != "" and (.newVersion // "") != "" then
-                  "\(.dependencyName) from \(.prevVersion) to \(.newVersion)"
-                else
-                  .dependencyName
-                end
-              ) | join(", ")
-            else
-              empty
-            end
+          # Updated deps as a de-duplicated array; empty when metadata is missing.
+          UPDATES=$(echo "${UPDATED_DEPS_JSON:-[]}" | jq -c '
+            if type == "array" then unique_by(.dependencyName) else [] end
           ')
 
-          if [ -z "$DESCRIPTION" ]; then
-            if [ -n "$PREVIOUS_VERSION" ] && [ -n "$NEW_VERSION" ]; then
-              DESCRIPTION="${DEPS} from ${PREVIOUS_VERSION} to ${NEW_VERSION}"
-            else
-              DESCRIPTION="${DEPS}"
-            fi
-          fi
+          # Bullet list of the updates that touch one package.json.
+          pkg_bullets() {
+            jq -r --argjson updates "$UPDATES" '
+              ((.dependencies // {}) + (.devDependencies // {})) as $deps
+              | $updates[]
+              | select(.dependencyName as $n | $deps | has($n))
+              | if (.prevVersion // "") != "" and (.newVersion // "") != "" then
+                  "- \(.dependencyName) from \(.prevVersion) to \(.newVersion)"
+                else
+                  "- \(.dependencyName)"
+                end
+            ' "$1"
+          }
 
-          if [ -n "$UPDATE_TYPE" ]; then
-            BODY="Updated ${DESCRIPTION} (${UPDATE_TYPE})."
+          # Used when the metadata has no per-dependency list.
+          if [ -n "$PREVIOUS_VERSION" ] && [ -n "$NEW_VERSION" ]; then
+            FALLBACK_BULLETS="- ${DEPS} from ${PREVIOUS_VERSION} to ${NEW_VERSION}"
           else
-            BODY="Updated ${DESCRIPTION}."
+            FALLBACK_BULLETS="- ${DEPS}"
           fi
 
           CHANGED_PKG_FILES=$(
@@ -102,10 +94,8 @@ jobs:
 
           PACKAGES=()
           for entry in "${PKG_PATHS[@]}"; do
-            path="${entry%%:*}"
-            name="${entry#*:}"
-            if echo "$CHANGED_PKG_FILES" | grep -qx "$path"; then
-              append_pkg "$name"
+            if echo "$CHANGED_PKG_FILES" | grep -qx "${entry%%:*}"; then
+              PACKAGES+=("$entry")
             fi
           done
 
@@ -115,33 +105,28 @@ jobs:
               exit 0
             fi
 
-            if [ -n "$UPDATED_DEPS_JSON" ]; then
-              while IFS= read -r dep; do
-                [ -z "$dep" ] && continue
-                for entry in "${PKG_PATHS[@]}"; do
-                  path="${entry%%:*}"
-                  name="${entry#*:}"
-                  if pkg_has_dep "$path" "$dep"; then
-                    append_pkg "$name"
-                  fi
-                done
-              done < <(echo "$UPDATED_DEPS_JSON" | jq -r '.[]?.dependencyName // empty')
-            fi
+            for entry in "${PKG_PATHS[@]}"; do
+              if [ -n "$(pkg_bullets "${entry%%:*}")" ]; then
+                PACKAGES+=("$entry")
+              fi
+            done
 
             if [ ${#PACKAGES[@]} -eq 0 ]; then
-              for entry in "${PKG_PATHS[@]}"; do
-                append_pkg "${entry#*:}"
-              done
+              PACKAGES=("${PKG_PATHS[@]}")
             fi
           fi
 
-          FRONTMATTER="---"
-          for pkg in "${PACKAGES[@]}"; do
-            FRONTMATTER="${FRONTMATTER}"$'\n'"\"${pkg}\": patch"
-          done
-          FRONTMATTER="${FRONTMATTER}"$'\n'"---"
+          for entry in "${PACKAGES[@]}"; do
+            path="${entry%%:*}"
+            pkg="${entry#*:}"
 
-          printf '%s\n\n%s\n' "$FRONTMATTER" "$BODY" > "$FILE"
+            BULLETS=$(pkg_bullets "$path")
+            BULLETS="${BULLETS:-$FALLBACK_BULLETS}"
+
+            FILE=".changeset/${SAFE_BRANCH}-${pkg#@kixvault/}.md"
+            printf -- '---\n"%s": patch\n---\n\nUpdated dependencies:\n\n%s\n' "$pkg" "$BULLETS" > "$FILE"
+            echo "Wrote $FILE"
+          done
 
       - name: Commit changeset
         run: |
