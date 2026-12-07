@@ -1,5 +1,18 @@
 # @kixvault/shared
 
+## 0.5.0
+
+### Minor Changes
+
+- 13b7a00: Add monthly summaries of your collection. Past months are added for existing users on the first run.
+- b33620d: Add an in-app notification feed. New users get a welcome notification. A daily job deletes notifications older than 3 months.
+- 246556e: Add wear reminders for unworn pairs or pairs you haven't worn in a while. You can turn reminders off or change the number of days before a reminder is sent on the Settings page.
+
+### Patch Changes
+
+- 5f4e588: Updated dependencies:
+  - zod from 4.6.5 to 4.6.7
+
 ## 0.4.0
 
 ### Minor Changes
