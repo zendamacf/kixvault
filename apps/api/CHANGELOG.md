@@ -1,5 +1,26 @@
 # @kixvault/api
 
+## 1.1.0
+
+### Minor Changes
+
+- 13b7a00: Add monthly summaries of your collection. Past months are added for existing users on the first run.
+- b33620d: Add an in-app notification feed. New users get a welcome notification. A daily job deletes notifications older than 3 months.
+- 246556e: Add wear reminders for unworn pairs or pairs you haven't worn in a while. You can turn reminders off or change the number of days before a reminder is sent on the Settings page.
+
+### Patch Changes
+
+- 5f4e588: Updated dependencies:
+  - @sentry/bun from 11.2.0 to 11.10.0
+  - @sentry/hono from 11.2.0 to 11.10.0
+  - croner from 10.0.1 to 11.0.0
+  - drizzle-orm from 0.45.3 to 0.45.4
+  - hono from 4.13.13 to 4.13.16
+  - i18next from 26.4.2 to 26.6.0
+  - @sentry/cli from 3.8.0 to 3.8.2
+  - @types/bun from 1.4.2 to 1.4.4
+  - postgres from 3.4.9 to 4.0.0
+
 ## 1.0.0
 
 ### Major Changes

@@ -1,5 +1,20 @@
 # @kixvault/db
 
+## 0.6.0
+
+### Minor Changes
+
+- 13b7a00: Add monthly summaries of your collection. Past months are added for existing users on the first run.
+- b33620d: Add an in-app notification feed. New users get a welcome notification. A daily job deletes notifications older than 3 months.
+- 246556e: Add wear reminders for unworn pairs or pairs you haven't worn in a while. You can turn reminders off or change the number of days before a reminder is sent on the Settings page.
+
+### Patch Changes
+
+- 5f4e588: Updated dependencies:
+  - drizzle-orm from 0.45.3 to 0.45.4
+  - postgres from 3.4.9 to 4.0.0
+  - @types/bun from 1.4.2 to 1.4.4
+
 ## 0.5.0
 
 ### Minor Changes
