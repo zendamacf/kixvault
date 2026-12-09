@@ -12,7 +12,7 @@ Collection home page UI: the collection summary sentence, loading placeholders, 
 
 ## [layout](./layout)
 
-App-wide chrome and navigation helpers: the app shell, the split-screen auth layout, back links, and the sneaker artwork (`sneaker-art.ts`) shared by the brand mark and silhouette.
+App-wide chrome and navigation helpers: the app shell, the split-screen auth layout, back links, and the logo artwork (`sneaker-pair-art.ts`) shared by the brand lockup and the muted `LogoMark`.
 
 ## [errors](./errors)
 

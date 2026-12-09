@@ -9,7 +9,7 @@ Styling is Tailwind v4 with the tokens in `src/index.css`.
 - **Accent:** `primary` is the colorway's accent and its `primary-foreground` is chosen per theme so the pair meets WCAG AA (white on box orange fails, so Shattered Backboard uses dark text). Do not use the accent for small text. Money uses `text-gain` and `text-loss`.
 - **Chrome:** the header and the auth brand panel use the `chrome` tokens, which are dark in every colorway and mode.
 - **Type:** Geist for body text and Bricolage Grotesque for headings, the wordmark and prices (`font-heading`).
-- **Sneaker artwork:** the brand mark and silhouette share `src/components/layout/sneaker-art.ts`. `public/favicon.svg` is a static copy, and `sneaker-art.unit.test.ts` fails if the two drift apart.
+- **Sneaker artwork:** the logo (`BrandLockup`, `LogoMark` for muted placeholders, and the themed favicon) draws from `src/components/layout/sneaker-pair-art.ts`. `public/favicon.svg` is a static copy, and `sneaker-pair-art.unit.test.ts` fails if the two drift apart.
 - **Motion:** the brand mark's eyelets animate on hover, and only colours change. Avoid rotate and scale on small graphics, which render with jagged edges. The only other motion is the confetti in `src/lib/celebrate.ts`, shown when a sneaker is added or a grail moves to the collection. It is off when the user prefers reduced motion.
 
 ## Installable app (PWA)
