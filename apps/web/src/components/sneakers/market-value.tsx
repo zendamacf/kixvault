@@ -1,7 +1,7 @@
-import type { SneakerCondition, VariantPrice } from '@kixvault/shared';
+import { matchVariantPrice, type SneakerCondition, type VariantPrice } from '@kixvault/shared';
 import { useTranslation } from 'react-i18next';
 import { inputAmountToUsd } from '@/lib/currency';
-import { getMarketValueDisclaimer, matchVariantPrice } from '@/lib/pricing';
+import { getMarketValueDisclaimer } from '@/lib/pricing';
 import { cn, formatCurrency, formatGainLoss } from '@/lib/utils';
 
 type MarketValueProps = {

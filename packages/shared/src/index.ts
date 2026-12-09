@@ -14,4 +14,5 @@ export * from './schemas/settings';
 export * from './schemas/sneaker';
 export * from './schemas/wear';
 export * from './schemas/wishlist';
+export * from './sizes';
 export * from './types';

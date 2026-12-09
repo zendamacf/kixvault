@@ -1,5 +1,14 @@
 import { describe, expect, test } from 'bun:test';
-import { isTrackableSize, summarizeRangeHistory } from './price-range-history';
+import type { VariantPrice } from '@kixvault/shared';
+import {
+  isTrackableSize,
+  normalizeVariantSizes,
+  summarizeRangeHistory,
+} from './price-range-history';
+
+function variant(size: string, sizeType = 'us m'): VariantPrice {
+  return { size, sizeType, price: 100, variantId: `v-${size}` };
+}
 
 describe('isTrackableSize', () => {
   test('accepts plain US sizes', () => {
@@ -10,6 +19,24 @@ describe('isTrackableSize', () => {
     expect(['5Y', '3.5Y', '8W', '10.5W', 'OS', '', '0', '10.25', '120'].some(isTrackableSize)).toBe(
       false,
     );
+  });
+});
+
+describe('normalizeVariantSizes', () => {
+  test('drops the "W" when every size is a women\'s size', () => {
+    const womensOnly = [variant('11.5W', 'us w'), variant('13W', 'us w')];
+
+    expect(normalizeVariantSizes(womensOnly)).toEqual([
+      { ...variant('11.5W', 'us w'), size: '11.5' },
+      { ...variant('13W', 'us w'), size: '13' },
+    ]);
+  });
+
+  test('leaves unisex releases and empty lists unchanged', () => {
+    const unisex = [variant('10'), variant('13W', 'us w')];
+
+    expect(normalizeVariantSizes(unisex)).toBe(unisex);
+    expect(normalizeVariantSizes([])).toEqual([]);
   });
 });
 

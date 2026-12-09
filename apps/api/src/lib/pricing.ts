@@ -6,12 +6,14 @@ import {
   priceSnapshots,
   type sneakers as sneakersTable,
 } from '@kixvault/db';
-import type {
-  CatalogSearchResult,
-  CatalogSource,
-  PriceRange,
-  PriceRangeEntry,
-  VariantPrice,
+import {
+  type CatalogSearchResult,
+  type CatalogSource,
+  matchVariantPrice,
+  normalizeSizeValue,
+  type PriceRange,
+  type PriceRangeEntry,
+  type VariantPrice,
 } from '@kixvault/shared';
 import { and, desc, eq, or } from 'drizzle-orm';
 import {
@@ -22,7 +24,11 @@ import {
 } from './catalog';
 import { db } from './db';
 import { ensureKicksdbClient } from './kicksdb';
-import { isTrackableSize, summarizeRangeHistory } from './price-range-history';
+import {
+  isTrackableSize,
+  normalizeVariantSizes,
+  summarizeRangeHistory,
+} from './price-range-history';
 
 export const PRODUCT_CACHE_TTL_MS = 24 * 60 * 60 * 1000;
 const MARKET = 'US';
@@ -48,20 +54,6 @@ export type MarketPriceRecord = {
   pricedAt: Date;
   currency: string;
 };
-
-export function normalizeSizeValue(size: number | string): string {
-  const numericSize = typeof size === 'number' ? size : Number(size);
-
-  if (!Number.isFinite(numericSize)) {
-    return String(size).trim();
-  }
-
-  if (Number.isInteger(numericSize)) {
-    return String(numericSize);
-  }
-
-  return numericSize.toFixed(1);
-}
 
 /** StockX often reports $0 when there is no ask; treat those as missing. */
 export function normalizeMarketPrice(price: number | null | undefined): number | null {
@@ -106,18 +98,7 @@ export function extractVariantPrices(product: StockXProduct): VariantPrice[] {
     });
   }
 
-  return prices;
-}
-
-export function matchVariantPrice(
-  size: number,
-  variantPrices: VariantPrice[],
-): VariantPrice | null {
-  const normalizedSize = normalizeSizeValue(size);
-
-  return (
-    variantPrices.find((variant) => normalizeSizeValue(variant.size) === normalizedSize) ?? null
-  );
+  return normalizeVariantSizes(prices);
 }
 
 function toDbVariantPrices(variantPrices: VariantPrice[]): CatalogVariantPrice[] {
@@ -129,13 +110,16 @@ function toDbVariantPrices(variantPrices: VariantPrice[]): CatalogVariantPrice[]
   }));
 }
 
+/** Also normalizes sizes, for rows cached before `extractVariantPrices` did. */
 function fromDbVariantPrices(variantPrices: CatalogVariantPrice[]): VariantPrice[] {
-  return variantPrices.map((variant) => ({
-    size: variant.size,
-    sizeType: variant.sizeType,
-    price: variant.price,
-    variantId: variant.variantId,
-  }));
+  return normalizeVariantSizes(
+    variantPrices.map((variant) => ({
+      size: variant.size,
+      sizeType: variant.sizeType,
+      price: variant.price,
+      variantId: variant.variantId,
+    })),
+  );
 }
 
 async function fetchProductWithPricesFromApi(
