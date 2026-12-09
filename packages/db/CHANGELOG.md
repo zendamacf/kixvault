@@ -1,5 +1,13 @@
 # @kixvault/db
 
+## 0.7.0
+
+### Minor Changes
+
+- a17f4ef: Set your own market value for a pair. It is used only when StockX has no price for the pair, is labeled "Manual" on cards and in the table, and counts toward the collection's market value and gain/loss, with a note in the collection summary saying how many pairs use your own value. Analytics, price history and monthly summaries still use StockX prices only.
+- bdc2136: Market prices now follow a pair's or grail's size system. A women's 8 on a unisex release is priced from StockX's "8W" and a youth 5 from "5Y", instead of the men's size with the same number, and both get price history. Pairs, grails and price history of women's-only releases move to women's sizes, so they keep their prices. Price ranges stay on a release's main sizes: men's for unisex releases, women's for women's-only ones.
+- 59aa2f0: Mark a pair or grail's size as men's, women's or youth. Women's and youth sizes show as "8W" and "5Y" in the collection, wear and history lists, and in full on the pair's page. Adding a women's-only release from StockX pre-selects women's sizes, and moving a grail to the collection keeps its size system. Existing pairs and grails stay men's until you change them.
+
 ## 0.6.0
 
 ### Minor Changes
