@@ -1,6 +1,6 @@
 import { Link } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
-import { ShoeSilhouette } from '@/components/layout/shoe-silhouette';
+import { LogoMark } from '@/components/layout/logo-mark';
 import { Button, buttonVariants } from '@/components/ui/button';
 
 type EmptyStateProps = {
@@ -23,7 +23,7 @@ export function EmptyState({
 
   return (
     <div className="flex flex-col items-center gap-6 rounded-3xl bg-card px-6 py-14 text-center ring-1 ring-border">
-      <ShoeSilhouette className="w-40 text-muted-foreground/40" />
+      <LogoMark className="w-40 text-muted-foreground/40" />
       <div className="space-y-2">
         <h2 className="font-heading text-2xl font-semibold tracking-tight">{title}</h2>
         <p className="mx-auto max-w-md text-muted-foreground">{description}</p>
