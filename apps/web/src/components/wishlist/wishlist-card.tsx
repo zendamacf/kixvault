@@ -3,12 +3,16 @@ import { useTranslation } from 'react-i18next';
 import { SneakerThumbnail } from '@/components/sneakers/sneaker-thumbnail';
 import { WishlistPriorityBadge } from '@/components/wishlist/wishlist-priority-badge';
 import type { WishlistItem } from '@/lib/queries';
+import { formatCurrency } from '@/lib/utils';
 
 type WishlistCardProps = {
   item: WishlistItem;
 };
 
-/** Shoe tile for a grail, with its priority on the image and any notes underneath. */
+/**
+ * Shoe tile for a grail, with its priority on the image, its market price (or the range across
+ * all sizes when no size is set) and any notes underneath.
+ */
 export function WishlistCard({ item }: WishlistCardProps) {
   const { t } = useTranslation();
   const title = `${item.brand} ${item.model}`;
@@ -34,8 +38,42 @@ export function WishlistCard({ item }: WishlistCardProps) {
           <span className="font-normal text-muted-foreground">{item.brand}</span> {item.model}
         </h2>
         <p className="truncate text-sm text-muted-foreground">{subtitle}</p>
+        <GrailPrice item={item} />
         {item.notes ? <p className="line-clamp-2 pt-1 text-sm">{item.notes}</p> : null}
       </div>
     </Link>
   );
+}
+
+/** Market price for the grail's size, or the price range across sizes when it has none. */
+function GrailPrice({ item }: WishlistCardProps) {
+  const { t } = useTranslation();
+
+  if (item.targetSize != null) {
+    return (
+      <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 pt-2">
+        {item.currentMarketPrice != null ? (
+          <p className="font-heading text-xl leading-none font-semibold tracking-tight whitespace-nowrap">
+            {formatCurrency(item.currentMarketPrice)}
+          </p>
+        ) : null}
+        <p className="ml-auto text-sm whitespace-nowrap text-muted-foreground">
+          {t('wishlist.card.size', { size: item.targetSize })}
+        </p>
+      </div>
+    );
+  }
+
+  if (item.priceRange) {
+    return (
+      <p className="pt-2 font-heading text-base leading-tight font-semibold tracking-tight">
+        {t('wishlist.card.priceRange', {
+          low: formatCurrency(item.priceRange.low),
+          high: formatCurrency(item.priceRange.high),
+        })}
+      </p>
+    );
+  }
+
+  return null;
 }

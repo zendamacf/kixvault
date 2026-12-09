@@ -971,6 +971,144 @@ describe.skipIf(!testDatabaseUrl)('API integration', () => {
     expect(missingGet.status).toBe(404);
   });
 
+  test('grails get market prices: a price for a size, a range without one', async () => {
+    let askFor10 = 250;
+    mockIsKicksdbConfigured.mockReturnValue(true);
+    mockGetStockxProduct.mockImplementation(() =>
+      Promise.resolve({
+        data: {
+          data: {
+            slug: 'aj1-chicago',
+            title: 'Jordan 1 Retro High OG Chicago',
+            brand: 'Jordan',
+            model: 'Jordan 1 Retro High OG',
+            primary_title: 'Jordan 1 Retro High OG',
+            secondary_title: 'Chicago',
+            sku: 'DZ5485-612',
+            image: 'https://images.stockx.com/aj1.png',
+            gallery: [],
+            traits: [],
+            variants: [
+              {
+                id: 'variant-10',
+                size: '10',
+                size_type: 'us m',
+                prices: [{ price: askFor10, type: 'standard' }],
+              },
+              {
+                id: 'variant-10-5',
+                size: '10.5',
+                size_type: 'us m',
+                prices: [{ price: 300, type: 'standard' }],
+              },
+              {
+                id: 'variant-11',
+                size: '11',
+                size_type: 'us m',
+                prices: [{ price: 0, type: 'standard' }],
+              },
+            ],
+          },
+        },
+        error: null,
+        response: { status: 200 },
+      }),
+    );
+
+    const { cookie } = await registerTestUser(
+      app,
+      `grail-prices-${crypto.randomUUID()}@example.com`,
+    );
+    const { cookie: otherCookie } = await registerTestUser(
+      app,
+      `grail-prices-other-${crypto.randomUUID()}@example.com`,
+    );
+
+    type GrailBody = {
+      item: {
+        id: string;
+        targetSize: number | null;
+        currentMarketPrice: number | null;
+        pricedAt: string | null;
+        priceRange: { low: number; high: number } | null;
+      };
+    };
+
+    const addGrail = async (targetSize?: number) => {
+      const response = await app.request('/api/wishlist/from-catalog', {
+        method: 'POST',
+        headers: { Cookie: cookie, 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          catalogSource: 'kicksdb:stockx',
+          catalogId: 'aj1-chicago',
+          targetSize,
+        }),
+      });
+      expect(response.status).toBe(201);
+      return ((await response.json()) as GrailBody).item;
+    };
+
+    const sized = await addGrail(10);
+    expect(sized.targetSize).toBe(10);
+    expect(sized.currentMarketPrice).toBe(250);
+    expect(sized.pricedAt).not.toBeNull();
+    expect(sized.priceRange).toBeNull();
+
+    const unsized = await addGrail();
+    expect(unsized.targetSize).toBeNull();
+    expect(unsized.currentMarketPrice).toBeNull();
+    expect(unsized.priceRange).toEqual({ low: 250, high: 300 });
+
+    const sizedHistory = await app.request(`/api/wishlist/${sized.id}/price-history`, {
+      headers: { Cookie: cookie },
+    });
+    expect(sizedHistory.status).toBe(200);
+    const sizedHistoryBody = (await sizedHistory.json()) as { history: Array<{ price: number }> };
+    expect(sizedHistoryBody.history.map((entry) => entry.price)).toEqual([250]);
+
+    const unsizedHistory = await app.request(`/api/wishlist/${unsized.id}/price-history`, {
+      headers: { Cookie: cookie },
+    });
+    await expect(unsizedHistory.json()).resolves.toEqual({ history: [] });
+
+    const otherHistory = await app.request(`/api/wishlist/${sized.id}/price-history`, {
+      headers: { Cookie: otherCookie },
+    });
+    expect(otherHistory.status).toBe(404);
+
+    const patchResponse = await app.request(`/api/wishlist/${unsized.id}`, {
+      method: 'PATCH',
+      headers: { Cookie: cookie, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ targetSize: 10.5 }),
+    });
+    expect(patchResponse.status).toBe(200);
+    const patched = ((await patchResponse.json()) as GrailBody).item;
+    expect(patched.targetSize).toBe(10.5);
+    expect(patched.currentMarketPrice).toBe(300);
+    expect(patched.priceRange).toBeNull();
+
+    // The weekly refresh covers grails even when the user owns no pairs.
+    askFor10 = 260;
+    const { runPricingRefresh } = await import('../jobs/pricing-refresh');
+    const result = await runPricingRefresh();
+    expect(result).toEqual({ status: 'completed', productsRefreshed: 1, pricesUpdated: 2 });
+
+    const listResponse = await app.request('/api/wishlist', { headers: { Cookie: cookie } });
+    const list = (await listResponse.json()) as { items: GrailBody['item'][] };
+    const refreshed = list.items.find((item) => item.id === sized.id);
+    expect(refreshed?.currentMarketPrice).toBe(260);
+
+    const clearResponse = await app.request(`/api/wishlist/${sized.id}`, {
+      method: 'PATCH',
+      headers: { Cookie: cookie, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ targetSize: null }),
+    });
+    const cleared = ((await clearResponse.json()) as GrailBody).item;
+    expect(cleared.targetSize).toBeNull();
+    expect(cleared.currentMarketPrice).toBeNull();
+    expect(cleared.priceRange).toEqual({ low: 260, high: 300 });
+  });
+
   test('GET /api/audit requires authentication', async () => {
     const response = await app.request('/api/audit');
 

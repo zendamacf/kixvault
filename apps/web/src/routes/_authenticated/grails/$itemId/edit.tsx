@@ -4,6 +4,7 @@ import { createFileRoute, useNavigate } from '@tanstack/react-router';
 import { Trash2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { BackLink } from '@/components/layout/back-link';
+import { PriceHistory } from '@/components/sneakers/price-history';
 import { SneakerThumbnail } from '@/components/sneakers/sneaker-thumbnail';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -11,7 +12,7 @@ import { MoveToCollectionForm } from '@/components/wishlist/move-to-collection-f
 import { WishlistManualForm } from '@/components/wishlist/wishlist-manual-form';
 import { api, parseApiError } from '@/lib/api';
 import { celebrate } from '@/lib/celebrate';
-import { wishlistItemQueryOptions } from '@/lib/queries';
+import { wishlistItemQueryOptions, wishlistPriceHistoryQueryOptions } from '@/lib/queries';
 import { showGrailClearedToast } from '@/lib/wishlist';
 
 export const Route = createFileRoute('/_authenticated/grails/$itemId/edit')({
@@ -25,6 +26,12 @@ function EditGrailPage() {
   const queryClient = useQueryClient();
   const { data, isLoading, error } = useQuery(wishlistItemQueryOptions(itemId));
   const item = data?.item;
+  // History is per size, so a grail with no size (or no catalog link) has none to show.
+  const hasPriceHistory = item?.targetSize != null && Boolean(item.catalogId && item.sku);
+  const { data: priceHistoryData, isLoading: priceHistoryLoading } = useQuery({
+    ...wishlistPriceHistoryQueryOptions(itemId),
+    enabled: hasPriceHistory,
+  });
 
   const updateMutation = useMutation({
     mutationFn: async (values: UpdateWishlistItemInput) => {
@@ -138,6 +145,7 @@ function EditGrailPage() {
           brand: item.brand,
           model: item.model,
           colorway: item.colorway,
+          targetSize: item.targetSize,
           priority: item.priority,
           notes: item.notes,
         }}
@@ -146,7 +154,28 @@ function EditGrailPage() {
         }}
       />
 
+      {hasPriceHistory ? (
+        <section className="space-y-3">
+          <div className="space-y-1">
+            <h2 className="font-heading text-2xl font-semibold tracking-tight">
+              {t('grails.edit.priceHistory')}
+            </h2>
+            <p className="text-sm text-muted-foreground">
+              {t('grails.edit.priceHistoryDescription', { size: item.targetSize })}
+            </p>
+          </div>
+          {priceHistoryLoading ? (
+            <Skeleton className="h-24 w-full rounded-2xl" />
+          ) : (
+            <PriceHistory history={priceHistoryData?.history ?? []} />
+          )}
+        </section>
+      ) : null}
+
+      {/* Remount when the saved size changes so the move form picks it up as its default. */}
       <MoveToCollectionForm
+        key={item.targetSize ?? 'no-size'}
+        defaultSize={item.targetSize}
         isSubmitting={moveMutation.isPending}
         onSubmit={async (values) => {
           await moveMutation.mutateAsync(values);

@@ -261,7 +261,9 @@
     },
     "edit": {
       "notFound": "Grail not found.",
-      "remove": "Remove from grails"
+      "remove": "Remove from grails",
+      "priceHistory": "Price history",
+      "priceHistoryDescription": "Market price for size {{size}}."
     }
   },
   "pricing": {
@@ -604,6 +606,14 @@
       "low": "Low",
       "medium": "Medium",
       "high": "High"
+    },
+    "size": "Size",
+    "sizePlaceholder": "Any size",
+    "sizeHint": "Optional. Pick a size to track its market price, or leave it empty to see prices across all sizes.",
+    "sizeInvalid": "Enter a size between 0.5 and 99",
+    "card": {
+      "size": "Size {{size}}",
+      "priceRange": "{{low}} – {{high}}"
     }
   },
   "departure": {

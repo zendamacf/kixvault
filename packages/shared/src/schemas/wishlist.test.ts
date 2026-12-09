@@ -41,4 +41,28 @@ describe('wishlist schemas', () => {
     });
     expect(updateWishlistItemSchema.parse({})).toEqual({});
   });
+
+  test('targetSize is optional and coerced to a number', () => {
+    expect(createWishlistItemSchema.parse({ brand: 'Nike', model: 'Dunk' }).targetSize).toBe(
+      undefined,
+    );
+    expect(
+      createWishlistItemSchema.parse({ brand: 'Nike', model: 'Dunk', targetSize: '10.5' })
+        .targetSize,
+    ).toBe(10.5);
+    expect(
+      createWishlistFromCatalogSchema.parse({
+        catalogSource: 'kicksdb:stockx',
+        catalogId: 'air-max-1',
+        targetSize: 9,
+      }).targetSize,
+    ).toBe(9);
+  });
+
+  test('targetSize can be cleared and rejects invalid sizes', () => {
+    expect(updateWishlistItemSchema.parse({ targetSize: null })).toEqual({ targetSize: null });
+    expect(updateWishlistItemSchema.parse({ targetSize: '' })).toEqual({ targetSize: null });
+    expect(() => updateWishlistItemSchema.parse({ targetSize: 0 })).toThrow();
+    expect(() => updateWishlistItemSchema.parse({ targetSize: 120 })).toThrow();
+  });
 });

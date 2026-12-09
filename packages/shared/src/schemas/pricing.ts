@@ -27,6 +27,19 @@ export type SneakerPricingFields = {
   gainLoss: number | null;
 };
 
+/** Lowest to highest market price across all sizes of a product, in USD. */
+export type PriceRange = {
+  low: number;
+  high: number;
+};
+
+/** Market data for a grail: one price when it has a size, else a range across sizes. */
+export type GrailPricingFields = {
+  currentMarketPrice: number | null;
+  pricedAt: string | null;
+  priceRange: PriceRange | null;
+};
+
 export const priceSnapshotEntrySchema = z.object({
   snapshotDate: z.string(),
   price: z.number(),

@@ -43,6 +43,7 @@ describe('formatWishlistItem', () => {
       brand: 'Nike',
       model: 'Dunk Low',
       colorway: 'Panda',
+      targetSize: 10,
       priority: 'medium',
       notes: null,
       sku: 'SKU-1',
@@ -55,7 +56,26 @@ describe('formatWishlistItem', () => {
       imageUrl: 'https://images.example.com/dunk.png',
       createdAt: '2026-01-01T00:00:00.000Z',
       updatedAt: '2026-01-02T00:00:00.000Z',
+      currentMarketPrice: null,
+      pricedAt: null,
+      priceRange: null,
     });
+  });
+
+  test('includes pricing fields when given', () => {
+    const formatted = formatWishlistItem(baseRow, {
+      currentMarketPrice: 180,
+      pricedAt: '2026-01-03T00:00:00.000Z',
+      priceRange: null,
+    });
+
+    expect(formatted.currentMarketPrice).toBe(180);
+    expect(formatted.pricedAt).toBe('2026-01-03T00:00:00.000Z');
+  });
+
+  test('returns a null size when the grail has none', () => {
+    expect(formatWishlistItem({ ...baseRow, targetSize: null }).targetSize).toBeNull();
+    expect(formatWishlistItem({ ...baseRow, targetSize: '10.5' }).targetSize).toBe(10.5);
   });
 
   test('omits catalog URL when catalog linkage is missing', () => {

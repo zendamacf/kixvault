@@ -1,5 +1,6 @@
 import type {
   DepartureType,
+  GrailPricingFields,
   SneakerCondition,
   SneakerStatus,
   WishlistPriority,
@@ -64,6 +65,7 @@ export type WishlistItem = {
   brand: string;
   model: string;
   colorway: string | null;
+  targetSize: number | null;
   priority: WishlistPriority;
   notes: string | null;
   sku: string | null;
@@ -76,7 +78,7 @@ export type WishlistItem = {
   imageUrl: string | null;
   createdAt: string;
   updatedAt: string;
-};
+} & GrailPricingFields;
 
 export const sessionQueryOptions = queryOptions({
   queryKey: ['auth', 'me'],
@@ -248,6 +250,24 @@ export const auditEventsQueryOptions = queryOptions({
     return response.json();
   },
 });
+
+export function wishlistPriceHistoryQueryOptions(id: string) {
+  return queryOptions({
+    queryKey: ['wishlist', id, 'price-history'],
+    queryFn: async () => {
+      const response = await api.api.wishlist[':id']['price-history'].$get({
+        param: { id },
+      });
+
+      if (!response.ok) {
+        throw new Error(i18n.t('errors.loadPriceHistory'));
+      }
+
+      return response.json();
+    },
+    enabled: id.length > 0,
+  });
+}
 
 export function sneakerPriceHistoryQueryOptions(id: string) {
   return queryOptions({

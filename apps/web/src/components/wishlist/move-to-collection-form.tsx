@@ -36,12 +36,15 @@ type CollectionFieldValues = {
 };
 
 type MoveToCollectionFormProps = {
+  /** The grail's size, used as the starting size of the new pair. */
+  defaultSize?: number | null;
   isSubmitting?: boolean;
   onSubmit: (values: MoveWishlistToCollectionInput) => Promise<void>;
 };
 
 /** Converts a grail into an owned pair in the vault. */
 export function MoveToCollectionForm({
+  defaultSize,
   isSubmitting = false,
   onSubmit,
 }: MoveToCollectionFormProps) {
@@ -54,6 +57,7 @@ export function MoveToCollectionForm({
   } = useForm<FormValues>({
     resolver: zodResolver(formSchema),
     defaultValues: {
+      ...(defaultSize != null ? { size: defaultSize } : {}),
       condition: 'deadstock',
       purchaseDate: '',
       notes: '',

@@ -3,7 +3,11 @@ import { fileURLToPath } from 'node:url';
 import * as schema from '@kixvault/db';
 import {
   auditEvents,
+  catalogMarketPrices,
+  catalogProductCache,
   exchangeRates,
+  priceSnapshots,
+  pricingRefreshRuns,
   sessions,
   sneakers,
   sneakerWears,
@@ -70,7 +74,7 @@ export async function resetDatabase(databaseUrl: string) {
 
   try {
     await db.execute(
-      sql`TRUNCATE TABLE ${auditEvents}, ${wishlistItems}, ${exchangeRates}, ${sneakerWears}, ${sneakers}, ${sessions}, ${users} RESTART IDENTITY CASCADE`,
+      sql`TRUNCATE TABLE ${auditEvents}, ${wishlistItems}, ${exchangeRates}, ${sneakerWears}, ${sneakers}, ${sessions}, ${users}, ${catalogProductCache}, ${catalogMarketPrices}, ${priceSnapshots}, ${pricingRefreshRuns} RESTART IDENTITY CASCADE`,
     );
   } finally {
     await client.end({ timeout: 5 });

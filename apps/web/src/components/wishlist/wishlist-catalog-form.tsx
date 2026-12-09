@@ -16,6 +16,7 @@ import {
 } from '@/components/ui/select';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Textarea } from '@/components/ui/textarea';
+import { GrailSizeField } from '@/components/wishlist/grail-size-field';
 import { catalogProductQueryOptions } from '@/lib/catalog';
 
 type WishlistCatalogFormProps = {
@@ -35,6 +36,7 @@ export function WishlistCatalogForm({
   const [query, setQuery] = useState('');
   const [priority, setPriority] = useState<'low' | 'medium' | 'high'>('medium');
   const [notes, setNotes] = useState('');
+  const [size, setSize] = useState('');
 
   const {
     data: catalogProduct,
@@ -74,6 +76,7 @@ export function WishlistCatalogForm({
                 await onSubmit({
                   catalogSource: 'kicksdb:stockx',
                   catalogId: selectedResult.catalogId,
+                  targetSize: size.trim() ? Number(size) : null,
                   priority,
                   notes: notes.trim() ? notes.trim() : null,
                 });
@@ -88,6 +91,12 @@ export function WishlistCatalogForm({
                   colorway: summary.colorway,
                   sku: summary.sku,
                 }}
+              />
+              <GrailSizeField
+                id="wishlist-size"
+                className="sm:w-64"
+                value={size}
+                onChange={(event) => setSize(event.target.value)}
               />
               <div className="grid gap-2">
                 <Label htmlFor="wishlist-priority">{t('common.priority')}</Label>

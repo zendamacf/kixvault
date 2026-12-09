@@ -6,7 +6,12 @@ import {
   priceSnapshots,
   type sneakers as sneakersTable,
 } from '@kixvault/db';
-import type { CatalogSearchResult, CatalogSource, VariantPrice } from '@kixvault/shared';
+import type {
+  CatalogSearchResult,
+  CatalogSource,
+  PriceRange,
+  VariantPrice,
+} from '@kixvault/shared';
 import { and, desc, eq, or } from 'drizzle-orm';
 import {
   CatalogProductNotFoundError,
@@ -261,11 +266,11 @@ export async function storeMarketPriceAndSnapshot(input: {
   price: number;
   variantId?: string | null;
   currency?: string;
-}): Promise<void> {
+}): Promise<boolean> {
   const price = normalizeMarketPrice(input.price);
 
   if (price === null) {
-    return;
+    return false;
   }
 
   const now = new Date();
@@ -308,12 +313,45 @@ export async function storeMarketPriceAndSnapshot(input: {
       currency,
     })
     .onConflictDoNothing();
+
+  return true;
 }
 
-type SneakerRow = typeof sneakersTable.$inferSelect;
+/**
+ * Stores the market price and today's snapshot for one size of a product, taken from its
+ * variant prices. Returns false when the product has no usable price for that size.
+ */
+export async function storeMatchedMarketPrice(input: {
+  catalogSource: CatalogSource;
+  sku: string;
+  size: number;
+  variantPrices: VariantPrice[];
+}): Promise<boolean> {
+  const matchedPrice = matchVariantPrice(input.size, input.variantPrices);
 
-function getMarketPriceKey(row: SneakerRow): string | null {
-  if (!row.catalogSource || !row.sku) {
+  if (!matchedPrice) {
+    return false;
+  }
+
+  return storeMarketPriceAndSnapshot({
+    catalogSource: input.catalogSource,
+    sku: input.sku,
+    size: input.size,
+    price: matchedPrice.price,
+    variantId: matchedPrice.variantId,
+  });
+}
+
+/**
+ * What identifies a market price: a catalog product (source + SKU) in one size. Sneaker rows
+ * match this shape directly; grails map `targetSize` to `size` and may have no size.
+ */
+export type PricedItem = Pick<typeof sneakersTable.$inferSelect, 'catalogSource' | 'sku'> & {
+  size: string | null;
+};
+
+function getMarketPriceKey(row: PricedItem): string | null {
+  if (!row.catalogSource || !row.sku || row.size === null) {
     return null;
   }
 
@@ -321,12 +359,12 @@ function getMarketPriceKey(row: SneakerRow): string | null {
 }
 
 export async function getMarketPricesForSneakers(
-  rows: SneakerRow[],
+  rows: PricedItem[],
 ): Promise<Map<string, MarketPriceRecord>> {
   const keys = new Set<string>();
   const conditions = rows
     .map((row) => {
-      if (!row.catalogSource || !row.sku) {
+      if (!row.catalogSource || !row.sku || row.size === null) {
         return null;
       }
 
@@ -376,7 +414,7 @@ export async function getMarketPricesForSneakers(
 }
 
 export function getMarketPriceForSneaker(
-  row: SneakerRow,
+  row: PricedItem,
   prices: Map<string, MarketPriceRecord>,
 ): MarketPriceRecord | null {
   const key = getMarketPriceKey(row);
@@ -407,8 +445,8 @@ export type PriceSnapshotEntry = {
   currency: string;
 };
 
-export async function getPriceSnapshotsForSneaker(row: SneakerRow): Promise<PriceSnapshotEntry[]> {
-  if (!row.catalogSource || !row.sku) {
+export async function getPriceSnapshotsForSneaker(row: PricedItem): Promise<PriceSnapshotEntry[]> {
+  if (!row.catalogSource || !row.sku || row.size === null) {
     return [];
   }
 
@@ -443,4 +481,94 @@ export async function getPriceSnapshotsForSneaker(row: SneakerRow): Promise<Pric
       },
     ];
   });
+}
+
+/** Lowest and highest usable price across all sizes; null when no size has a price. */
+export function computePriceRange(variantPrices: VariantPrice[]): PriceRange | null {
+  let low: number | null = null;
+  let high: number | null = null;
+
+  for (const variant of variantPrices) {
+    const price = normalizeMarketPrice(variant.price);
+
+    if (price === null) {
+      continue;
+    }
+
+    low = low === null ? price : Math.min(low, price);
+    high = high === null ? price : Math.max(high, price);
+  }
+
+  return low === null || high === null ? null : { low, high };
+}
+
+function getProductKey(catalogSource: string, catalogId: string): string {
+  return `${catalogSource}:${catalogId}`;
+}
+
+/**
+ * Price ranges for catalog products, read from the stored variant prices. Unlike
+ * `readDbProductCache`, this ignores the cache expiry: the weekly refresh is the source of
+ * truth, and the range must stay visible between refreshes.
+ */
+export async function getPriceRangesForProducts(
+  products: Array<{ catalogSource: string | null; catalogId: string | null }>,
+): Promise<Map<string, PriceRange>> {
+  const keys = new Set<string>();
+  const conditions = products.flatMap((product) => {
+    if (!product.catalogSource || !product.catalogId) {
+      return [];
+    }
+
+    const key = getProductKey(product.catalogSource, product.catalogId);
+
+    if (keys.has(key)) {
+      return [];
+    }
+
+    keys.add(key);
+
+    return [
+      and(
+        eq(catalogProductCache.catalogSource, product.catalogSource),
+        eq(catalogProductCache.catalogId, product.catalogId),
+      ),
+    ];
+  });
+
+  if (conditions.length === 0) {
+    return new Map();
+  }
+
+  const rows = await db
+    .select({
+      catalogSource: catalogProductCache.catalogSource,
+      catalogId: catalogProductCache.catalogId,
+      variantPrices: catalogProductCache.variantPrices,
+    })
+    .from(catalogProductCache)
+    .where(or(...conditions));
+
+  const ranges = new Map<string, PriceRange>();
+
+  for (const row of rows) {
+    const range = computePriceRange(fromDbVariantPrices(row.variantPrices));
+
+    if (range) {
+      ranges.set(getProductKey(row.catalogSource, row.catalogId), range);
+    }
+  }
+
+  return ranges;
+}
+
+export function getPriceRangeForProduct(
+  product: { catalogSource: string | null; catalogId: string | null },
+  ranges: Map<string, PriceRange>,
+): PriceRange | null {
+  if (!product.catalogSource || !product.catalogId) {
+    return null;
+  }
+
+  return ranges.get(getProductKey(product.catalogSource, product.catalogId)) ?? null;
 }

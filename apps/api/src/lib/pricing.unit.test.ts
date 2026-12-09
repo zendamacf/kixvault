@@ -13,6 +13,7 @@ import type { StockXProduct } from '@kicksdb/sdk';
 
 const {
   computeGainLoss,
+  computePriceRange,
   extractVariantPrices,
   matchVariantPrice,
   normalizeMarketPrice,
@@ -104,5 +105,32 @@ describe('computeGainLoss', () => {
 
   test('returns null when market price is missing', () => {
     expect(computeGainLoss('200.00', null)).toBeNull();
+  });
+});
+
+describe('computePriceRange', () => {
+  const variant = (size: string, price: number) => ({
+    size,
+    sizeType: 'us m',
+    price,
+    variantId: `variant-${size}`,
+  });
+
+  test('returns the lowest and highest price across sizes', () => {
+    expect(
+      computePriceRange([variant('9', 240), variant('10', 310), variant('11', 199.5)]),
+    ).toEqual({ low: 199.5, high: 310 });
+  });
+
+  test('ignores sizes with no ask', () => {
+    expect(computePriceRange([variant('9', 0), variant('10', 250)])).toEqual({
+      low: 250,
+      high: 250,
+    });
+  });
+
+  test('returns null when no size has a price', () => {
+    expect(computePriceRange([])).toBeNull();
+    expect(computePriceRange([variant('9', 0)])).toBeNull();
   });
 });

@@ -56,4 +56,9 @@ describe('buildWishlistUpdate', () => {
       releaseDate: new Date('2024-06-15T00:00:00.000Z'),
     });
   });
+
+  test('stores target sizes as strings and clears them with null', () => {
+    expect(buildWishlistUpdate(baseRow, { targetSize: 10.5 })).toEqual({ targetSize: '10.5' });
+    expect(buildWishlistUpdate(baseRow, { targetSize: null })).toEqual({ targetSize: null });
+  });
 });
