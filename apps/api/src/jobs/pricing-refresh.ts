@@ -1,32 +1,33 @@
-import { pricingRefreshRuns, sneakers } from '@kixvault/db';
+import { pricingRefreshRuns, sneakers, wishlistItems } from '@kixvault/db';
 import type { CatalogSource } from '@kixvault/shared';
 import { and, desc, eq, gte, isNotNull } from 'drizzle-orm';
 import { db } from '../lib/db';
 import { env } from '../lib/env';
 import { isKicksdbConfigured } from '../lib/kicksdb';
 import { logger } from '../lib/logger';
-import {
-  matchVariantPrice,
-  refreshCatalogProductWithPrices,
-  storeMarketPriceAndSnapshot,
-} from '../lib/pricing';
+import { refreshCatalogProductWithPrices, storeProductPrices } from '../lib/pricing';
 import {
   dedupeCatalogProducts,
   getWeekStartUtc,
+  groupSizesByProduct,
   hasCompletedRefreshThisWeek,
-  type PriceableSneakerRow,
+  type PriceableRow,
 } from './pricing-refresh-helpers';
 
-export type { PriceableSneakerRow } from './pricing-refresh-helpers';
+export type { PriceableRow } from './pricing-refresh-helpers';
 export {
   dedupeCatalogProducts,
   getWeekStartUtc,
+  groupSizesByProduct,
   hasCompletedRefreshThisWeek,
 } from './pricing-refresh-helpers';
 
 export type PricingRefreshResult =
-  | { status: 'skipped'; reason: 'already_completed' | 'kicksdb_not_configured' | 'no_sneakers' }
-  | { status: 'completed'; productsRefreshed: number; sneakersUpdated: number };
+  | {
+      status: 'skipped';
+      reason: 'already_completed' | 'kicksdb_not_configured' | 'nothing_to_price';
+    }
+  | { status: 'completed'; productsRefreshed: number; pricesUpdated: number };
 
 function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => {
@@ -34,7 +35,7 @@ function sleep(ms: number): Promise<void> {
   });
 }
 
-async function loadPriceableSneakers(): Promise<PriceableSneakerRow[]> {
+async function loadPriceableSneakers(): Promise<PriceableRow[]> {
   const rows = await db
     .select({
       catalogSource: sneakers.catalogSource,
@@ -59,6 +60,32 @@ async function loadPriceableSneakers(): Promise<PriceableSneakerRow[]> {
   }));
 }
 
+/** Grails linked to a catalog product; `targetSize` is null when the user set no size. */
+async function loadPriceableGrails(): Promise<PriceableRow[]> {
+  const rows = await db
+    .select({
+      catalogSource: wishlistItems.catalogSource,
+      catalogId: wishlistItems.catalogId,
+      sku: wishlistItems.sku,
+      size: wishlistItems.targetSize,
+    })
+    .from(wishlistItems)
+    .where(
+      and(
+        isNotNull(wishlistItems.catalogSource),
+        isNotNull(wishlistItems.catalogId),
+        isNotNull(wishlistItems.sku),
+      ),
+    );
+
+  return rows.map((row) => ({
+    catalogSource: row.catalogSource as CatalogSource,
+    catalogId: row.catalogId as string,
+    sku: row.sku as string,
+    size: row.size,
+  }));
+}
+
 async function hasCompletedRefreshForWeek(now: Date): Promise<boolean> {
   const weekStart = getWeekStartUtc(now);
   const completedRuns = await db
@@ -72,7 +99,7 @@ async function hasCompletedRefreshForWeek(now: Date): Promise<boolean> {
   return hasCompletedRefreshThisWeek(completedRuns, now);
 }
 
-/** Refreshes catalog market prices for all priceable sneakers. */
+/** Refreshes catalog market prices for all priceable collection pairs and grails. */
 export async function runPricingRefresh(): Promise<PricingRefreshResult> {
   if (!isKicksdbConfigured()) {
     return { status: 'skipped', reason: 'kicksdb_not_configured' };
@@ -84,10 +111,14 @@ export async function runPricingRefresh(): Promise<PricingRefreshResult> {
     return { status: 'skipped', reason: 'already_completed' };
   }
 
-  const priceableSneakers = await loadPriceableSneakers();
+  const [priceableSneakers, priceableGrails] = await Promise.all([
+    loadPriceableSneakers(),
+    loadPriceableGrails(),
+  ]);
+  const priceableRows = [...priceableSneakers, ...priceableGrails];
 
-  if (priceableSneakers.length === 0) {
-    return { status: 'skipped', reason: 'no_sneakers' };
+  if (priceableRows.length === 0) {
+    return { status: 'skipped', reason: 'nothing_to_price' };
   }
 
   const [run] = await db
@@ -102,52 +133,29 @@ export async function runPricingRefresh(): Promise<PricingRefreshResult> {
     throw new Error('Failed to create pricing refresh run');
   }
 
-  const uniqueProducts = dedupeCatalogProducts(priceableSneakers);
-  const productPrices = new Map<
-    string,
-    Awaited<ReturnType<typeof refreshCatalogProductWithPrices>>
-  >();
+  const uniqueProducts = dedupeCatalogProducts(priceableRows);
+  const sizesByProduct = groupSizesByProduct(priceableRows);
 
   try {
     let index = 0;
+    let pricesUpdated = 0;
 
     for (const [productKey, product] of uniqueProducts) {
       if (index > 0 && env.pricingRefreshDelayMs > 0) {
         await sleep(env.pricingRefreshDelayMs);
       }
 
-      const refreshed = await refreshCatalogProductWithPrices(
+      const { variantPrices } = await refreshCatalogProductWithPrices(
         product.catalogSource,
         product.catalogId,
       );
-      productPrices.set(productKey, refreshed);
-      index += 1;
-    }
-
-    let sneakersUpdated = 0;
-
-    for (const sneaker of priceableSneakers) {
-      const productKey = `${sneaker.catalogSource}:${sneaker.catalogId}`;
-      const productWithPrices = productPrices.get(productKey);
-
-      if (!productWithPrices) {
-        continue;
-      }
-
-      const matchedPrice = matchVariantPrice(Number(sneaker.size), productWithPrices.variantPrices);
-
-      if (!matchedPrice) {
-        continue;
-      }
-
-      await storeMarketPriceAndSnapshot({
-        catalogSource: sneaker.catalogSource,
-        sku: sneaker.sku,
-        size: Number(sneaker.size),
-        price: matchedPrice.price,
-        variantId: matchedPrice.variantId,
+      pricesUpdated += await storeProductPrices({
+        catalogSource: product.catalogSource,
+        sku: product.sku,
+        variantPrices,
+        sizes: sizesByProduct.get(productKey) ?? [],
       });
-      sneakersUpdated += 1;
+      index += 1;
     }
 
     await db
@@ -162,7 +170,7 @@ export async function runPricingRefresh(): Promise<PricingRefreshResult> {
     return {
       status: 'completed',
       productsRefreshed: uniqueProducts.size,
-      sneakersUpdated,
+      pricesUpdated,
     };
   } catch (error) {
     await db

@@ -18,11 +18,19 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
+import { GrailSizeField } from '@/components/wishlist/grail-size-field';
+import { i18n } from '@/i18n';
 
 const formSchema = z.object({
   brand: z.string().trim().min(1).max(100),
   model: z.string().trim().min(1).max(100),
   colorway: z.string().trim().max(100).optional().nullable(),
+  targetSize: z
+    .number({ error: () => i18n.t('wishlist.sizeInvalid') })
+    .positive({ error: () => i18n.t('wishlist.sizeInvalid') })
+    .max(99, { error: () => i18n.t('wishlist.sizeInvalid') })
+    .nullable()
+    .optional(),
   priority: z.enum(wishlistPriorities),
   notes: z.string().trim().max(2000).optional().nullable(),
 });
@@ -56,6 +64,7 @@ export function WishlistManualForm({
       brand: '',
       model: '',
       colorway: '',
+      targetSize: null,
       priority: 'medium',
       notes: '',
       ...defaultValues,
@@ -71,6 +80,7 @@ export function WishlistManualForm({
         const parsed = createWishlistItemSchema.parse({
           ...values,
           colorway: values.colorway || null,
+          targetSize: values.targetSize ?? null,
           notes: values.notes || null,
         });
         await onSubmit(parsed);
@@ -91,6 +101,13 @@ export function WishlistManualForm({
           <Label htmlFor="colorway">{t('common.colorway')}</Label>
           <Input id="colorway" {...register('colorway')} />
         </div>
+        <GrailSizeField
+          id="targetSize"
+          error={errors.targetSize?.message}
+          {...register('targetSize', {
+            setValueAs: (value: unknown) => (value === '' || value == null ? null : Number(value)),
+          })}
+        />
         <div className="grid gap-2">
           <Label htmlFor="priority">{t('common.priority')}</Label>
           <Select

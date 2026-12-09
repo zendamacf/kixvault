@@ -27,10 +27,30 @@ export type SneakerPricingFields = {
   gainLoss: number | null;
 };
 
+/** Lowest to highest market price across all sizes of a product, in USD. */
+export type PriceRange = {
+  low: number;
+  high: number;
+};
+
+/** Market data for a grail: one price when it has a size, else a range across sizes. */
+export type GrailPricingFields = {
+  currentMarketPrice: number | null;
+  pricedAt: string | null;
+  priceRange: PriceRange | null;
+};
+
 export const priceSnapshotEntrySchema = z.object({
   snapshotDate: z.string(),
   price: z.number(),
   currency: z.string(),
+});
+
+/** Lowest and highest snapshot across a product's sizes on one date, in USD. */
+export const priceRangeEntrySchema = z.object({
+  snapshotDate: z.string(),
+  low: z.number(),
+  high: z.number(),
 });
 
 export const sneakerPriceHistorySchema = z.object({
@@ -46,5 +66,6 @@ export const collectionStatsSchema = z.object({
 });
 
 export type PriceSnapshotEntry = z.infer<typeof priceSnapshotEntrySchema>;
+export type PriceRangeEntry = z.infer<typeof priceRangeEntrySchema>;
 export type SneakerPriceHistory = z.infer<typeof sneakerPriceHistorySchema>;
 export type CollectionStats = z.infer<typeof collectionStatsSchema>;

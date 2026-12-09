@@ -43,7 +43,7 @@ const mockGetCatalogProductWithPrices = mock(async () => ({
   ],
 }));
 
-const mockStoreMarketPriceAndSnapshot = mock(async () => {});
+const mockStoreProductPrices = mock(async () => 1);
 
 const mockEnv = {
   kicksdbApiKey: 'KICKS-test-key' as string | undefined,
@@ -68,9 +68,7 @@ mock.module('../lib/catalog', () => ({
 
 mock.module('../lib/pricing', () => ({
   getCatalogProductWithPrices: mockGetCatalogProductWithPrices,
-  matchVariantPrice: (size: number, variantPrices: Array<{ size: string; price: number }>) =>
-    variantPrices.find((variant) => variant.size === String(size)) ?? null,
-  storeMarketPriceAndSnapshot: mockStoreMarketPriceAndSnapshot,
+  storeProductPrices: mockStoreProductPrices,
   getMarketPricesForSneakers: mock(async () => new Map()),
   getMarketPriceForSneaker: () => null,
   getPriceSnapshotsForSneaker: mock(async () => []),
@@ -96,7 +94,7 @@ describe('sneaker routes', () => {
     resetRateLimitersForTests();
     mockEnv.kicksdbApiKey = 'KICKS-test-key';
     mockGetCatalogProductWithPrices.mockClear();
-    mockStoreMarketPriceAndSnapshot.mockClear();
+    mockStoreProductPrices.mockClear();
     mockGetCatalogProductWithPrices.mockImplementation(async () => ({
       product: {
         catalogSource: 'kicksdb:stockx' as const,

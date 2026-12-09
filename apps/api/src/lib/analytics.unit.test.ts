@@ -1,11 +1,13 @@
 import { describe, expect, test } from 'bun:test';
 import {
+  type AnalyticsGrail,
   type AnalyticsSnapshot,
   type AnalyticsSneaker,
   buildAnalytics,
   buildBrandBreakdown,
   buildConditionBreakdown,
   buildCostPerWear,
+  buildGrailListCost,
   buildMostWorn,
   buildPortfolioValue,
   buildRealized,
@@ -83,6 +85,92 @@ describe('buildPortfolioValue', () => {
 
   test('returns an empty series with no snapshots', () => {
     expect(buildPortfolioValue([sneaker()], [])).toEqual([]);
+  });
+});
+
+function grail(overrides: Partial<AnalyticsGrail> = {}): AnalyticsGrail {
+  return { catalogSource: 'kicksdb:stockx', sku: 'SKU-1', targetSize: '10.0', ...overrides };
+}
+
+describe('buildGrailListCost', () => {
+  test('sums the latest known price of each grail per date', () => {
+    const grails = [grail(), grail({ sku: 'SKU-2', targetSize: '9.5' })];
+    const snapshots = [
+      snapshot('2026-07-01', '100.00'),
+      snapshot('2026-07-08', '200.00', { sku: 'SKU-2', size: '9.5' }),
+      snapshot('2026-07-15', '90.00'),
+    ];
+
+    expect(buildGrailListCost(grails, snapshots)).toEqual([
+      { date: '2026-07-01', confirmed: 100, low: 100, high: 100 },
+      { date: '2026-07-08', confirmed: 300, low: 300, high: 300 },
+      { date: '2026-07-15', confirmed: 290, low: 290, high: 290 },
+    ]);
+  });
+
+  test('uses the snapshots for the grail size only', () => {
+    const snapshots = [
+      snapshot('2026-07-01', '100.00'),
+      snapshot('2026-07-01', '400.00', { size: '12.0' }),
+    ];
+
+    expect(buildGrailListCost([grail()], snapshots)).toEqual([
+      { date: '2026-07-01', confirmed: 100, low: 100, high: 100 },
+    ]);
+  });
+
+  test('spans a grail with no size from its cheapest to its priciest size', () => {
+    const snapshots = [
+      snapshot('2026-07-01', '180.00', { size: '9.0' }),
+      snapshot('2026-07-01', '150.00', { size: '10.0' }),
+      snapshot('2026-07-01', '220.00', { size: '11.0' }),
+      snapshot('2026-07-08', '170.00', { size: '9.0' }),
+      snapshot('2026-07-08', '210.00', { size: '11.0' }),
+      // Only one of three sizes on this date: too narrow to count as the product's range.
+      snapshot('2026-07-10', '90.00', { size: '9.0' }),
+    ];
+
+    expect(buildGrailListCost([grail({ targetSize: null })], snapshots)).toEqual([
+      { date: '2026-07-01', confirmed: null, low: 150, high: 220 },
+      { date: '2026-07-08', confirmed: null, low: 170, high: 210 },
+    ]);
+  });
+
+  test('adds sized grails to the confirmed total and both ends of the range', () => {
+    const snapshots = [
+      snapshot('2026-07-01', '150.00', { sku: 'SKU-2', size: '9.0' }),
+      snapshot('2026-07-01', '220.00', { sku: 'SKU-2', size: '11.0' }),
+      snapshot('2026-07-01', '100.00'),
+    ];
+
+    expect(
+      buildGrailListCost([grail(), grail({ sku: 'SKU-2', targetSize: null })], snapshots),
+    ).toEqual([{ date: '2026-07-01', confirmed: 100, low: 250, high: 320 }]);
+  });
+
+  test('carries the confirmed total forward to dates only unsized grails have', () => {
+    const snapshots = [
+      snapshot('2026-07-01', '100.00'),
+      snapshot('2026-07-01', '150.00', { sku: 'SKU-2', size: '9.0' }),
+      snapshot('2026-07-01', '220.00', { sku: 'SKU-2', size: '11.0' }),
+      snapshot('2026-07-08', '160.00', { sku: 'SKU-2', size: '9.0' }),
+      snapshot('2026-07-08', '230.00', { sku: 'SKU-2', size: '11.0' }),
+    ];
+
+    expect(
+      buildGrailListCost([grail(), grail({ sku: 'SKU-2', targetSize: null })], snapshots),
+    ).toEqual([
+      { date: '2026-07-01', confirmed: 100, low: 250, high: 320 },
+      { date: '2026-07-08', confirmed: 100, low: 260, high: 330 },
+    ]);
+  });
+
+  test('leaves out grails without a catalog link', () => {
+    const snapshots = [snapshot('2026-07-01', '100.00')];
+
+    expect(
+      buildGrailListCost([grail({ catalogSource: null }), grail({ sku: null })], snapshots),
+    ).toEqual([]);
   });
 });
 
@@ -176,6 +264,7 @@ describe('buildCostPerWear', () => {
     });
     const result = buildAnalytics({
       sneakers: [...sneakers, retired],
+      grails: [],
       snapshots: [],
       wears: [...wears, { sneakerId: 'r', wornOn: '2026-09-01' }],
       now: new Date('2026-11-11T00:00:00Z'),
@@ -216,10 +305,30 @@ describe('breakdowns', () => {
   });
 });
 
+describe('buildAnalytics grail counts', () => {
+  test('counts grails that can be tracked', () => {
+    const result = buildAnalytics({
+      sneakers: [],
+      grails: [grail(), grail({ targetSize: null }), grail({ catalogSource: null })],
+      snapshots: [snapshot('2026-07-01', '100.00')],
+      wears: [],
+      now: new Date('2026-07-02T00:00:00Z'),
+    });
+
+    expect(result.trackedGrails).toBe(2);
+    expect(result.totalGrails).toBe(3);
+    // The sized grail and the unsized one (its only size, so low and high match).
+    expect(result.grailListCost).toEqual([
+      { date: '2026-07-01', confirmed: 100, low: 200, high: 200 },
+    ]);
+  });
+});
+
 describe('buildAnalytics', () => {
   test('reports tracked and total pairs', () => {
     const result = buildAnalytics({
       sneakers: [sneaker(), sneaker({ id: 's2', sku: null, catalogSource: null })],
+      grails: [],
       snapshots: [],
       wears: [],
       now: new Date('2026-11-10T00:00:00Z'),
@@ -317,6 +426,7 @@ describe('retired pairs', () => {
           purchasePrice: '250.00',
         }),
       ],
+      grails: [],
       snapshots: [
         snapshot('2026-07-01', '100.00'),
         snapshot('2026-07-01', '280.00', { sku: 'SKU-2' }),

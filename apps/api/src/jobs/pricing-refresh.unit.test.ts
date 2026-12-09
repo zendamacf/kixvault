@@ -3,6 +3,7 @@ import type { CatalogSource } from '@kixvault/shared';
 import {
   dedupeCatalogProducts,
   getWeekStartUtc,
+  groupSizesByProduct,
   hasCompletedRefreshThisWeek,
 } from './pricing-refresh-helpers';
 
@@ -60,6 +61,35 @@ describe('dedupeCatalogProducts', () => {
     expect(products.size).toBe(2);
     expect(products.get('kicksdb:stockx:air-jordan-1')?.size).toBe('10');
     expect(products.get('kicksdb:stockx:nike-dunk')?.size).toBe('9');
+  });
+});
+
+describe('dedupeCatalogProducts with grails', () => {
+  test('fetches a product once when a pair and grails share it, including unsized grails', () => {
+    const products = dedupeCatalogProducts([
+      { catalogSource: 'kicksdb:stockx', catalogId: 'air-jordan-1', sku: 'A', size: '10' },
+      { catalogSource: 'kicksdb:stockx', catalogId: 'air-jordan-1', sku: 'A', size: null },
+      { catalogSource: 'kicksdb:stockx', catalogId: 'grail-only', sku: 'B', size: null },
+    ]);
+
+    expect([...products.keys()]).toEqual([
+      'kicksdb:stockx:air-jordan-1',
+      'kicksdb:stockx:grail-only',
+    ]);
+  });
+});
+
+describe('groupSizesByProduct', () => {
+  test('lists each size once per product and leaves out rows with no size', () => {
+    const sizes = groupSizesByProduct([
+      { catalogSource: 'kicksdb:stockx', catalogId: 'aj1', sku: 'A', size: '10.0' },
+      { catalogSource: 'kicksdb:stockx', catalogId: 'aj1', sku: 'A', size: '10.0' },
+      { catalogSource: 'kicksdb:stockx', catalogId: 'aj1', sku: 'A', size: '10.5' },
+      { catalogSource: 'kicksdb:stockx', catalogId: 'aj1', sku: 'A', size: null },
+      { catalogSource: 'kicksdb:stockx', catalogId: 'grail-only', sku: 'B', size: null },
+    ]);
+
+    expect([...sizes]).toEqual([['kicksdb:stockx:aj1', [10, 10.5]]]);
   });
 });
 

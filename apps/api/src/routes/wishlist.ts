@@ -14,24 +14,37 @@ import {
   recordAuditEvent,
   recordSneakerCreatedAuditEvent,
 } from '../lib/audit';
-import { fetchCatalogProduct } from '../lib/catalog';
 import { getRequestClientIp } from '../lib/client-ip';
 import { db } from '../lib/db';
 import { isKicksdbConfigured } from '../lib/kicksdb';
+import { getCatalogProductWithPrices } from '../lib/pricing';
 import { parsePurchaseDate } from '../lib/sneakers';
 import {
   buildWishlistUpdate,
   CatalogProductNotFoundError,
   CatalogSearchError,
-  formatWishlistItem,
+  formatWishlistItemWithPricing,
+  getGrailPriceHistory,
   getWishlistItemForUser,
   listWishlistItemsForUser,
   moveWishlistItemToCollection,
   parseWishlistId,
+  seedGrailPrices,
 } from '../lib/wishlist';
 import { catalogFromCatalogRateLimit } from '../middleware/catalog-rate-limit';
 import { requireAuth, sessionMiddleware } from '../middleware/session';
 import type { ApiEnv } from '../types';
+
+/** Changing any of these can point a grail at a price that has not been loaded yet. */
+const PRICE_FIELDS = ['targetSize', 'sku', 'catalogSource', 'catalogId'] as const;
+
+function changesPriceTarget(
+  existing: typeof wishlistItems.$inferSelect,
+  updated: typeof wishlistItems.$inferSelect,
+): boolean {
+  // Both rows come from the database, so equal sizes read back as the same "10.0" string.
+  return PRICE_FIELDS.some((field) => existing[field] !== updated[field]);
+}
 
 export const wishlistRoutes = new Hono<ApiEnv>()
   .use(sessionMiddleware)
@@ -55,7 +68,11 @@ export const wishlistRoutes = new Hono<ApiEnv>()
       const input = c.req.valid('json');
 
       try {
-        const catalogProduct = await fetchCatalogProduct(input.catalogSource, input.catalogId);
+        // One catalog call gives both the grail details and the prices to seed.
+        const { product: catalogProduct, variantPrices } = await getCatalogProductWithPrices(
+          input.catalogSource,
+          input.catalogId,
+        );
 
         const [row] = await db
           .insert(wishlistItems)
@@ -65,6 +82,7 @@ export const wishlistRoutes = new Hono<ApiEnv>()
             model: catalogProduct.model,
             colorway: catalogProduct.colorway,
             nickname: catalogProduct.nickname,
+            targetSize: input.targetSize?.toString() ?? null,
             priority: input.priority,
             notes: input.notes ?? null,
             sku: catalogProduct.sku,
@@ -85,7 +103,9 @@ export const wishlistRoutes = new Hono<ApiEnv>()
           ip: getRequestClientIp(c),
         });
 
-        return c.json({ item: formatWishlistItem(row) }, 201);
+        await seedGrailPrices(row, variantPrices);
+
+        return c.json({ item: await formatWishlistItemWithPricing(row) }, 201);
       } catch (error) {
         if (error instanceof CatalogProductNotFoundError) {
           return c.json({ error: error.message }, 404);
@@ -115,6 +135,7 @@ export const wishlistRoutes = new Hono<ApiEnv>()
         brand: input.brand,
         model: input.model,
         colorway: input.colorway ?? null,
+        targetSize: input.targetSize?.toString() ?? null,
         priority: input.priority,
         notes: input.notes ?? null,
         sku: input.sku ?? null,
@@ -136,7 +157,9 @@ export const wishlistRoutes = new Hono<ApiEnv>()
       ip: getRequestClientIp(c),
     });
 
-    return c.json({ item: formatWishlistItem(row) }, 201);
+    await seedGrailPrices(row);
+
+    return c.json({ item: await formatWishlistItemWithPricing(row) }, 201);
   })
   .get('/:id', async (c) => {
     const user = c.get('user');
@@ -152,7 +175,25 @@ export const wishlistRoutes = new Hono<ApiEnv>()
       return c.json({ error: 'Wishlist item not found' }, 404);
     }
 
-    return c.json({ item: formatWishlistItem(row) });
+    return c.json({ item: await formatWishlistItemWithPricing(row) });
+  })
+  .get('/:id/price-history', async (c) => {
+    const user = c.get('user');
+    const id = parseWishlistId(c.req.param('id'));
+
+    if (!id) {
+      return c.json({ error: 'Invalid wishlist item id' }, 400);
+    }
+
+    const row = await getWishlistItemForUser(user?.id ?? '', id);
+
+    if (!row) {
+      return c.json({ error: 'Wishlist item not found' }, 404);
+    }
+
+    const { history, rangeHistory } = await getGrailPriceHistory(row);
+
+    return c.json({ history, rangeHistory });
   })
   .patch('/:id', zValidator('json', updateWishlistItemSchema), async (c) => {
     const user = c.get('user');
@@ -172,7 +213,7 @@ export const wishlistRoutes = new Hono<ApiEnv>()
     const updates = buildWishlistUpdate(existing, input);
 
     if (Object.keys(updates).length === 0) {
-      return c.json({ item: formatWishlistItem(existing) });
+      return c.json({ item: await formatWishlistItemWithPricing(existing) });
     }
 
     const [row] = await db
@@ -181,7 +222,11 @@ export const wishlistRoutes = new Hono<ApiEnv>()
       .where(and(eq(wishlistItems.id, id), eq(wishlistItems.userId, user?.id ?? '')))
       .returning();
 
-    return c.json({ item: formatWishlistItem(row) });
+    if (changesPriceTarget(existing, row)) {
+      await seedGrailPrices(row);
+    }
+
+    return c.json({ item: await formatWishlistItemWithPricing(row) });
   })
   .delete('/:id', async (c) => {
     const user = c.get('user');

@@ -8,6 +8,16 @@ export const portfolioValuePointSchema = z.object({
   pairs: z.number(),
 });
 
+export const grailListCostPointSchema = z.object({
+  date: z.string(),
+  /** Total for grails with a size, whose price is known, in USD. Null when none has a price. */
+  confirmed: z.number().nullable(),
+  /** `confirmed` plus every grail without a size bought in its cheapest size. */
+  low: z.number(),
+  /** `confirmed` plus every grail without a size bought in its priciest size. */
+  high: z.number(),
+});
+
 export const wearsByMonthPointSchema = z.object({
   /** Month as `YYYY-MM`. */
   month: z.string(),
@@ -70,6 +80,10 @@ export const analyticsSchema = z.object({
   /** Pairs that can appear in the portfolio chart (catalog-linked). */
   trackedPairs: z.number(),
   totalPairs: z.number(),
+  grailListCost: z.array(grailListCostPointSchema),
+  /** Grails that can appear in the grail chart (catalog-linked). */
+  trackedGrails: z.number(),
+  totalGrails: z.number(),
   wearsByMonth: z.array(wearsByMonthPointSchema),
   mostWorn: z.array(mostWornEntrySchema),
   brands: z.array(brandBreakdownEntrySchema),
@@ -79,6 +93,7 @@ export const analyticsSchema = z.object({
 });
 
 export type PortfolioValuePoint = z.infer<typeof portfolioValuePointSchema>;
+export type GrailListCostPoint = z.infer<typeof grailListCostPointSchema>;
 export type WearsByMonthPoint = z.infer<typeof wearsByMonthPointSchema>;
 export type MostWornEntry = z.infer<typeof mostWornEntrySchema>;
 export type BrandBreakdownEntry = z.infer<typeof brandBreakdownEntrySchema>;

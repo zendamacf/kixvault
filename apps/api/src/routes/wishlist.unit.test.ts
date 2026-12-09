@@ -11,7 +11,7 @@ const existingItem = {
   brand: 'Nike',
   model: 'Dunk Low',
   colorway: 'Panda',
-  targetSize: '10',
+  targetSize: '10.0',
   priority: 'medium' as const,
   notes: 'Original',
   sku: null,
@@ -31,6 +31,11 @@ const mockBuildWishlistUpdate = mock(() => ({}));
 const mockUpdateReturning = mock(async () => [] as Array<typeof existingItem>);
 const mockDeleteReturning = mock(async () => [] as Array<{ id: string }>);
 const mockInsertReturning = mock(async () => [] as Array<Record<string, unknown>>);
+const mockSeedGrailPrices = mock(async () => {});
+const mockGetGrailPriceHistory = mock(async () => ({
+  history: [] as Array<{ snapshotDate: string; price: number; currency: string }>,
+  rangeHistory: [] as Array<{ snapshotDate: string; low: number; high: number }>,
+}));
 const mockMoveToCollection = mock(async () => ({ id: 'sneaker-1', brand: 'Nike' }));
 
 class CatalogProductNotFoundError extends Error {
@@ -63,6 +68,10 @@ mock.module('../middleware/session', () => ({
 mock.module('../lib/wishlist', () => ({
   listWishlistItemsForUser: mockListWishlistItemsForUser,
   formatWishlistItem,
+  formatWishlistItemWithPricing: async (row: Parameters<typeof formatWishlistItem>[0]) =>
+    formatWishlistItem(row),
+  getGrailPriceHistory: mockGetGrailPriceHistory,
+  seedGrailPrices: mockSeedGrailPrices,
   parseWishlistId: (value: string) =>
     /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value)
       ? value
@@ -115,6 +124,8 @@ describe('wishlist routes', () => {
     mockDeleteReturning.mockClear();
     mockInsertReturning.mockClear();
     mockMoveToCollection.mockClear();
+    mockSeedGrailPrices.mockClear();
+    mockGetGrailPriceHistory.mockClear();
   });
 
   test('GET / returns wishlist items', async () => {
@@ -200,6 +211,7 @@ describe('wishlist routes', () => {
       notes: 'Updated',
     });
     expect(mockUpdateReturning).toHaveBeenCalled();
+    expect(mockSeedGrailPrices).not.toHaveBeenCalled();
   });
 
   test('GET /:id returns 404 when the item is missing', async () => {
@@ -219,6 +231,60 @@ describe('wishlist routes', () => {
     expect(response.status).toBe(200);
     const body = (await response.json()) as { item: { brand: string } };
     expect(body.item.brand).toBe('Nike');
+  });
+
+  test('GET /:id/price-history returns 404 when the item is missing', async () => {
+    mockGetWishlistItemForUser.mockResolvedValueOnce(null);
+
+    const response = await wishlistRoutes.request(`/${VALID_ID}/price-history`);
+
+    expect(response.status).toBe(404);
+    expect(mockGetGrailPriceHistory).not.toHaveBeenCalled();
+  });
+
+  test('GET /:id/price-history returns the grail history', async () => {
+    const history = [{ snapshotDate: '2026-01-04', price: 210, currency: 'USD' }];
+    mockGetWishlistItemForUser.mockResolvedValueOnce(existingItem);
+    mockGetGrailPriceHistory.mockResolvedValueOnce({ history, rangeHistory: [] });
+
+    const response = await wishlistRoutes.request(`/${VALID_ID}/price-history`);
+
+    expect(response.status).toBe(200);
+    await expect(response.json()).resolves.toEqual({ history, rangeHistory: [] });
+    expect(mockGetGrailPriceHistory).toHaveBeenCalledWith(existingItem);
+  });
+
+  test('PATCH /:id does not reload prices when the size is unchanged', async () => {
+    mockGetWishlistItemForUser.mockResolvedValueOnce(existingItem);
+    mockBuildWishlistUpdate.mockReturnValueOnce({ targetSize: '10', notes: 'Same size' });
+    mockUpdateReturning.mockResolvedValueOnce([{ ...existingItem, notes: 'Same size' }]);
+
+    const response = await wishlistRoutes.request(`/${VALID_ID}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ targetSize: 10, notes: 'Same size' }),
+    });
+
+    expect(response.status).toBe(200);
+    expect(mockSeedGrailPrices).not.toHaveBeenCalled();
+  });
+
+  test('PATCH /:id loads prices when the size changes', async () => {
+    const updatedItem = { ...existingItem, targetSize: '11.0' };
+    mockGetWishlistItemForUser.mockResolvedValueOnce(existingItem);
+    mockBuildWishlistUpdate.mockReturnValueOnce({ targetSize: '11' });
+    mockUpdateReturning.mockResolvedValueOnce([updatedItem]);
+
+    const response = await wishlistRoutes.request(`/${VALID_ID}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ targetSize: 11 }),
+    });
+
+    expect(response.status).toBe(200);
+    const body = (await response.json()) as { item: { targetSize: number | null } };
+    expect(body.item.targetSize).toBe(11);
+    expect(mockSeedGrailPrices).toHaveBeenCalledWith(updatedItem);
   });
 
   test('DELETE /:id returns 404 when the item is missing', async () => {

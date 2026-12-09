@@ -261,7 +261,10 @@
     },
     "edit": {
       "notFound": "Grail not found.",
-      "remove": "Remove from grails"
+      "remove": "Remove from grails",
+      "priceHistory": "Price history",
+      "priceHistoryDescription": "Market price for size {{size}}.",
+      "priceRangeHistoryDescription": "Lowest to highest market price across sizes."
     }
   },
   "pricing": {
@@ -347,6 +350,15 @@
       "description": "Combined market value of your pairs, week by week.",
       "empty": "Value history appears once market prices are recorded for your pairs.",
       "footnote": "Based on {{tracked}} of {{total}} pairs. Pairs without catalog pricing are left out."
+    },
+    "grailCost": {
+      "title": "Grail list cost",
+      "description": "What buying every grail on your list would cost, week by week.",
+      "confirmed": "Grails with a size",
+      "range": "All grails",
+      "rangeLegend": "All grails, from cheapest to priciest size for grails without one",
+      "empty": "This appears once market prices are recorded for your grails.",
+      "footnote": "Based on {{tracked}} of {{total}} grails. Grails without catalog pricing are left out."
     },
     "wearsPerMonth": {
       "title": "Wears per month",
@@ -511,6 +523,8 @@
     "pairsPerBrand": "Pairs per brand",
     "pairsPerCondition": "Pairs per condition",
     "valueOverTime": "Collection market value over time",
+    "grailListCost": "Grail list cost",
+    "grailListCostOverTime": "Grail list cost over time",
     "wearsPerMonth": "Wears per month"
   },
   "forms": {
@@ -562,6 +576,13 @@
     "marketPrice": "Market price",
     "paid": "{{value}} paid"
   },
+  "priceRangeHistory": {
+    "empty": "Price range history will appear after market values are recorded.",
+    "chartLabel": "Price range across sizes over time",
+    "range": "Price range",
+    "low": "Lowest",
+    "high": "Highest"
+  },
   "sneakerCard": {
     "paid": "Paid {{value}}",
     "added": "Added {{date}}"
@@ -604,6 +625,14 @@
       "low": "Low",
       "medium": "Medium",
       "high": "High"
+    },
+    "size": "Size",
+    "sizePlaceholder": "Any size",
+    "sizeHint": "Optional. Pick a size to track its market price, or leave it empty to see prices across all sizes.",
+    "sizeInvalid": "Enter a size between 0.5 and 99",
+    "card": {
+      "size": "Size {{size}}",
+      "priceRange": "{{low}} – {{high}}"
     }
   },
   "departure": {
