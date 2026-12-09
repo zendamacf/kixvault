@@ -11,14 +11,8 @@ mock.module('./env', () => ({
 
 import type { StockXProduct } from '@kicksdb/sdk';
 
-const {
-  computeGainLoss,
-  computePriceRange,
-  extractVariantPrices,
-  matchVariantPrice,
-  normalizeMarketPrice,
-  normalizeSizeValue,
-} = await import('./pricing');
+const { computeGainLoss, computePriceRange, extractVariantPrices, normalizeMarketPrice } =
+  await import('./pricing');
 
 const stockxProductWithPrices = {
   slug: 'air-jordan-1-chicago',
@@ -45,14 +39,6 @@ const stockxProductWithPrices = {
     },
   ],
 } as StockXProduct;
-
-describe('normalizeSizeValue', () => {
-  test('normalizes whole and half sizes', () => {
-    expect(normalizeSizeValue(10)).toBe('10');
-    expect(normalizeSizeValue('10.0')).toBe('10');
-    expect(normalizeSizeValue(10.5)).toBe('10.5');
-  });
-});
 
 describe('normalizeMarketPrice', () => {
   test('treats zero and non-positive prices as missing', () => {
@@ -86,15 +72,23 @@ describe('extractVariantPrices', () => {
       extractVariantPrices(stockxProductWithPrices).map((variant) => variant.size),
     ).not.toContain('11');
   });
-});
 
-describe('matchVariantPrice', () => {
-  test('matches numeric sizes to variant prices', () => {
-    const variantPrices = extractVariantPrices(stockxProductWithPrices);
+  test("lists a women's-only release under plain sizes", () => {
+    const womensOnly = {
+      sku: 'FZ4810-200',
+      variants: [
+        {
+          id: 'variant-13w',
+          size: '13W',
+          size_type: 'us w',
+          prices: [{ price: 450, type: 'standard' }],
+        },
+      ],
+    } as StockXProduct;
 
-    expect(matchVariantPrice(10, variantPrices)?.price).toBe(250);
-    expect(matchVariantPrice(10.5, variantPrices)?.price).toBe(255);
-    expect(matchVariantPrice(11, variantPrices)).toBeNull();
+    expect(extractVariantPrices(womensOnly)).toEqual([
+      { size: '13', sizeType: 'us w', price: 450, variantId: 'variant-13w' },
+    ]);
   });
 });
 
