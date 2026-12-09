@@ -10,11 +10,12 @@ import type {
   PortfolioValuePoint,
   RealizedSale,
   RealizedSummary,
+  SizeBreakdownEntry,
   SizeSystem,
   SneakerCondition,
   WearsByMonthPoint,
 } from '@kixvault/shared';
-import { inPrimarySizeSystem, sneakerConditions } from '@kixvault/shared';
+import { inPrimarySizeSystem, sizeSystems, sneakerConditions } from '@kixvault/shared';
 import { computeCostPerWear } from './cost-per-wear';
 import { summarizeRangeHistory } from './price-range-history';
 
@@ -64,6 +65,7 @@ export type AnalyticsWear = {
 export const WEARS_MONTHS = 12;
 export const MOST_WORN_LIMIT = 5;
 export const BRAND_LIMIT = 6;
+export const SIZE_LIMIT = 4;
 
 function pairKey(source: string, sku: string, size: string, sizeSystem: SizeSystem): string {
   return `${source}:${sku}:${sizeSystem}:${Number(size).toFixed(1)}`;
@@ -419,6 +421,39 @@ export function buildConditionBreakdown(sneakers: AnalyticsSneaker[]): Condition
 }
 
 /**
+ * Pairs per size, most common first. A men's 10 and a women's 10 are different sizes, so they
+ * count apart. Ties go to the men's, women's, youth order and then the smaller size. Sizes past
+ * `limit` are grouped into one entry with no size.
+ */
+export function buildSizeBreakdown(
+  sneakers: AnalyticsSneaker[],
+  limit = SIZE_LIMIT,
+): SizeBreakdownEntry[] {
+  const counts = new Map<string, { size: number; sizeSystem: SizeSystem; count: number }>();
+  for (const sneaker of sneakers) {
+    const size = Number(sneaker.size);
+    const key = `${sneaker.sizeSystem}:${size}`;
+    const entry = counts.get(key) ?? { size, sizeSystem: sneaker.sizeSystem, count: 0 };
+    entry.count += 1;
+    counts.set(key, entry);
+  }
+
+  const order = (system: SizeSystem) => sizeSystems.indexOf(system);
+  const sorted = [...counts.values()]
+    .sort(
+      (a, b) => b.count - a.count || order(a.sizeSystem) - order(b.sizeSystem) || a.size - b.size,
+    )
+    .map(({ size, sizeSystem, count }) => ({ size: String(size), sizeSystem, count }));
+
+  if (sorted.length <= limit) {
+    return sorted;
+  }
+
+  const other = sorted.slice(limit).reduce((sum, entry) => sum + entry.count, 0);
+  return [...sorted.slice(0, limit), { size: null, sizeSystem: null, count: other }];
+}
+
+/**
  * Realized gain or loss on sold pairs, kept apart from the unrealized gain on pairs still owned.
  * A sold pair without a purchase price is listed but left out of the total.
  */
@@ -477,6 +512,7 @@ export function buildAnalytics(input: {
     mostWorn: buildMostWorn(wears, sneakers),
     brands: buildBrandBreakdown(sneakers),
     conditions: buildConditionBreakdown(sneakers),
+    sizes: buildSizeBreakdown(sneakers),
     realized: buildRealized(allSneakers),
     costPerWear: buildCostPerWear(wears, sneakers),
   };

@@ -9,6 +9,7 @@ import { GrailListCostChart } from '@/components/analytics/grail-list-cost-chart
 import { MostWornList } from '@/components/analytics/most-worn-list';
 import { PortfolioValueChart } from '@/components/analytics/portfolio-value-chart';
 import { RealizedGains } from '@/components/analytics/realized-gains';
+import { SizeChart } from '@/components/analytics/size-chart';
 import { WearsChart } from '@/components/analytics/wears-chart';
 import { Skeleton } from '@/components/ui/skeleton';
 import { analyticsQueryOptions } from '@/lib/queries';
@@ -139,6 +140,15 @@ function AnalyticsPage() {
             isEmpty={analytics.conditions.length === 0}
           >
             <ConditionChart data={analytics.conditions} />
+          </ChartCard>
+
+          <ChartCard
+            title={t('analytics.bySize.title')}
+            description={t('analytics.bySize.description')}
+            emptyMessage={t('analytics.bySize.empty')}
+            isEmpty={analytics.sizes.length === 0}
+          >
+            <SizeChart data={analytics.sizes} />
           </ChartCard>
         </div>
       ) : null}

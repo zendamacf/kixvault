@@ -5,6 +5,7 @@ import { ConditionChart } from './condition-chart';
 import { GrailListCostChart } from './grail-list-cost-chart';
 import { MostWornList } from './most-worn-list';
 import { PortfolioValueChart } from './portfolio-value-chart';
+import { SizeChart } from './size-chart';
 
 afterEach(() => {
   cleanup();
@@ -112,5 +113,24 @@ describe('MostWornList', () => {
     expect(screen.getByText('Chicago')).toBeTruthy();
     expect(screen.getByText('4 wears')).toBeTruthy();
     expect(screen.getByText('1 wear')).toBeTruthy();
+  });
+});
+
+describe('SizeChart', () => {
+  test('lists each size with its system and count, and groups the rest', () => {
+    render(
+      <SizeChart
+        data={[
+          { size: '10', sizeSystem: 'mens', count: 3 },
+          { size: '8', sizeSystem: 'womens', count: 2 },
+          { size: null, sizeSystem: null, count: 1 },
+        ]}
+      />,
+    );
+
+    expect(screen.getByRole('img', { name: 'Pairs per size' })).toBeTruthy();
+    expect(screen.getByText('10')).toBeTruthy();
+    expect(screen.getByText('8W')).toBeTruthy();
+    expect(screen.getByText('Other sizes')).toBeTruthy();
   });
 });

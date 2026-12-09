@@ -11,6 +11,7 @@ import {
   buildMostWorn,
   buildPortfolioValue,
   buildRealized,
+  buildSizeBreakdown,
   buildWearsByMonth,
 } from './analytics';
 
@@ -312,6 +313,24 @@ describe('buildCostPerWear', () => {
 });
 
 describe('breakdowns', () => {
+  test('counts sizes per size system and groups the rest into Other', () => {
+    const sneakers = [
+      sneaker({ id: '1', size: '10' }),
+      sneaker({ id: '2', size: '10.0' }),
+      sneaker({ id: '3', size: '10', sizeSystem: 'womens' }),
+      sneaker({ id: '4', size: '9' }),
+      sneaker({ id: '5', size: '11' }),
+    ];
+
+    expect(buildSizeBreakdown(sneakers, 2)).toEqual([
+      { size: '10', sizeSystem: 'mens', count: 2 },
+      { size: '9', sizeSystem: 'mens', count: 1 },
+      { size: null, sizeSystem: null, count: 2 },
+    ]);
+    expect(buildSizeBreakdown(sneakers)).toHaveLength(4);
+    expect(buildSizeBreakdown([])).toEqual([]);
+  });
+
   test('groups brands beyond the limit into Other', () => {
     const sneakers = [
       sneaker({ id: '1', brand: 'Nike' }),
