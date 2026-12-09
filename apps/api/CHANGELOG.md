@@ -1,5 +1,15 @@
 # @kixvault/api
 
+## 1.2.0
+
+### Minor Changes
+
+- 1a97066: Track market prices for grails, with an optional size.
+- a17f4ef: Set your own market value for a pair, used when StockX has no price.
+- 4006417: Add a size donut chart to analytics.
+- 59aa2f0: Mark sizes as men's, women's or youth.
+- bdc2136: Price pairs and grails by size system.
+
 ## 1.1.0
 
 ### Minor Changes

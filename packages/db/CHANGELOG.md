@@ -1,5 +1,13 @@
 # @kixvault/db
 
+## 0.7.0
+
+### Minor Changes
+
+- a17f4ef: Set your own market value for a pair, used when StockX has no price.
+- bdc2136: Price pairs and grails by size system.
+- 59aa2f0: Mark sizes as men's, women's or youth.
+
 ## 0.6.0
 
 ### Minor Changes
