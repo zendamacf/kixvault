@@ -137,6 +137,7 @@ export function buildSneakerUpdate(
     ...(!isCatalogLinked && input.colorway !== undefined ? { colorway: input.colorway } : {}),
     ...(!isCatalogLinked && input.nickname !== undefined ? { nickname: input.nickname } : {}),
     ...(input.size !== undefined ? { size: input.size.toString() } : {}),
+    ...(input.sizeSystem !== undefined ? { sizeSystem: input.sizeSystem } : {}),
     ...(input.condition !== undefined ? { condition: input.condition } : {}),
     ...(input.purchasePrice !== undefined
       ? { purchasePrice: input.purchasePrice?.toString() ?? null }
@@ -273,6 +274,7 @@ export function formatSneaker(
     colorway: row.colorway,
     nickname: row.nickname,
     size: Number(row.size),
+    sizeSystem: row.sizeSystem,
     condition: row.condition,
     purchasePrice: row.purchasePrice ? Number(row.purchasePrice) : null,
     purchaseDate: formatPurchaseDate(row.purchaseDate),

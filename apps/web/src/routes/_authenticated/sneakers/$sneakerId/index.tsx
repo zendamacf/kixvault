@@ -27,6 +27,7 @@ import { formatDepartureDate } from '@/lib/departure';
 import { getMarketValueDisclaimer } from '@/lib/pricing';
 import { sneakerPriceHistoryQueryOptions, sneakerQueryOptions } from '@/lib/queries';
 import { useRestoreSneaker } from '@/lib/retire-actions';
+import { formatSize } from '@/lib/sizes';
 import { trackUmamiEvent } from '@/lib/umami';
 import { UmamiEvents } from '@/lib/umami-events';
 import {
@@ -131,7 +132,10 @@ function SneakerDetailPage() {
   const realizedGainLoss = sneaker.realizedGainLoss;
 
   const facts: { label: string; value: string }[] = [
-    { label: t('sneakers.detail.facts.size'), value: String(sneaker.size) },
+    {
+      label: t('sneakers.detail.facts.size'),
+      value: formatSize(sneaker.size, sneaker.sizeSystem, { long: true }),
+    },
     { label: t('sneakers.detail.facts.condition'), value: formatCondition(sneaker.condition) },
     {
       label: t('sneakers.detail.facts.worn'),

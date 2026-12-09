@@ -2,6 +2,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import {
   type CreateWishlistItemInput,
   createWishlistItemSchema,
+  sizeSystems,
   wishlistPriorities,
 } from '@kixvault/shared';
 import { useForm } from 'react-hook-form';
@@ -31,6 +32,7 @@ const formSchema = z.object({
     .max(99, { error: () => i18n.t('wishlist.sizeInvalid') })
     .nullable()
     .optional(),
+  targetSizeSystem: z.enum(sizeSystems),
   priority: z.enum(wishlistPriorities),
   notes: z.string().trim().max(2000).optional().nullable(),
 });
@@ -65,6 +67,7 @@ export function WishlistManualForm({
       model: '',
       colorway: '',
       targetSize: null,
+      targetSizeSystem: 'mens',
       priority: 'medium',
       notes: '',
       ...defaultValues,
@@ -72,6 +75,7 @@ export function WishlistManualForm({
   });
 
   const priority = watch('priority');
+  const targetSizeSystem = watch('targetSizeSystem');
 
   return (
     <form
@@ -104,6 +108,8 @@ export function WishlistManualForm({
         <GrailSizeField
           id="targetSize"
           error={errors.targetSize?.message}
+          sizeSystem={targetSizeSystem}
+          onSizeSystemChange={(value) => setValue('targetSizeSystem', value)}
           {...register('targetSize', {
             setValueAs: (value: unknown) => (value === '' || value == null ? null : Number(value)),
           })}

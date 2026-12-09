@@ -1,4 +1,9 @@
-import type { CatalogSearchResult, CreateWishlistFromCatalogInput } from '@kixvault/shared';
+import {
+  type CatalogSearchResult,
+  type CreateWishlistFromCatalogInput,
+  inferSizeSystem,
+  type SizeSystem,
+} from '@kixvault/shared';
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -37,6 +42,8 @@ export function WishlistCatalogForm({
   const [priority, setPriority] = useState<'low' | 'medium' | 'high'>('medium');
   const [notes, setNotes] = useState('');
   const [size, setSize] = useState('');
+  /** Null until the owner picks one; until then the catalog's suggestion is used. */
+  const [chosenSizeSystem, setChosenSizeSystem] = useState<SizeSystem | null>(null);
 
   const {
     data: catalogProduct,
@@ -48,6 +55,8 @@ export function WishlistCatalogForm({
   });
 
   const summary = catalogProduct?.product ?? selectedResult;
+  const sizeSystem =
+    chosenSizeSystem ?? (catalogProduct ? inferSizeSystem(catalogProduct.variantPrices) : 'mens');
 
   return (
     <div className="grid gap-5">
@@ -55,7 +64,12 @@ export function WishlistCatalogForm({
         <CatalogSearchPicker query={query} onQueryChange={setQuery} onSelect={setSelectedResult} />
       ) : (
         <>
-          <BackButton onClick={() => setSelectedResult(null)}>
+          <BackButton
+            onClick={() => {
+              setSelectedResult(null);
+              setChosenSizeSystem(null);
+            }}
+          >
             {t('catalogForm.backToSearch')}
           </BackButton>
 
@@ -77,6 +91,7 @@ export function WishlistCatalogForm({
                   catalogSource: 'kicksdb:stockx',
                   catalogId: selectedResult.catalogId,
                   targetSize: size.trim() ? Number(size) : null,
+                  targetSizeSystem: sizeSystem,
                   priority,
                   notes: notes.trim() ? notes.trim() : null,
                 });
@@ -94,9 +109,11 @@ export function WishlistCatalogForm({
               />
               <GrailSizeField
                 id="wishlist-size"
-                className="sm:w-64"
+                className="sm:w-80"
                 value={size}
                 onChange={(event) => setSize(event.target.value)}
+                sizeSystem={sizeSystem}
+                onSizeSystemChange={setChosenSizeSystem}
               />
               <div className="grid gap-2">
                 <Label htmlFor="wishlist-priority">{t('common.priority')}</Label>

@@ -1,6 +1,7 @@
 import type {
   DepartureType,
   GrailPricingFields,
+  SizeSystem,
   SneakerCondition,
   SneakerPricingFields,
   SneakerStatus,
@@ -18,6 +19,7 @@ export type Sneaker = SneakerPricingFields & {
   colorway: string | null;
   nickname: string | null;
   size: number;
+  sizeSystem: SizeSystem;
   condition: SneakerCondition;
   purchasePrice: number | null;
   purchaseDate: string | null;
@@ -66,6 +68,7 @@ export type WishlistItem = {
   model: string;
   colorway: string | null;
   targetSize: number | null;
+  targetSizeSystem: SizeSystem;
   priority: WishlistPriority;
   notes: string | null;
   sku: string | null;

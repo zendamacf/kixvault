@@ -26,6 +26,7 @@ const baseItem: WishlistItem = {
   model: 'Dunk Low',
   colorway: 'Panda',
   targetSize: null,
+  targetSizeSystem: 'mens',
   priority: 'high',
   notes: 'Need these',
   sku: null,

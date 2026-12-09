@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import type { VariantPrice } from './schemas/pricing';
-import { matchVariantPrice, normalizeSizeValue } from './sizes';
+import { inferSizeSystem, matchVariantPrice, normalizeSizeValue } from './sizes';
 
 function variant(size: string, price: number): VariantPrice {
   return { size, sizeType: 'us m', price, variantId: `v-${size}` };
@@ -27,5 +27,27 @@ describe('matchVariantPrice', () => {
     expect(matchVariantPrice(undefined, variants)).toBeNull();
     expect(matchVariantPrice(Number.NaN, variants)).toBeNull();
     expect(matchVariantPrice(13, variants)).toBeNull();
+  });
+});
+
+describe('inferSizeSystem', () => {
+  test("is womens when every variant is a women's size", () => {
+    expect(
+      inferSizeSystem([
+        { size: '8', sizeType: 'us w', price: 200, variantId: 'v-8' },
+        { size: '8.5', sizeType: 'US W', price: 210, variantId: 'v-8.5' },
+      ]),
+    ).toBe('womens');
+  });
+
+  test("is mens for unisex releases, men's releases and products without prices", () => {
+    expect(inferSizeSystem(variants)).toBe('mens');
+    expect(
+      inferSizeSystem([
+        { size: '10', sizeType: 'us m', price: 250, variantId: 'v-10' },
+        { size: '8W', sizeType: 'us w', price: 260, variantId: 'v-8w' },
+      ]),
+    ).toBe('mens');
+    expect(inferSizeSystem([])).toBe('mens');
   });
 });

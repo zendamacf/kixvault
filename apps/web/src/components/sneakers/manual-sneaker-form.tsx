@@ -71,6 +71,7 @@ export function ManualSneakerForm({
       model: '',
       colorway: '',
       size: undefined,
+      sizeSystem: 'mens',
       condition: 'deadstock',
       purchaseDate: '',
       notes: '',
@@ -94,6 +95,7 @@ export function ManualSneakerForm({
           colorway: values.colorway || null,
           nickname: values.nickname?.trim() || null,
           size: values.size,
+          sizeSystem: values.sizeSystem,
           condition: values.condition,
           purchasePrice:
             values.purchasePrice != null

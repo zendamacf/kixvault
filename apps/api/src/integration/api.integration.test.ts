@@ -279,6 +279,76 @@ describe.skipIf(!testDatabaseUrl)('API integration', () => {
     }
   });
 
+  test("POST /api/sneakers/from-catalog defaults a women's-only release to women's sizes", async () => {
+    mockIsKicksdbConfigured.mockReturnValue(true);
+    mockGetStockxProduct.mockImplementation(() =>
+      Promise.resolve({
+        data: {
+          data: {
+            slug: 'womens-only-release',
+            title: "Air Jordan 1 Low (Women's)",
+            brand: 'Jordan',
+            model: 'Air Jordan 1 Low',
+            primary_title: 'Air Jordan 1 Low',
+            secondary_title: "While You Were Sleeping (Women's)",
+            sku: 'FZ4810-200',
+            image: 'https://images.stockx.com/womens.png',
+            gallery: [],
+            gallery_360: [],
+            traits: [],
+            variants: [
+              {
+                id: 'variant-8w',
+                size: '8W',
+                size_type: 'us w',
+                prices: [{ price: 300, type: 'standard' }],
+              },
+            ],
+          },
+        },
+        error: null,
+        response: { status: 200 },
+      }),
+    );
+
+    const { cookie } = await registerTestUser(app, `womens-${crypto.randomUUID()}@example.com`);
+
+    const response = await app.request('/api/sneakers/from-catalog', {
+      method: 'POST',
+      headers: { Cookie: cookie, 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        catalogSource: 'kicksdb:stockx',
+        catalogId: 'womens-only-release',
+        size: 8,
+        condition: 'deadstock',
+      }),
+    });
+
+    expect(response.status).toBe(201);
+    const created = (await response.json()) as {
+      sneaker: { id: string; sizeSystem: string; currentMarketPrice: number | null };
+    };
+    expect(created.sneaker.sizeSystem).toBe('womens');
+    expect(created.sneaker.currentMarketPrice).toBe(300);
+
+    // A PATCH without a size system keeps it; one with a size system changes it.
+    const keepResponse = await app.request(`/api/sneakers/${created.sneaker.id}`, {
+      method: 'PATCH',
+      headers: { Cookie: cookie, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ notes: 'Size up' }),
+    });
+    const kept = (await keepResponse.json()) as { sneaker: { sizeSystem: string } };
+    expect(kept.sneaker.sizeSystem).toBe('womens');
+
+    const changeResponse = await app.request(`/api/sneakers/${created.sneaker.id}`, {
+      method: 'PATCH',
+      headers: { Cookie: cookie, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ sizeSystem: 'mens' }),
+    });
+    const changed = (await changeResponse.json()) as { sneaker: { sizeSystem: string } };
+    expect(changed.sneaker.sizeSystem).toBe('mens');
+  });
+
   test('POST /api/sneakers/from-catalog returns 400 for invalid catalog product', async () => {
     const email = `catalog-${crypto.randomUUID()}@example.com`;
     const { cookie } = await registerTestUser(app, email);
@@ -845,6 +915,8 @@ describe.skipIf(!testDatabaseUrl)('API integration', () => {
       body: JSON.stringify({
         brand: 'Adidas',
         model: 'Samba',
+        targetSize: 9,
+        targetSizeSystem: 'womens',
         priority: 'high',
         notes: 'Classic white',
       }),
@@ -871,9 +943,13 @@ describe.skipIf(!testDatabaseUrl)('API integration', () => {
     });
 
     expect(moveResponse.status).toBe(201);
-    const moved = (await moveResponse.json()) as { sneaker: { brand: string; size: number } };
+    const moved = (await moveResponse.json()) as {
+      sneaker: { brand: string; size: number; sizeSystem: string };
+    };
     expect(moved.sneaker.brand).toBe('Adidas');
     expect(moved.sneaker.size).toBe(9);
+    // The pair takes the grail's size system when the move does not name one.
+    expect(moved.sneaker.sizeSystem).toBe('womens');
 
     const listAfterMove = await app.request('/api/wishlist', {
       headers: { Cookie: cookie },

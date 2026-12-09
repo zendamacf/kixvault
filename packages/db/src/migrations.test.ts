@@ -106,9 +106,27 @@ describe.skipIf(!databaseUrl)('migrations', () => {
       'sale_price',
       'search_vector',
       'size',
+      'size_system',
       'sku',
       'updated_at',
       'user_id',
+    ]);
+  });
+
+  test('adds size systems that default to mens', async () => {
+    const columns = await client<
+      { table_name: string; column_name: string; column_default: string | null }[]
+    >`
+      SELECT table_name, column_name, column_default
+      FROM information_schema.columns
+      WHERE table_schema = 'public'
+        AND column_name IN ('size_system', 'target_size_system')
+      ORDER BY table_name
+    `;
+
+    expect(columns.map((row) => [row.table_name, row.column_name, row.column_default])).toEqual([
+      ['sneakers', 'size_system', "'mens'::size_system"],
+      ['wishlist_items', 'target_size_system', "'mens'::size_system"],
     ]);
   });
 

@@ -36,6 +36,7 @@ function createSneakerRow(overrides: Partial<SneakerRow> = {}): SneakerRow {
     model: 'Air Max 1',
     colorway: 'Anniversary Red',
     size: '10',
+    sizeSystem: 'mens',
     condition: 'deadstock',
     purchasePrice: '180.00',
     purchaseDate: new Date('2024-06-15T00:00:00.000Z'),
@@ -108,6 +109,7 @@ describe('formatSneaker', () => {
       colorway: 'Anniversary Red',
       nickname: 'Anniversary Red',
       size: 10,
+      sizeSystem: 'mens',
       condition: 'deadstock',
       purchasePrice: 180,
       purchaseDate: '2024-06-15',
@@ -247,6 +249,13 @@ describe('buildSneakerUpdate', () => {
       brand: 'Adidas',
       model: 'Samba',
     });
+  });
+
+  test('updates the size system, including on catalog-linked pairs', () => {
+    expect(buildSneakerUpdate(createSneakerRow(), { sizeSystem: 'womens' })).toEqual({
+      sizeSystem: 'womens',
+    });
+    expect(buildSneakerUpdate(createSneakerRow(), { size: 8 })).toEqual({ size: '8' });
   });
 
   test('sets a manual market value and when it was set, including on catalog-linked pairs', () => {

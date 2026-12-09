@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { sneakerConditions } from '../types';
 import { catalogSources } from './catalog';
+import { sizeSystemField } from './sneaker';
 
 export const wishlistPriorities = ['low', 'medium', 'high'] as const;
 export type WishlistPriority = (typeof wishlistPriorities)[number];
@@ -35,6 +36,7 @@ export const createWishlistItemSchema = z.object({
   model: z.string().trim().min(1).max(100),
   colorway: z.string().trim().max(100).optional().nullable(),
   targetSize: targetSizeField,
+  targetSizeSystem: sizeSystemField,
   priority: z.enum(wishlistPriorities).default('medium'),
   notes: z.string().trim().max(2000).optional().nullable(),
   ...wishlistCatalogFields,
@@ -52,12 +54,15 @@ export const createWishlistFromCatalogSchema = z.object({
   catalogSource: z.enum(catalogSources),
   catalogId: z.string().trim().min(1).max(200),
   targetSize: targetSizeField,
+  targetSizeSystem: sizeSystemField,
   priority: z.enum(wishlistPriorities).default('medium'),
   notes: z.string().trim().max(2000).optional().nullable(),
 });
 
 export const moveWishlistToCollectionSchema = z.object({
   size: z.coerce.number().positive().max(99),
+  /** Omitted means the grail's target size system. */
+  sizeSystem: sizeSystemField,
   condition: z.enum(sneakerConditions),
   purchasePrice: z.preprocess(
     (value) => (value === '' ? undefined : value),

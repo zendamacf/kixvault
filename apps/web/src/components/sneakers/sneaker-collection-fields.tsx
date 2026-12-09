@@ -1,8 +1,9 @@
-import { sneakerConditions } from '@kixvault/shared';
+import { type SizeSystem, sneakerConditions } from '@kixvault/shared';
 import type { Control, FieldErrors, UseFormRegister } from 'react-hook-form';
 import { Controller } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { z } from 'zod';
+import { SizeSystemSelect } from '@/components/sneakers/size-system-select';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import {
@@ -53,6 +54,7 @@ export function manualMarketValuePayload(
 /** The values `SneakerCollectionFields` registers; each form casts its own form to these. */
 export type CollectionFieldValues = {
   size: number;
+  sizeSystem?: SizeSystem;
   condition: (typeof sneakerConditions)[number];
   purchasePrice?: number | null;
   purchaseDate?: string | null;
@@ -68,7 +70,7 @@ type SneakerCollectionFieldsProps = {
   showManualMarketValue?: boolean;
 };
 
-/** Shared form fields for size, condition, purchase price/date, and notes. */
+/** Shared form fields for size and size system, condition, purchase price/date, and notes. */
 export function SneakerCollectionFields({
   register,
   control,
@@ -82,13 +84,27 @@ export function SneakerCollectionFields({
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="space-y-2">
           <Label htmlFor="size">{t('sneakerForm.size')}</Label>
-          <Input
-            id="size"
-            type="number"
-            step="0.5"
-            placeholder={t('sneakerForm.sizePlaceholder')}
-            {...register('size', { valueAsNumber: true })}
-          />
+          <div className="flex gap-2">
+            <Input
+              id="size"
+              type="number"
+              step="0.5"
+              className="min-w-0 flex-1"
+              placeholder={t('sneakerForm.sizePlaceholder')}
+              {...register('size', { valueAsNumber: true })}
+            />
+            <Controller
+              name="sizeSystem"
+              control={control}
+              render={({ field }) => (
+                <SizeSystemSelect
+                  id="sizeSystem"
+                  value={field.value ?? 'mens'}
+                  onValueChange={field.onChange}
+                />
+              )}
+            />
+          </div>
           {errors.size ? <p className="text-sm text-destructive">{errors.size.message}</p> : null}
         </div>
 

@@ -1,7 +1,8 @@
-import type {
-  CatalogSearchResult,
-  CreateSneakerFromCatalogInput,
-  VariantPrice,
+import {
+  type CatalogSearchResult,
+  type CreateSneakerFromCatalogInput,
+  inferSizeSystem,
+  type VariantPrice,
 } from '@kixvault/shared';
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
@@ -75,6 +76,7 @@ export function CatalogSneakerForm({
                 sku: summary.sku,
               }}
               variantPrices={variantPrices}
+              suggestedSizeSystem={catalogProduct ? inferSizeSystem(variantPrices) : undefined}
               submitLabel={submitLabel}
               isSubmitting={isSubmitting || isLoading}
               onSubmit={async (values) => {

@@ -30,6 +30,10 @@ export function buildWishlistUpdate(_existing: WishlistRow, input: UpdateWishlis
     updates.targetSize = input.targetSize == null ? null : input.targetSize.toString();
   }
 
+  if (input.targetSizeSystem !== undefined) {
+    updates.targetSizeSystem = input.targetSizeSystem;
+  }
+
   if (input.priority !== undefined) {
     updates.priority = input.priority;
   }

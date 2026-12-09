@@ -88,11 +88,49 @@ describe('CatalogSneakerForm', () => {
       catalogSource: 'kicksdb:stockx',
       catalogId: 'air-jordan-1-chicago',
       size: 10,
+      sizeSystem: 'mens',
       condition: 'deadstock',
       purchasePrice: null,
       purchaseDate: null,
       notes: null,
     });
+  });
+
+  test("pre-selects women's sizes for a women's-only release", async () => {
+    installFetchMock({
+      catalogSearch: async () => createJsonResponse({ results: [catalogResult] }),
+      catalogProduct: async () =>
+        createJsonResponse({
+          product: catalogResult,
+          variantPrices: [
+            { size: '8', sizeType: 'us w', price: 300, variantId: 'variant-8w' },
+            { size: '8.5', sizeType: 'us w', price: 310, variantId: 'variant-8.5w' },
+          ],
+        }),
+    });
+    const onSubmit = mock(async () => {});
+
+    renderForm(onSubmit);
+
+    fireEvent.change(screen.getByLabelText('Find a sneaker'), { target: { value: 'jordan' } });
+    fireEvent.click(
+      await screen.findByRole('button', { name: /Air Jordan 1 Retro High OG Chicago/ }),
+    );
+
+    await waitFor(() => {
+      expect(screen.getByLabelText('Size system').textContent).toContain("Women's");
+    });
+
+    fireEvent.change(screen.getByLabelText('Size'), { target: { value: '8' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Add to collection' }));
+
+    await waitFor(() => {
+      expect(onSubmit).toHaveBeenCalledTimes(1);
+    });
+
+    expect(onSubmit).toHaveBeenCalledWith(
+      expect.objectContaining({ size: 8, sizeSystem: 'womens' }),
+    );
   });
 
   test('returns to search when back is clicked', async () => {

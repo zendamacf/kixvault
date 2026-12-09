@@ -4,6 +4,7 @@ import { ManualPriceTag } from '@/components/sneakers/market-value';
 import { SneakerThumbnail } from '@/components/sneakers/sneaker-thumbnail';
 import { Skeleton } from '@/components/ui/skeleton';
 import type { Sneaker } from '@/lib/queries';
+import { formatSize } from '@/lib/sizes';
 import { cn, formatCondition, formatCurrency, formatDate, formatGainLoss } from '@/lib/utils';
 
 type Column = 'pair' | 'size' | 'condition' | 'paid' | 'value' | 'gain' | 'wears' | 'added';
@@ -106,7 +107,9 @@ export function SneakerTable({ sneakers, sortField }: SneakerTableProps) {
                     </span>
                   </Link>
                 </td>
-                <td className={cellClass('size')}>{sneaker.size}</td>
+                <td className={cellClass('size')}>
+                  {formatSize(sneaker.size, sneaker.sizeSystem)}
+                </td>
                 <td className={cellClass('condition')}>{formatCondition(sneaker.condition)}</td>
                 <td className={cellClass('paid')}>{formatCurrency(sneaker.purchasePrice)}</td>
                 <td className={cellClass('value')}>

@@ -9,6 +9,7 @@ const baseRow: typeof wishlistItems.$inferSelect = {
   model: 'Dunk Low',
   colorway: 'Panda',
   targetSize: '10',
+  targetSizeSystem: 'mens',
   priority: 'medium',
   notes: 'Need for rotation',
   sku: null,
@@ -44,6 +45,12 @@ describe('buildWishlistUpdate', () => {
     ).toEqual({
       colorway: null,
       notes: null,
+    });
+  });
+
+  test('updates the target size system on its own', () => {
+    expect(buildWishlistUpdate(baseRow, { targetSizeSystem: 'youth' })).toEqual({
+      targetSizeSystem: 'youth',
     });
   });
 

@@ -1,6 +1,7 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import type { VariantPrice } from '@kixvault/shared';
+import type { SizeSystem, VariantPrice } from '@kixvault/shared';
 import { createSneakerFromCatalogSchema, type SneakerCondition } from '@kixvault/shared';
+import { useEffect } from 'react';
 import type { Control, FieldErrors, UseFormRegister } from 'react-hook-form';
 import { useForm, useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
@@ -42,6 +43,8 @@ export type CollectionSneakerFormValues = z.infer<typeof collectionSneakerFormSc
 type CollectionSneakerFormProps = {
   summary: CatalogSneakerSummaryData;
   variantPrices?: VariantPrice[];
+  /** Pre-selects a size system from the catalog until the owner picks one. */
+  suggestedSizeSystem?: SizeSystem;
   defaultValues?: Partial<CollectionSneakerFormValues>;
   submitLabel: string;
   isSubmitting?: boolean;
@@ -54,6 +57,7 @@ type CollectionSneakerFormProps = {
 export function CollectionSneakerForm({
   summary,
   variantPrices = [],
+  suggestedSizeSystem,
   defaultValues,
   submitLabel,
   isSubmitting = false,
@@ -65,11 +69,14 @@ export function CollectionSneakerForm({
     register,
     handleSubmit,
     control,
+    getFieldState,
+    setValue,
     formState: { errors },
   } = useForm<CollectionSneakerFormValues>({
     resolver: zodResolver(collectionSneakerFormSchema),
     defaultValues: {
       size: undefined,
+      sizeSystem: 'mens',
       condition: 'deadstock' as SneakerCondition,
       purchaseDate: '',
       notes: '',
@@ -82,6 +89,13 @@ export function CollectionSneakerForm({
     },
   });
 
+  // The catalog's prices load after the form appears, so the suggestion arrives late.
+  useEffect(() => {
+    if (suggestedSizeSystem && !getFieldState('sizeSystem').isDirty) {
+      setValue('sizeSystem', suggestedSizeSystem);
+    }
+  }, [suggestedSizeSystem, getFieldState, setValue]);
+
   const size = useWatch({ control, name: 'size' });
   const condition = useWatch({ control, name: 'condition' });
   const purchasePrice = useWatch({ control, name: 'purchasePrice' });
@@ -92,6 +106,7 @@ export function CollectionSneakerForm({
       onSubmit={handleSubmit(async (values) => {
         await onSubmit({
           size: values.size,
+          sizeSystem: values.sizeSystem,
           condition: values.condition,
           purchasePrice:
             values.purchasePrice != null
