@@ -72,6 +72,15 @@ describe('CollectionSneakerForm manual market value', () => {
     expect(onSubmit.mock.calls[0]?.[0]).toMatchObject({ manualMarketValue: 170 });
   });
 
+  test('submits on the first try when the field was never set', async () => {
+    const onSubmit = mock(async (_values: unknown) => {});
+    renderForm(onSubmit, { showManualMarketValue: true, manualMarketValue: null });
+
+    await submit(onSubmit);
+
+    expect(onSubmit.mock.calls[0]?.[0]).toMatchObject({ manualMarketValue: null });
+  });
+
   test('sends null when an existing value is cleared', async () => {
     const onSubmit = mock(async (_values: unknown) => {});
     renderForm(onSubmit, { showManualMarketValue: true, manualMarketValue: 170 });

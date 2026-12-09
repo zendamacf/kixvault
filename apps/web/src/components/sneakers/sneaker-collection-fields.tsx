@@ -149,7 +149,8 @@ export function SneakerCollectionFields({
               placeholder={t('sneakerForm.manualMarketValuePlaceholder')}
               aria-describedby="manualMarketValueHint"
               {...register('manualMarketValue', {
-                setValueAs: (value) => (value === '' ? null : Number(value)),
+                // Also runs on the `null` default when the field mounts; Number(null) would be 0.
+                setValueAs: (value) => (value === '' || value == null ? null : Number(value)),
               })}
             />
             <p id="manualMarketValueHint" className="text-sm text-muted-foreground">
