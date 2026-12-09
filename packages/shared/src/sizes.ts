@@ -1,20 +1,36 @@
 import type { VariantPrice } from './schemas/pricing';
 import type { SizeSystem } from './types';
 
-/** StockX's size type for women's sizes ("us w"); the "W" itself is stripped from the size. */
-const WOMENS_SIZE_TYPE = 'us w';
+/**
+ * The size system a catalog product is mainly sold in: men's when it lists any men's size,
+ * else women's (a women's-only release), else youth. Unisex releases count as men's.
+ */
+export function primarySizeSystem(systems: Iterable<SizeSystem | null>): SizeSystem {
+  const present = new Set(systems);
+
+  if (present.has('mens')) {
+    return 'mens';
+  }
+
+  if (present.has('womens')) {
+    return 'womens';
+  }
+
+  return present.has('youth') ? 'youth' : 'mens';
+}
 
 /**
- * The size system a catalog product's sizes are in: "womens" when every variant is a women's
- * size (a women's-only release), otherwise "mens". A unisex release lists men's sizes, so its
- * plain sizes are men's.
+ * The prices of a product (variants or snapshots) in its main size system, the ones its price
+ * range covers: men's for a unisex release, women's for a women's-only one.
  */
-export function inferSizeSystem(variantPrices: VariantPrice[]): SizeSystem {
-  const isWomensOnly =
-    variantPrices.length > 0 &&
-    variantPrices.every((variant) => variant.sizeType?.trim().toLowerCase() === WOMENS_SIZE_TYPE);
+export function inPrimarySizeSystem<T extends { sizeSystem: SizeSystem | null }>(items: T[]): T[] {
+  const sizeSystem = primarySizeSystem(items.map((item) => item.sizeSystem));
+  return items.filter((item) => item.sizeSystem === sizeSystem);
+}
 
-  return isWomensOnly ? 'womens' : 'mens';
+/** The size system to suggest for a pair or grail of a catalog product. */
+export function inferSizeSystem(variantPrices: VariantPrice[]): SizeSystem {
+  return primarySizeSystem(variantPrices.map((variant) => variant.sizeSystem));
 }
 
 /** A size as a comparable string: 10 and "10.0" become "10", 10.5 becomes "10.5". */
@@ -32,9 +48,13 @@ export function normalizeSizeValue(size: number | string): string {
   return numericSize.toFixed(1);
 }
 
-/** The variant price for a stored size, or null when the product has no price for it. */
+/**
+ * The variant price for a stored size in its size system, or null when the product has no
+ * price for it. A women's 8 matches StockX's "8W", not the men's 8.
+ */
 export function matchVariantPrice(
   size: number | undefined,
+  sizeSystem: SizeSystem,
   variantPrices: VariantPrice[],
 ): VariantPrice | null {
   if (size == null || Number.isNaN(size)) {
@@ -44,6 +64,9 @@ export function matchVariantPrice(
   const normalizedSize = normalizeSizeValue(size);
 
   return (
-    variantPrices.find((variant) => normalizeSizeValue(variant.size) === normalizedSize) ?? null
+    variantPrices.find(
+      (variant) =>
+        variant.sizeSystem === sizeSystem && normalizeSizeValue(variant.size) === normalizedSize,
+    ) ?? null
   );
 }

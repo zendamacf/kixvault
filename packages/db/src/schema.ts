@@ -419,6 +419,8 @@ export const sneakerGallery360ImagesRelations = relations(sneakerGallery360Image
 export type CatalogVariantPrice = {
   size: string;
   sizeType: string | null;
+  /** Missing on rows cached before size systems; the size and size type give it then. */
+  sizeSystem?: SizeSystem | null;
   price: number;
   variantId: string | null;
 };
@@ -442,12 +444,15 @@ export const catalogMarketPrices = pgTable(
     catalogSource: text('catalog_source').notNull(),
     sku: text('sku').notNull(),
     size: numeric('size', { precision: 4, scale: 1 }).notNull(),
+    sizeSystem: sizeSystemEnum('size_system').notNull().default('mens'),
     price: numeric('price', { precision: 10, scale: 2 }).notNull(),
     currency: text('currency').notNull().default('USD'),
     pricedAt: timestamp('priced_at', { withTimezone: true, mode: 'date' }).notNull(),
     variantId: text('variant_id'),
   },
-  (table) => [primaryKey({ columns: [table.catalogSource, table.sku, table.size] })],
+  (table) => [
+    primaryKey({ columns: [table.catalogSource, table.sku, table.size, table.sizeSystem] }),
+  ],
 );
 
 export const priceSnapshots = pgTable(
@@ -457,15 +462,17 @@ export const priceSnapshots = pgTable(
     catalogSource: text('catalog_source').notNull(),
     sku: text('sku').notNull(),
     size: numeric('size', { precision: 4, scale: 1 }).notNull(),
+    sizeSystem: sizeSystemEnum('size_system').notNull().default('mens'),
     snapshotDate: date('snapshot_date', { mode: 'date' }).notNull(),
     price: numeric('price', { precision: 10, scale: 2 }).notNull(),
     currency: text('currency').notNull().default('USD'),
   },
   (table) => [
-    unique('price_snapshots_catalog_source_sku_size_snapshot_date_unique').on(
+    unique('price_snapshots_catalog_source_sku_size_system_snapshot_date_unique').on(
       table.catalogSource,
       table.sku,
       table.size,
+      table.sizeSystem,
       table.snapshotDate,
     ),
   ],

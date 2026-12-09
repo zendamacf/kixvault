@@ -1,15 +1,17 @@
-import type { PriceRangeEntry, VariantPrice } from '@kixvault/shared';
+import type { PriceRangeEntry, SizeSystem, VariantPrice } from '@kixvault/shared';
 
 /** A plain US size such as "10" or "10.5". */
 const SIZE = String.raw`\d{1,2}(?:\.\d)?`;
 const PLAIN_SIZE = new RegExp(`^${SIZE}$`);
-const WOMENS_SIZE = new RegExp(`^(${SIZE})W$`, 'i');
+/** A size with StockX's "W" (women's) or "Y" (youth) suffix, or none. */
+const LABELED_SIZE = new RegExp(`^(${SIZE})([WY])?$`, 'i');
+
+const SUFFIX_SIZE_SYSTEMS: Record<string, SizeSystem> = { W: 'womens', Y: 'youth' };
+const SIZE_TYPE_SIZE_SYSTEMS: Record<string, SizeSystem> = { 'us w': 'womens', 'us y': 'youth' };
 
 /**
  * Sizes stored in snapshots and counted in ranges: plain US sizes such as "10" or "10.5", the
- * same ones a pair or grail size can be set to. Youth ("5Y") and women's ("8W") labels are left
- * out; they cannot be stored as a numeric size. Women's-only releases are counted, because
- * `normalizeVariantSizes` turns their "8W" labels into "8" when prices are read.
+ * same ones a pair or grail size can be set to.
  */
 export function isTrackableSize(size: string): boolean {
   if (!PLAIN_SIZE.test(size.trim())) {
@@ -20,21 +22,46 @@ export function isTrackableSize(size: string): boolean {
   return value > 0 && value <= 99;
 }
 
-/**
- * Variant prices with their sizes as a pair or grail stores them. StockX labels the sizes of a
- * women's-only release "8W", "8.5W", ...; those become plain "8", "8.5". When a product also
- * lists other sizes (a unisex release), a plain size means men's, so nothing is changed and the
- * "W" sizes stay untracked.
- */
-export function normalizeVariantSizes(variantPrices: VariantPrice[]): VariantPrice[] {
-  if (!variantPrices.every((variant) => WOMENS_SIZE.test(variant.size))) {
-    return variantPrices;
+/** A variant a pair or grail can be priced from: a plain size in a known size system. */
+export function isTrackableVariant(
+  variant: VariantPrice,
+): variant is VariantPrice & { sizeSystem: SizeSystem } {
+  return variant.sizeSystem !== null && isTrackableSize(variant.size);
+}
+
+/** A variant as StockX lists it, or as cached before size systems were stored with it. */
+export type ListedVariantPrice = Omit<VariantPrice, 'sizeSystem'> & {
+  sizeSystem?: VariantPrice['sizeSystem'];
+};
+
+function normalizeVariantSize(variant: ListedVariantPrice): VariantPrice {
+  if (variant.sizeSystem !== undefined) {
+    return { ...variant, sizeSystem: variant.sizeSystem };
   }
 
-  return variantPrices.map((variant) => ({
-    ...variant,
-    size: variant.size.replace(WOMENS_SIZE, '$1'),
-  }));
+  const match = LABELED_SIZE.exec(variant.size.trim());
+
+  if (!match) {
+    return { ...variant, sizeSystem: null };
+  }
+
+  const [, size, suffix] = match;
+  const sizeSystem = suffix
+    ? SUFFIX_SIZE_SYSTEMS[suffix.toUpperCase()]
+    : (SIZE_TYPE_SIZE_SYSTEMS[variant.sizeType?.trim().toLowerCase() ?? ''] ?? 'mens');
+
+  return { ...variant, size, sizeSystem };
+}
+
+/**
+ * Variant prices with their sizes as a pair or grail stores them: a plain size and its size
+ * system. StockX labels women's sizes "8W" and youth sizes "5Y"; those become "8" (women's) and
+ * "5" (youth). Rows cached after women's-only releases had their "W" dropped still say
+ * "us w" in `sizeType`, so they come out women's too. Other labels, such as toddler "5C", keep
+ * their label and get no size system. Already normalized variants are left as they are.
+ */
+export function normalizeVariantSizes(variantPrices: ListedVariantPrice[]): VariantPrice[] {
+  return variantPrices.map(normalizeVariantSize);
 }
 
 /**

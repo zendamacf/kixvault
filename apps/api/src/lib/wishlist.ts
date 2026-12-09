@@ -1,6 +1,5 @@
 import { sneakers, wishlistItems } from '@kixvault/db';
 import type {
-  CatalogSource,
   MoveWishlistToCollectionInput,
   PriceRangeEntry,
   PriceSnapshotEntry,
@@ -11,7 +10,6 @@ import { CatalogProductNotFoundError, CatalogSearchError } from './catalog';
 import { db } from './db';
 import { enqueueImageFetches } from './image-fetch-queue';
 import { isKicksdbConfigured } from './kicksdb';
-import { logger } from './logger';
 import {
   getCatalogProductWithPrices,
   getMarketPriceForSneaker,
@@ -21,6 +19,7 @@ import {
   getPriceRangesForProducts,
   getPriceSnapshotsForSneaker,
   type PricedItem,
+  seedCatalogPrices,
   storeProductPrices,
 } from './pricing';
 import { replaceSneakerGallery360Images } from './sneaker-gallery-360-images';
@@ -36,7 +35,12 @@ export { buildWishlistUpdate } from './wishlist-update';
 
 /** A grail as a priced item: its target size stands in for the size of an owned pair. */
 function toPricedItem(row: WishlistRow): PricedItem {
-  return { catalogSource: row.catalogSource, sku: row.sku, size: row.targetSize };
+  return {
+    catalogSource: row.catalogSource,
+    sku: row.sku,
+    size: row.targetSize,
+    sizeSystem: row.targetSizeSystem,
+  };
 }
 
 /**
@@ -86,31 +90,11 @@ export async function getGrailPriceHistory(
  * range history) and, when the grail has a size, its market price. Pass `variantPrices` when
  * the caller already has them. Failures are logged and never fail the request.
  */
-export async function seedGrailPrices(
-  row: WishlistRow,
-  variantPrices?: VariantPrice[],
-): Promise<void> {
-  if (!row.catalogSource || !row.catalogId || !row.sku || !isKicksdbConfigured()) {
-    return;
-  }
+export function seedGrailPrices(row: WishlistRow, variantPrices?: VariantPrice[]): Promise<void> {
+  const size = parseTargetSize(row.targetSize);
+  const sizes = size === null ? [] : [{ size, sizeSystem: row.targetSizeSystem }];
 
-  const catalogSource = row.catalogSource as CatalogSource;
-
-  try {
-    const prices =
-      variantPrices ??
-      (await getCatalogProductWithPrices(catalogSource, row.catalogId)).variantPrices;
-    const size = parseTargetSize(row.targetSize);
-
-    await storeProductPrices({
-      catalogSource,
-      sku: row.sku,
-      variantPrices: prices,
-      sizes: size === null ? [] : [size],
-    });
-  } catch (error) {
-    logger.warn('Failed to seed grail prices', error);
-  }
+  return seedCatalogPrices(row, sizes, variantPrices);
 }
 
 export async function moveWishlistItemToCollection(
@@ -176,7 +160,7 @@ export async function moveWishlistItemToCollection(
       catalogSource: catalogProduct.catalogSource,
       sku: catalogProduct.sku,
       variantPrices,
-      sizes: [input.size],
+      sizes: [{ size: input.size, sizeSystem: row.sizeSystem }],
     });
 
     await db.delete(wishlistItems).where(eq(wishlistItems.id, item.id));

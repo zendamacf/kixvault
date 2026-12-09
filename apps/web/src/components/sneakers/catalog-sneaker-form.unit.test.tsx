@@ -53,6 +53,7 @@ describe('CatalogSneakerForm', () => {
             {
               size: '10',
               sizeType: 'us m',
+              sizeSystem: 'mens',
               price: 220,
               variantId: 'variant-10',
             },
@@ -103,8 +104,14 @@ describe('CatalogSneakerForm', () => {
         createJsonResponse({
           product: catalogResult,
           variantPrices: [
-            { size: '8', sizeType: 'us w', price: 300, variantId: 'variant-8w' },
-            { size: '8.5', sizeType: 'us w', price: 310, variantId: 'variant-8.5w' },
+            { size: '8', sizeType: 'us w', sizeSystem: 'womens', price: 300, variantId: 'v-8w' },
+            {
+              size: '8.5',
+              sizeType: 'us w',
+              sizeSystem: 'womens',
+              price: 310,
+              variantId: 'v-8.5w',
+            },
           ],
         }),
     });
@@ -122,6 +129,10 @@ describe('CatalogSneakerForm', () => {
     });
 
     fireEvent.change(screen.getByLabelText('Size'), { target: { value: '8' } });
+
+    // The preview prices the women's 8.
+    expect(await screen.findByText('$300')).toBeTruthy();
+
     fireEvent.click(screen.getByRole('button', { name: 'Add to collection' }));
 
     await waitFor(() => {

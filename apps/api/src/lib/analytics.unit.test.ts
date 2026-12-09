@@ -22,6 +22,7 @@ function sneaker(overrides: Partial<AnalyticsSneaker> = {}): AnalyticsSneaker {
     nickname: null,
     condition: 'deadstock',
     size: '10.0',
+    sizeSystem: 'mens',
     sku: 'SKU-1',
     catalogSource: 'kicksdb:stockx',
     purchaseDate: null,
@@ -34,6 +35,7 @@ function snapshot(date: string, price: string, overrides: Partial<AnalyticsSnaps
     catalogSource: 'kicksdb:stockx',
     sku: 'SKU-1',
     size: '10.0',
+    sizeSystem: 'mens' as const,
     snapshotDate: date,
     price,
     ...overrides,
@@ -89,7 +91,13 @@ describe('buildPortfolioValue', () => {
 });
 
 function grail(overrides: Partial<AnalyticsGrail> = {}): AnalyticsGrail {
-  return { catalogSource: 'kicksdb:stockx', sku: 'SKU-1', targetSize: '10.0', ...overrides };
+  return {
+    catalogSource: 'kicksdb:stockx',
+    sku: 'SKU-1',
+    targetSize: '10.0',
+    targetSizeSystem: 'mens',
+    ...overrides,
+  };
 }
 
 describe('buildGrailListCost', () => {
@@ -117,6 +125,35 @@ describe('buildGrailListCost', () => {
     expect(buildGrailListCost([grail()], snapshots)).toEqual([
       { date: '2026-07-01', confirmed: 100, low: 100, high: 100 },
     ]);
+  });
+
+  test("uses the snapshots for the grail's size system only", () => {
+    const snapshots = [
+      snapshot('2026-07-01', '100.00'),
+      snapshot('2026-07-01', '300.00', { sizeSystem: 'womens' }),
+    ];
+
+    expect(buildGrailListCost([grail({ targetSizeSystem: 'womens' })], snapshots)).toEqual([
+      { date: '2026-07-01', confirmed: 300, low: 300, high: 300 },
+    ]);
+  });
+
+  test("spans a grail with no size across its product's main size system only", () => {
+    const snapshots = [
+      snapshot('2026-07-01', '150.00', { size: '9.0' }),
+      snapshot('2026-07-01', '220.00', { size: '11.0' }),
+      snapshot('2026-07-01', '90.00', { size: '5.0', sizeSystem: 'youth' }),
+      snapshot('2026-07-01', '400.00', { size: '8.0', sizeSystem: 'womens' }),
+      snapshot('2026-07-01', '500.00', { sku: 'SKU-W', size: '8.0', sizeSystem: 'womens' }),
+      snapshot('2026-07-01', '450.00', { sku: 'SKU-W', size: '9.0', sizeSystem: 'womens' }),
+    ];
+
+    expect(
+      buildGrailListCost(
+        [grail({ targetSize: null }), grail({ sku: 'SKU-W', targetSize: null })],
+        snapshots,
+      ),
+    ).toEqual([{ date: '2026-07-01', confirmed: null, low: 600, high: 720 }]);
   });
 
   test('spans a grail with no size from its cheapest to its priciest size', () => {

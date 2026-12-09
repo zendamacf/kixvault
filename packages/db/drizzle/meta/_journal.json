@@ -183,6 +183,27 @@
       "when": 1796815348062,
       "tag": "0025_size_system",
       "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1796816274837,
+      "tag": "0026_price_size_system_columns",
+      "breakpoints": true
+    },
+    {
+      "idx": 27,
+      "version": "7",
+      "when": 1796816275724,
+      "tag": "0027_price_size_system_keys",
+      "breakpoints": true
+    },
+    {
+      "idx": 28,
+      "version": "7",
+      "when": 1796816280792,
+      "tag": "0028_backfill_womens_only_size_system",
+      "breakpoints": true
     }
   ]
 }

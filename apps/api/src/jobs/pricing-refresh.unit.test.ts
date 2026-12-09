@@ -41,18 +41,21 @@ describe('dedupeCatalogProducts', () => {
         catalogId: 'air-jordan-1',
         sku: 'DZ5485-612',
         size: '10',
+        sizeSystem: 'mens' as const,
       },
       {
         catalogSource: 'kicksdb:stockx' as CatalogSource,
         catalogId: 'air-jordan-1',
         sku: 'DZ5485-612',
         size: '11',
+        sizeSystem: 'mens' as const,
       },
       {
         catalogSource: 'kicksdb:stockx' as CatalogSource,
         catalogId: 'nike-dunk',
         sku: 'DD1391-100',
         size: '9',
+        sizeSystem: 'mens' as const,
       },
     ];
 
@@ -67,9 +70,27 @@ describe('dedupeCatalogProducts', () => {
 describe('dedupeCatalogProducts with grails', () => {
   test('fetches a product once when a pair and grails share it, including unsized grails', () => {
     const products = dedupeCatalogProducts([
-      { catalogSource: 'kicksdb:stockx', catalogId: 'air-jordan-1', sku: 'A', size: '10' },
-      { catalogSource: 'kicksdb:stockx', catalogId: 'air-jordan-1', sku: 'A', size: null },
-      { catalogSource: 'kicksdb:stockx', catalogId: 'grail-only', sku: 'B', size: null },
+      {
+        catalogSource: 'kicksdb:stockx',
+        catalogId: 'air-jordan-1',
+        sku: 'A',
+        size: '10',
+        sizeSystem: 'mens',
+      },
+      {
+        catalogSource: 'kicksdb:stockx',
+        catalogId: 'air-jordan-1',
+        sku: 'A',
+        size: null,
+        sizeSystem: 'mens',
+      },
+      {
+        catalogSource: 'kicksdb:stockx',
+        catalogId: 'grail-only',
+        sku: 'B',
+        size: null,
+        sizeSystem: 'mens',
+      },
     ]);
 
     expect([...products.keys()]).toEqual([
@@ -80,16 +101,62 @@ describe('dedupeCatalogProducts with grails', () => {
 });
 
 describe('groupSizesByProduct', () => {
-  test('lists each size once per product and leaves out rows with no size', () => {
+  test('lists each size and size system once per product and leaves out rows with no size', () => {
     const sizes = groupSizesByProduct([
-      { catalogSource: 'kicksdb:stockx', catalogId: 'aj1', sku: 'A', size: '10.0' },
-      { catalogSource: 'kicksdb:stockx', catalogId: 'aj1', sku: 'A', size: '10.0' },
-      { catalogSource: 'kicksdb:stockx', catalogId: 'aj1', sku: 'A', size: '10.5' },
-      { catalogSource: 'kicksdb:stockx', catalogId: 'aj1', sku: 'A', size: null },
-      { catalogSource: 'kicksdb:stockx', catalogId: 'grail-only', sku: 'B', size: null },
+      {
+        catalogSource: 'kicksdb:stockx',
+        catalogId: 'aj1',
+        sku: 'A',
+        size: '10.0',
+        sizeSystem: 'mens',
+      },
+      {
+        catalogSource: 'kicksdb:stockx',
+        catalogId: 'aj1',
+        sku: 'A',
+        size: '10.0',
+        sizeSystem: 'mens',
+      },
+      {
+        catalogSource: 'kicksdb:stockx',
+        catalogId: 'aj1',
+        sku: 'A',
+        size: '10.5',
+        sizeSystem: 'mens',
+      },
+      {
+        catalogSource: 'kicksdb:stockx',
+        catalogId: 'aj1',
+        sku: 'A',
+        size: '10.0',
+        sizeSystem: 'womens',
+      },
+      {
+        catalogSource: 'kicksdb:stockx',
+        catalogId: 'aj1',
+        sku: 'A',
+        size: null,
+        sizeSystem: 'mens',
+      },
+      {
+        catalogSource: 'kicksdb:stockx',
+        catalogId: 'grail-only',
+        sku: 'B',
+        size: null,
+        sizeSystem: 'mens',
+      },
     ]);
 
-    expect([...sizes]).toEqual([['kicksdb:stockx:aj1', [10, 10.5]]]);
+    expect([...sizes]).toEqual([
+      [
+        'kicksdb:stockx:aj1',
+        [
+          { size: 10, sizeSystem: 'mens' },
+          { size: 10.5, sizeSystem: 'mens' },
+          { size: 10, sizeSystem: 'womens' },
+        ],
+      ],
+    ]);
   });
 });
 

@@ -1,12 +1,12 @@
 import { describe, expect, test } from 'bun:test';
-import type { VariantPrice } from '@kixvault/shared';
 import {
   isTrackableSize,
+  isTrackableVariant,
   normalizeVariantSizes,
   summarizeRangeHistory,
 } from './price-range-history';
 
-function variant(size: string, sizeType = 'us m'): VariantPrice {
+function listed(size: string, sizeType: string | null = 'us m') {
   return { size, sizeType, price: 100, variantId: `v-${size}` };
 }
 
@@ -15,27 +15,60 @@ describe('isTrackableSize', () => {
     expect(['4', '10', '10.5', '14', '18'].every(isTrackableSize)).toBe(true);
   });
 
-  test('rejects youth, women and other labels', () => {
+  test('rejects labeled and other sizes', () => {
     expect(['5Y', '3.5Y', '8W', '10.5W', 'OS', '', '0', '10.25', '120'].some(isTrackableSize)).toBe(
       false,
     );
   });
 });
 
-describe('normalizeVariantSizes', () => {
-  test('drops the "W" when every size is a women\'s size', () => {
-    const womensOnly = [variant('11.5W', 'us w'), variant('13W', 'us w')];
+describe('isTrackableVariant', () => {
+  test('needs a plain size in a known size system', () => {
+    const [mens, womens, toddler] = normalizeVariantSizes([
+      listed('10'),
+      listed('8W', 'us w'),
+      listed('5C', 'us'),
+    ]);
 
-    expect(normalizeVariantSizes(womensOnly)).toEqual([
-      { ...variant('11.5W', 'us w'), size: '11.5' },
-      { ...variant('13W', 'us w'), size: '13' },
+    expect(isTrackableVariant(mens)).toBe(true);
+    expect(isTrackableVariant(womens)).toBe(true);
+    expect(isTrackableVariant(toddler)).toBe(false);
+  });
+});
+
+describe('normalizeVariantSizes', () => {
+  test('splits labels into a plain size and its size system', () => {
+    expect(
+      normalizeVariantSizes([
+        listed('10'),
+        listed('10.5', null),
+        listed('11.5W', 'us w'),
+        listed('5.5Y', 'us'),
+        listed('5C', 'us'),
+      ]).map(({ size, sizeSystem }) => [size, sizeSystem]),
+    ).toEqual([
+      ['10', 'mens'],
+      ['10.5', 'mens'],
+      ['11.5', 'womens'],
+      ['5.5', 'youth'],
+      ['5C', null],
     ]);
   });
 
-  test('leaves unisex releases and empty lists unchanged', () => {
-    const unisex = [variant('10'), variant('13W', 'us w')];
+  test('reads women\'s sizes cached with their "W" already dropped', () => {
+    expect(normalizeVariantSizes([listed('13', 'US W')])[0]).toMatchObject({
+      size: '13',
+      sizeSystem: 'womens',
+    });
+  });
 
-    expect(normalizeVariantSizes(unisex)).toBe(unisex);
+  test('keeps the size system of variants that already have one', () => {
+    const normalized = { ...listed('5'), sizeType: 'us', sizeSystem: 'youth' as const };
+
+    expect(normalizeVariantSizes([normalized])).toEqual([normalized]);
+    expect(normalizeVariantSizes(normalizeVariantSizes([listed('5Y', 'us')]))).toEqual(
+      normalizeVariantSizes([listed('5Y', 'us')]),
+    );
     expect(normalizeVariantSizes([])).toEqual([]);
   });
 });

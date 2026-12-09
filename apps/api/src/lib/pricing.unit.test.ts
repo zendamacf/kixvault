@@ -1,4 +1,5 @@
 import { describe, expect, mock, test } from 'bun:test';
+import type { SizeSystem } from '@kixvault/shared';
 
 mock.module('./env', () => ({
   env: {
@@ -60,12 +61,14 @@ describe('extractVariantPrices', () => {
       {
         size: '10',
         sizeType: 'us m',
+        sizeSystem: 'mens',
         price: 250,
         variantId: 'variant-10',
       },
       {
         size: '10.5',
         sizeType: 'us m',
+        sizeSystem: 'mens',
         price: 255,
         variantId: 'variant-10-5',
       },
@@ -78,21 +81,35 @@ describe('extractVariantPrices', () => {
     ).not.toContain('11');
   });
 
-  test("lists a women's-only release under plain sizes", () => {
-    const womensOnly = {
-      sku: 'FZ4810-200',
+  test("lists women's and youth sizes as plain sizes in their size system", () => {
+    const unisex = {
+      sku: 'DZ5485-612',
       variants: [
+        {
+          id: 'variant-10',
+          size: '10',
+          size_type: 'us m',
+          prices: [{ price: 250, type: 'standard' }],
+        },
         {
           id: 'variant-13w',
           size: '13W',
           size_type: 'us w',
           prices: [{ price: 450, type: 'standard' }],
         },
+        {
+          id: 'variant-5y',
+          size: '5Y',
+          size_type: 'us',
+          prices: [{ price: 150, type: 'standard' }],
+        },
       ],
     } as StockXProduct;
 
-    expect(extractVariantPrices(womensOnly)).toEqual([
-      { size: '13', sizeType: 'us w', price: 450, variantId: 'variant-13w' },
+    expect(extractVariantPrices(unisex)).toEqual([
+      { size: '10', sizeType: 'us m', sizeSystem: 'mens', price: 250, variantId: 'variant-10' },
+      { size: '13', sizeType: 'us w', sizeSystem: 'womens', price: 450, variantId: 'variant-13w' },
+      { size: '5', sizeType: 'us', sizeSystem: 'youth', price: 150, variantId: 'variant-5y' },
     ]);
   });
 });
@@ -105,8 +122,13 @@ describe('getMarketPriceForSneaker', () => {
     currency: 'USD',
     source: 'catalog' as const,
   };
-  const prices = new Map([['kicksdb:stockx:SKU-1:10', catalogPrice]]);
-  const pair = { catalogSource: 'kicksdb:stockx', sku: 'SKU-1', size: '10' };
+  const prices = new Map([['kicksdb:stockx:SKU-1:mens:10', catalogPrice]]);
+  const pair = {
+    catalogSource: 'kicksdb:stockx',
+    sku: 'SKU-1',
+    size: '10',
+    sizeSystem: 'mens' as const,
+  };
 
   test('prefers the catalog price over a manual value', () => {
     expect(
@@ -132,6 +154,7 @@ describe('getMarketPriceForSneaker', () => {
           catalogSource: null,
           sku: null,
           size: '9',
+          sizeSystem: 'mens',
           manualMarketValue: '170.00',
           manualMarketValueSetAt: setAt,
         },
@@ -142,6 +165,10 @@ describe('getMarketPriceForSneaker', () => {
 
   test('returns null without a catalog price or manual value', () => {
     expect(getMarketPriceForSneaker({ ...pair, size: '12' }, prices)).toBeNull();
+  });
+
+  test('does not use the price of the same size in another size system', () => {
+    expect(getMarketPriceForSneaker({ ...pair, sizeSystem: 'womens' }, prices)).toBeNull();
   });
 });
 
@@ -156,11 +183,12 @@ describe('computeGainLoss', () => {
 });
 
 describe('computePriceRange', () => {
-  const variant = (size: string, price: number) => ({
+  const variant = (size: string, price: number, sizeSystem: SizeSystem | null = 'mens') => ({
     size,
-    sizeType: 'us m',
+    sizeType: null,
+    sizeSystem,
     price,
-    variantId: `variant-${size}`,
+    variantId: `variant-${size}-${sizeSystem}`,
   });
 
   test('returns the lowest and highest price across sizes', () => {
@@ -176,10 +204,21 @@ describe('computePriceRange', () => {
     });
   });
 
-  test('ignores youth and women sizes, which have no snapshot history', () => {
-    expect(computePriceRange([variant('5Y', 90), variant('8W', 500), variant('10', 250)])).toEqual({
-      low: 250,
-      high: 250,
+  test("covers only men's sizes of a unisex release, as its range history does", () => {
+    expect(
+      computePriceRange([
+        variant('5', 90, 'youth'),
+        variant('8', 500, 'womens'),
+        variant('5C', 40, null),
+        variant('10', 250),
+      ]),
+    ).toEqual({ low: 250, high: 250 });
+  });
+
+  test("covers women's sizes of a women's-only release", () => {
+    expect(computePriceRange([variant('8', 500, 'womens'), variant('9', 450, 'womens')])).toEqual({
+      low: 450,
+      high: 500,
     });
   });
 

@@ -1,0 +1,4 @@
+ALTER TABLE "price_snapshots" DROP CONSTRAINT "price_snapshots_catalog_source_sku_size_snapshot_date_unique";--> statement-breakpoint
+ALTER TABLE "catalog_market_prices" DROP CONSTRAINT "catalog_market_prices_catalog_source_sku_size_pk";--> statement-breakpoint
+ALTER TABLE "catalog_market_prices" ADD CONSTRAINT "catalog_market_prices_catalog_source_sku_size_size_system_pk" PRIMARY KEY("catalog_source","sku","size","size_system");--> statement-breakpoint
+ALTER TABLE "price_snapshots" ADD CONSTRAINT "price_snapshots_catalog_source_sku_size_system_snapshot_date_unique" UNIQUE("catalog_source","sku","size","size_system","snapshot_date");

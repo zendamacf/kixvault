@@ -74,6 +74,7 @@ mock.module('../lib/pricing', () => ({
   getPriceSnapshotsForSneaker: mock(async () => []),
   computeGainLoss: () => null,
   parseManualMarketValue: () => null,
+  seedCatalogPrices: mock(async () => {}),
 }));
 
 mock.module('../middleware/session', () => ({

@@ -15,6 +15,7 @@ import {
   getMarketPricesForSneakers,
   type MarketPriceRecord,
   parseManualMarketValue,
+  seedCatalogPrices,
 } from './pricing';
 import {
   formatSneakerGallery360Image,
@@ -121,6 +122,17 @@ function buildManualMarketValueUpdate(
     manualMarketValue: value?.toString() ?? null,
     manualMarketValueSetAt: value != null ? now : null,
   };
+}
+
+/** True when an update moved a pair to another size or size system, which has its own price. */
+export function changesSneakerPriceTarget(existing: SneakerRow, updated: SneakerRow): boolean {
+  // Both rows come from the database, so equal sizes read back as the same "10.0" string.
+  return existing.size !== updated.size || existing.sizeSystem !== updated.sizeSystem;
+}
+
+/** Loads the market price for a pair's new size or size system without waiting a week. */
+export function seedSneakerPrices(row: SneakerRow): Promise<void> {
+  return seedCatalogPrices(row, [{ size: Number(row.size), sizeSystem: row.sizeSystem }]);
 }
 
 export function buildSneakerUpdate(

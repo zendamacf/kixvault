@@ -10,10 +10,11 @@ import type {
   PortfolioValuePoint,
   RealizedSale,
   RealizedSummary,
+  SizeSystem,
   SneakerCondition,
   WearsByMonthPoint,
 } from '@kixvault/shared';
-import { sneakerConditions } from '@kixvault/shared';
+import { inPrimarySizeSystem, sneakerConditions } from '@kixvault/shared';
 import { computeCostPerWear } from './cost-per-wear';
 import { summarizeRangeHistory } from './price-range-history';
 
@@ -24,6 +25,7 @@ export type AnalyticsSneaker = {
   nickname: string | null;
   condition: SneakerCondition;
   size: string;
+  sizeSystem: SizeSystem;
   sku: string | null;
   catalogSource: string | null;
   purchaseDate: string | null;
@@ -39,6 +41,7 @@ export type AnalyticsSnapshot = {
   catalogSource: string;
   sku: string;
   size: string;
+  sizeSystem: SizeSystem;
   /** `YYYY-MM-DD` */
   snapshotDate: string;
   price: string;
@@ -49,6 +52,7 @@ export type AnalyticsGrail = {
   catalogSource: string | null;
   /** Null when the grail has no size; it then spans its cheapest to its priciest size. */
   targetSize: string | null;
+  targetSizeSystem: SizeSystem;
 };
 
 export type AnalyticsWear = {
@@ -61,8 +65,8 @@ export const WEARS_MONTHS = 12;
 export const MOST_WORN_LIMIT = 5;
 export const BRAND_LIMIT = 6;
 
-function pairKey(source: string, sku: string, size: string): string {
-  return `${source}:${sku}:${Number(size).toFixed(1)}`;
+function pairKey(source: string, sku: string, size: string, sizeSystem: SizeSystem): string {
+  return `${source}:${sku}:${sizeSystem}:${Number(size).toFixed(1)}`;
 }
 
 function sneakerKey(sneaker: AnalyticsSneaker): string | null {
@@ -70,17 +74,17 @@ function sneakerKey(sneaker: AnalyticsSneaker): string | null {
     return null;
   }
 
-  return pairKey(sneaker.catalogSource, sneaker.sku, sneaker.size);
+  return pairKey(sneaker.catalogSource, sneaker.sku, sneaker.size, sneaker.sizeSystem);
 }
 
 type PriceHistory = { date: string; price: number }[];
 
-/** Snapshots per pair (source, SKU and size), oldest first. */
+/** Snapshots per pair (source, SKU, size and size system), oldest first. */
 function groupSnapshotsByPair(snapshots: AnalyticsSnapshot[]): Map<string, PriceHistory> {
   const byPair = new Map<string, PriceHistory>();
 
   for (const snapshot of snapshots) {
-    const key = pairKey(snapshot.catalogSource, snapshot.sku, snapshot.size);
+    const key = pairKey(snapshot.catalogSource, snapshot.sku, snapshot.size, snapshot.sizeSystem);
     const list = byPair.get(key) ?? [];
     list.push({ date: snapshot.snapshotDate, price: Number(snapshot.price) });
     byPair.set(key, list);
@@ -208,8 +212,9 @@ function groupRangeByProduct(
 
   return new Map(
     [...byProduct].map(([key, productSnapshots]) => {
+      // The range covers the product's main size system, as `getPriceRangeHistory` does.
       const range = summarizeRangeHistory(
-        productSnapshots.map((snapshot) => ({
+        inPrimarySizeSystem(productSnapshots).map((snapshot) => ({
           snapshotDate: snapshot.snapshotDate,
           price: Number(snapshot.price),
         })),
@@ -251,7 +256,9 @@ export function buildGrailListCost(
       const range = rangeByProduct.get(`${grail.catalogSource}:${grail.sku}`);
       if (range?.low.length) unsized.push(range);
     } else {
-      const history = byPair.get(pairKey(grail.catalogSource, grail.sku, grail.targetSize));
+      const history = byPair.get(
+        pairKey(grail.catalogSource, grail.sku, grail.targetSize, grail.targetSizeSystem),
+      );
       if (history) sized.push(history);
     }
   }

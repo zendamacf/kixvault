@@ -1,9 +1,13 @@
 import { z } from 'zod';
+import { sizeSystems } from '../types';
 import { catalogSearchResultSchema } from './catalog';
 
 export const variantPriceSchema = z.object({
+  /** A plain size such as "8" when `sizeSystem` is set; StockX's label ("5C") otherwise. */
   size: z.string(),
   sizeType: z.string().nullable(),
+  /** Null for sizes a pair cannot be stored in, such as toddler ("5C"). */
+  sizeSystem: z.enum(sizeSystems).nullable(),
   price: z.number(),
   variantId: z.string().nullable(),
 });

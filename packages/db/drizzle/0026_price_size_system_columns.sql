@@ -1,0 +1,2 @@
+ALTER TABLE "catalog_market_prices" ADD COLUMN "size_system" "size_system" DEFAULT 'mens' NOT NULL;--> statement-breakpoint
+ALTER TABLE "price_snapshots" ADD COLUMN "size_system" "size_system" DEFAULT 'mens' NOT NULL;

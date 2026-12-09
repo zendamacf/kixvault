@@ -47,6 +47,7 @@ export const statsRoutes = new Hono<ApiEnv>()
           sku: wishlistItems.sku,
           catalogSource: wishlistItems.catalogSource,
           targetSize: wishlistItems.targetSize,
+          targetSizeSystem: wishlistItems.targetSizeSystem,
         })
         .from(wishlistItems)
         .where(eq(wishlistItems.userId, userId)),
@@ -54,7 +55,11 @@ export const statsRoutes = new Hono<ApiEnv>()
 
     const snapshots = await loadSnapshotsForItems([
       ...rows,
-      ...grailRows.map((grail) => ({ ...grail, size: grail.targetSize })),
+      ...grailRows.map((grail) => ({
+        ...grail,
+        size: grail.targetSize,
+        sizeSystem: grail.targetSizeSystem,
+      })),
     ]);
 
     const wearRows = await db
@@ -70,6 +75,7 @@ export const statsRoutes = new Hono<ApiEnv>()
         nickname: row.nickname,
         condition: row.condition,
         size: row.size,
+        sizeSystem: row.sizeSystem,
         sku: row.sku,
         catalogSource: row.catalogSource,
         purchaseDate: row.purchaseDate ? row.purchaseDate.toISOString().slice(0, 10) : null,
