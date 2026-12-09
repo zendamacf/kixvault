@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { sneakerConditions } from '../types';
+import { sizeSystems, sneakerConditions } from '../types';
 
 export const portfolioValuePointSchema = z.object({
   date: z.string(),
@@ -37,6 +37,13 @@ export const brandBreakdownEntrySchema = z.object({
 
 export const conditionBreakdownEntrySchema = z.object({
   condition: z.enum(sneakerConditions),
+  count: z.number(),
+});
+
+export const sizeBreakdownEntrySchema = z.object({
+  /** Null for the "Other" group of sizes past the limit. */
+  size: z.string().nullable(),
+  sizeSystem: z.enum(sizeSystems).nullable(),
   count: z.number(),
 });
 
@@ -88,6 +95,7 @@ export const analyticsSchema = z.object({
   mostWorn: z.array(mostWornEntrySchema),
   brands: z.array(brandBreakdownEntrySchema),
   conditions: z.array(conditionBreakdownEntrySchema),
+  sizes: z.array(sizeBreakdownEntrySchema),
   realized: realizedSchema,
   costPerWear: costPerWearSchema,
 });
@@ -98,6 +106,7 @@ export type WearsByMonthPoint = z.infer<typeof wearsByMonthPointSchema>;
 export type MostWornEntry = z.infer<typeof mostWornEntrySchema>;
 export type BrandBreakdownEntry = z.infer<typeof brandBreakdownEntrySchema>;
 export type ConditionBreakdownEntry = z.infer<typeof conditionBreakdownEntrySchema>;
+export type SizeBreakdownEntry = z.infer<typeof sizeBreakdownEntrySchema>;
 export type RealizedSale = z.infer<typeof realizedSaleSchema>;
 export type RealizedSummary = z.infer<typeof realizedSchema>;
 export type CostPerWearEntry = z.infer<typeof costPerWearEntrySchema>;

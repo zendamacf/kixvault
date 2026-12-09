@@ -408,6 +408,11 @@
       "description": "How worn your pairs are.",
       "empty": "Add sneakers to see their condition."
     },
+    "bySize": {
+      "title": "By size",
+      "description": "Your most common sizes.",
+      "empty": "Add sneakers to see their sizes."
+    },
     "realized": {
       "title": "Realized gains",
       "description": "What you made on pairs you sold. Unrealized value stays in the chart above.",
@@ -544,6 +549,8 @@
     "marketValue": "Market value",
     "pairsPerBrand": "Pairs per brand",
     "pairsPerCondition": "Pairs per condition",
+    "pairsPerSize": "Pairs per size",
+    "otherSizes": "Other sizes",
     "valueOverTime": "Collection market value over time",
     "grailListCost": "Grail list cost",
     "grailListCostOverTime": "Grail list cost over time",
