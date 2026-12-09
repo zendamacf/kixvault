@@ -65,6 +65,20 @@ describe('createSneakerSchema', () => {
     }
   });
 
+  test('accepts a manual market value, null to clear it, and treats empty as omitted', () => {
+    const parse = (manualMarketValue: unknown) =>
+      updateSneakerSchema.safeParse({ manualMarketValue }).data?.manualMarketValue;
+
+    expect(parse('170')).toBe(170);
+    expect(parse(null)).toBeNull();
+    expect(parse('')).toBeUndefined();
+  });
+
+  test('rejects a zero or negative manual market value', () => {
+    expect(updateSneakerSchema.safeParse({ manualMarketValue: 0 }).success).toBe(false);
+    expect(updateSneakerSchema.safeParse({ manualMarketValue: -5 }).success).toBe(false);
+  });
+
   test('accepts an empty purchase date', () => {
     const result = createSneakerSchema.safeParse({
       ...validSneaker,

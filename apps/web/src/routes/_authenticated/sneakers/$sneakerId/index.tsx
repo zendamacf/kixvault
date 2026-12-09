@@ -123,7 +123,8 @@ function SneakerDetailPage() {
   const title = `${sneaker.brand} ${sneaker.model}`;
   const catalogSourceLabel = getCatalogSourceLabel(sneaker.catalogSource);
   const hasMarketPrice = sneaker.currentMarketPrice != null;
-  const disclaimer = getMarketValueDisclaimer(sneaker.condition);
+  const isManualMarketPrice = sneaker.marketPriceSource === 'manual';
+  const disclaimer = getMarketValueDisclaimer(sneaker.condition, sneaker.marketPriceSource);
   const gainLoss = sneaker.gainLoss;
   const departureType = sneaker.departureType;
   const isRetired = departureType !== null;
@@ -383,16 +384,23 @@ function SneakerDetailPage() {
                   ) : null}
                 </p>
               ) : (
-                <p className="text-lg text-muted-foreground">
-                  {t('sneakers.detail.noMarketValue')}
-                </p>
+                <div className="space-y-1">
+                  <p className="text-lg text-muted-foreground">
+                    {t('sneakers.detail.noMarketValue')}
+                  </p>
+                  <p className="text-sm text-muted-foreground">
+                    {t('sneakers.detail.noMarketValueHint')}
+                  </p>
+                </div>
               )}
               {hasMarketPrice && disclaimer ? (
                 <p className="text-sm text-muted-foreground">{disclaimer}</p>
               ) : null}
               {sneaker.pricedAt ? (
                 <p className="text-sm text-muted-foreground">
-                  {t('sneakers.detail.priceUpdated', { date: formatDate(sneaker.pricedAt) })}
+                  {isManualMarketPrice
+                    ? t('sneakers.detail.manualValueSet', { date: formatDate(sneaker.pricedAt) })
+                    : t('sneakers.detail.priceUpdated', { date: formatDate(sneaker.pricedAt) })}
                 </p>
               ) : null}
             </section>

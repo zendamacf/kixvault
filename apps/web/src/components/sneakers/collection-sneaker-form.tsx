@@ -10,7 +10,13 @@ import {
   type CatalogSneakerSummaryData,
 } from '@/components/sneakers/catalog-sneaker-summary';
 import { CatalogMarketPricePreview } from '@/components/sneakers/market-value';
-import { SneakerCollectionFields } from '@/components/sneakers/sneaker-collection-fields';
+import {
+  type CollectionFieldValues,
+  manualMarketValueFormField,
+  manualMarketValuePayload,
+  manualMarketValueToInput,
+  SneakerCollectionFields,
+} from '@/components/sneakers/sneaker-collection-fields';
 import { Button } from '@/components/ui/button';
 import { i18n } from '@/i18n';
 import { inputAmountToUsd, usdToInputAmount } from '@/lib/currency';
@@ -28,17 +34,10 @@ const collectionSneakerFormSchema = createSneakerFromCatalogSchema
       .optional()
       .nullable()
       .or(z.nan().transform(() => undefined)),
+    manualMarketValue: manualMarketValueFormField,
   });
 
 export type CollectionSneakerFormValues = z.infer<typeof collectionSneakerFormSchema>;
-
-type CollectionFieldValues = {
-  size: number;
-  condition: CollectionSneakerFormValues['condition'];
-  purchasePrice?: number | null;
-  purchaseDate?: string | null;
-  notes?: string | null;
-};
 
 type CollectionSneakerFormProps = {
   summary: CatalogSneakerSummaryData;
@@ -46,6 +45,8 @@ type CollectionSneakerFormProps = {
   defaultValues?: Partial<CollectionSneakerFormValues>;
   submitLabel: string;
   isSubmitting?: boolean;
+  /** Shows the owner's own market value field; only sent when shown. */
+  showManualMarketValue?: boolean;
   onSubmit: (values: CollectionSneakerFormValues) => Promise<void>;
 };
 
@@ -56,6 +57,7 @@ export function CollectionSneakerForm({
   defaultValues,
   submitLabel,
   isSubmitting = false,
+  showManualMarketValue = false,
   onSubmit,
 }: CollectionSneakerFormProps) {
   const { t } = useTranslation();
@@ -76,6 +78,7 @@ export function CollectionSneakerForm({
         defaultValues?.purchasePrice != null
           ? usdToInputAmount(defaultValues.purchasePrice)
           : undefined,
+      manualMarketValue: manualMarketValueToInput(defaultValues?.manualMarketValue),
     },
   });
 
@@ -96,6 +99,11 @@ export function CollectionSneakerForm({
               : null,
           purchaseDate: values.purchaseDate || null,
           notes: values.notes || null,
+          ...manualMarketValuePayload(
+            showManualMarketValue,
+            values.manualMarketValue,
+            defaultValues?.manualMarketValue,
+          ),
         });
       })}
     >
@@ -105,6 +113,7 @@ export function CollectionSneakerForm({
         register={register as unknown as UseFormRegister<CollectionFieldValues>}
         control={control as unknown as Control<CollectionFieldValues>}
         errors={errors as FieldErrors<CollectionFieldValues>}
+        showManualMarketValue={showManualMarketValue}
       />
 
       {variantPrices.length > 0 ? (

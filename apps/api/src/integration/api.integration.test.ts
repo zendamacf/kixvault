@@ -329,6 +329,68 @@ describe.skipIf(!testDatabaseUrl)('API integration', () => {
     });
   });
 
+  test('a manual market value prices a pair without a catalog price, and can be cleared', async () => {
+    const { cookie } = await registerTestUser(app, `manual-${crypto.randomUUID()}@example.com`);
+    const headers = { Cookie: cookie, 'Content-Type': 'application/json' };
+
+    const createResponse = await app.request('/api/sneakers/custom', {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({
+        brand: 'Nike',
+        model: 'Air Max 90',
+        size: 12,
+        condition: 'deadstock',
+        purchasePrice: 120,
+      } satisfies CreateSneakerInput),
+    });
+    const { sneaker: created } = (await createResponse.json()) as {
+      sneaker: { id: string; currentMarketPrice: number | null; marketPriceSource: string | null };
+    };
+
+    expect(created.currentMarketPrice).toBeNull();
+    expect(created.marketPriceSource).toBeNull();
+
+    const patchResponse = await app.request(`/api/sneakers/${created.id}`, {
+      method: 'PATCH',
+      headers,
+      body: JSON.stringify({ manualMarketValue: 170 }),
+    });
+
+    expect(patchResponse.status).toBe(200);
+    expect(
+      ((await patchResponse.json()) as { sneaker: Record<string, unknown> }).sneaker,
+    ).toMatchObject({
+      currentMarketPrice: 170,
+      marketPriceSource: 'manual',
+      manualMarketValue: 170,
+      pricedAt: expect.any(String),
+      gainLoss: 50,
+    });
+
+    const statsResponse = await app.request('/api/stats', { headers: { Cookie: cookie } });
+    expect(((await statsResponse.json()) as { stats: unknown }).stats).toMatchObject({
+      totalMarketValue: 170,
+      totalGainLoss: 50,
+      manualValueCount: 1,
+      manualValueTotal: 170,
+    });
+
+    const clearResponse = await app.request(`/api/sneakers/${created.id}`, {
+      method: 'PATCH',
+      headers,
+      body: JSON.stringify({ manualMarketValue: null }),
+    });
+    expect(
+      ((await clearResponse.json()) as { sneaker: Record<string, unknown> }).sneaker,
+    ).toMatchObject({
+      currentMarketPrice: null,
+      marketPriceSource: null,
+      manualMarketValue: null,
+      pricedAt: null,
+    });
+  });
+
   test('POST /api/sneakers/custom returns 400 for invalid custom input', async () => {
     const email = `custom-${crypto.randomUUID()}@example.com`;
     const { cookie } = await registerTestUser(app, email);

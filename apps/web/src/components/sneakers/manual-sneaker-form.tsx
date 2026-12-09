@@ -1,10 +1,20 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { type CreateSneakerInput, createSneakerSchema } from '@kixvault/shared';
+import {
+  type CreateSneakerInput,
+  createSneakerSchema,
+  type UpdateSneakerInput,
+} from '@kixvault/shared';
 import type { Control, FieldErrors, UseFormRegister } from 'react-hook-form';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { z } from 'zod';
-import { SneakerCollectionFields } from '@/components/sneakers/sneaker-collection-fields';
+import {
+  type CollectionFieldValues,
+  manualMarketValueFormField,
+  manualMarketValuePayload,
+  manualMarketValueToInput,
+  SneakerCollectionFields,
+} from '@/components/sneakers/sneaker-collection-fields';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -22,23 +32,22 @@ const manualSneakerFormSchema = createSneakerSchema.extend({
     .optional()
     .nullable()
     .or(z.nan().transform(() => undefined)),
+  manualMarketValue: manualMarketValueFormField,
 });
 
 type ManualSneakerFormValues = z.infer<typeof manualSneakerFormSchema>;
 
-type CollectionFieldValues = {
-  size: number;
-  condition: ManualSneakerFormValues['condition'];
-  purchasePrice?: number | null;
-  purchaseDate?: string | null;
-  notes?: string | null;
-};
+/** What the form submits: a new pair, plus the manual market value when editing. */
+export type ManualSneakerFormSubmit = CreateSneakerInput &
+  Pick<UpdateSneakerInput, 'manualMarketValue'>;
 
 type ManualSneakerFormProps = {
-  defaultValues?: Partial<CreateSneakerInput>;
+  defaultValues?: Partial<ManualSneakerFormSubmit>;
   submitLabel: string;
   isSubmitting?: boolean;
-  onSubmit: (values: CreateSneakerInput) => Promise<void>;
+  /** Shows the owner's own market value field; only sent when shown. */
+  showManualMarketValue?: boolean;
+  onSubmit: (values: ManualSneakerFormSubmit) => Promise<void>;
 };
 
 /** Full manual entry form for brand, model, and collection fields. */
@@ -46,6 +55,7 @@ export function ManualSneakerForm({
   defaultValues,
   submitLabel,
   isSubmitting = false,
+  showManualMarketValue = false,
   onSubmit,
 }: ManualSneakerFormProps) {
   const { t } = useTranslation();
@@ -69,6 +79,7 @@ export function ManualSneakerForm({
         defaultValues?.purchasePrice != null
           ? usdToInputAmount(defaultValues.purchasePrice)
           : undefined,
+      manualMarketValue: manualMarketValueToInput(defaultValues?.manualMarketValue),
       nickname: defaultValues?.nickname ?? '',
     },
   });
@@ -90,6 +101,11 @@ export function ManualSneakerForm({
               : null,
           purchaseDate: values.purchaseDate || null,
           notes: values.notes || null,
+          ...manualMarketValuePayload(
+            showManualMarketValue,
+            values.manualMarketValue,
+            defaultValues?.manualMarketValue,
+          ),
           sku: null,
           primaryImage: null,
           catalogSource: null,
@@ -143,6 +159,7 @@ export function ManualSneakerForm({
         register={register as unknown as UseFormRegister<CollectionFieldValues>}
         control={control as unknown as Control<CollectionFieldValues>}
         errors={errors as FieldErrors<CollectionFieldValues>}
+        showManualMarketValue={showManualMarketValue}
       />
 
       <Button type="submit" size="lg" className="sm:w-fit" disabled={isSubmitting}>

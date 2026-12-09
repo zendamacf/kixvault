@@ -7,7 +7,10 @@ import type { Control, FieldErrors, UseFormRegister } from 'react-hook-form';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { z } from 'zod';
-import { SneakerCollectionFields } from '@/components/sneakers/sneaker-collection-fields';
+import {
+  type CollectionFieldValues,
+  SneakerCollectionFields,
+} from '@/components/sneakers/sneaker-collection-fields';
 import { Button } from '@/components/ui/button';
 import { i18n } from '@/i18n';
 import { inputAmountToUsd } from '@/lib/currency';
@@ -26,14 +29,6 @@ const formSchema = moveWishlistToCollectionSchema.omit({ size: true }).extend({
 });
 
 type FormValues = z.infer<typeof formSchema>;
-
-type CollectionFieldValues = {
-  size: number;
-  condition: FormValues['condition'];
-  purchasePrice?: number | null;
-  purchaseDate?: string | null;
-  notes?: string | null;
-};
 
 type MoveToCollectionFormProps = {
   /** The grail's size, used as the starting size of the new pair. */

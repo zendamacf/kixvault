@@ -50,6 +50,8 @@ function createSneakerRow(overrides: Partial<SneakerRow> = {}): SneakerRow {
     departedOn: null,
     salePrice: null,
     departureNotes: null,
+    manualMarketValue: null,
+    manualMarketValueSetAt: null,
     primaryImageId: null,
     searchVector: "'air':1 'max':2 'nike':3",
     createdAt: new Date('2024-01-01T00:00:00.000Z'),
@@ -123,6 +125,8 @@ describe('formatSneaker', () => {
       description: 'The original Air Max with visible Air cushioning.',
       currentMarketPrice: null,
       pricedAt: null,
+      marketPriceSource: null,
+      manualMarketValue: null,
       gainLoss: null,
       wearCount: 0,
       costPerWear: null,
@@ -144,6 +148,7 @@ describe('formatSneaker', () => {
         price: 200,
         pricedAt: new Date('2024-06-20T12:00:00.000Z'),
         currency: 'USD',
+        source: 'catalog',
       },
       gallery360Images: [
         {
@@ -162,6 +167,7 @@ describe('formatSneaker', () => {
 
     expect(formatted.currentMarketPrice).toBe(200);
     expect(formatted.pricedAt).toBe('2024-06-20T12:00:00.000Z');
+    expect(formatted.marketPriceSource).toBe('catalog');
     expect(formatted.gainLoss).toBe(20);
     expect(formatted.gallery360Images).toEqual([
       {
@@ -240,6 +246,39 @@ describe('buildSneakerUpdate', () => {
     ).toEqual({
       brand: 'Adidas',
       model: 'Samba',
+    });
+  });
+
+  test('sets a manual market value and when it was set, including on catalog-linked pairs', () => {
+    const now = new Date('2026-12-10T00:00:00.000Z');
+
+    expect(buildSneakerUpdate(createSneakerRow(), { manualMarketValue: 170 }, now)).toEqual({
+      manualMarketValue: '170',
+      manualMarketValueSetAt: now,
+    });
+  });
+
+  test('clears a manual market value', () => {
+    const existing = createSneakerRow({
+      manualMarketValue: '170.00',
+      manualMarketValueSetAt: new Date('2026-01-01T00:00:00.000Z'),
+    });
+
+    expect(buildSneakerUpdate(existing, { manualMarketValue: null })).toEqual({
+      manualMarketValue: null,
+      manualMarketValueSetAt: null,
+    });
+  });
+
+  test('keeps the set date when the manual market value is unchanged or omitted', () => {
+    const existing = createSneakerRow({
+      manualMarketValue: '170.00',
+      manualMarketValueSetAt: new Date('2026-01-01T00:00:00.000Z'),
+    });
+
+    expect(buildSneakerUpdate(existing, { manualMarketValue: 170 })).toEqual({});
+    expect(buildSneakerUpdate(existing, { notes: 'Laces swapped' })).toEqual({
+      notes: 'Laces swapped',
     });
   });
 });

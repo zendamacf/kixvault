@@ -21,9 +21,14 @@ export type VariantPrice = z.infer<typeof variantPriceSchema>;
 export type CatalogProductParams = z.infer<typeof catalogProductParamsSchema>;
 export type CatalogProductDetail = z.infer<typeof catalogProductDetailSchema>;
 
+/** Where a pair's market price came from: the catalog (StockX) or the owner's manual value. */
+export const marketPriceSources = ['catalog', 'manual'] as const;
+export type MarketPriceSource = (typeof marketPriceSources)[number];
+
 export type SneakerPricingFields = {
   currentMarketPrice: number | null;
   pricedAt: string | null;
+  marketPriceSource: MarketPriceSource | null;
   gainLoss: number | null;
 };
 
@@ -63,6 +68,9 @@ export const collectionStatsSchema = z.object({
   avgSpend: z.number(),
   totalMarketValue: z.number().nullable(),
   totalGainLoss: z.number().nullable(),
+  /** Pairs in the totals priced by the owner's manual value, and their combined value. */
+  manualValueCount: z.number(),
+  manualValueTotal: z.number(),
 });
 
 export type PriceSnapshotEntry = z.infer<typeof priceSnapshotEntrySchema>;

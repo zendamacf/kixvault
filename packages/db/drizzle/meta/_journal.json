@@ -169,6 +169,13 @@
       "when": 1796125773704,
       "tag": "0023_monthly_summaries",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1796813658971,
+      "tag": "0024_manual_market_value",
+      "breakpoints": true
     }
   ]
 }

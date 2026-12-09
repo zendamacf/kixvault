@@ -47,6 +47,8 @@ const sneaker: Sneaker = {
   description: null,
   currentMarketPrice: null,
   pricedAt: null,
+  marketPriceSource: null,
+  manualMarketValue: null,
   gainLoss: null,
   wearCount: 0,
   costPerWear: null,
@@ -98,6 +100,24 @@ describe('SneakerCard', () => {
 
     expect(screen.getByText('$220')).toBeTruthy();
     expect(screen.getByText('+$40')).toBeTruthy();
+    expect(screen.queryByText('Manual')).toBeNull();
+  });
+
+  test('labels a manual market value', () => {
+    render(
+      <SneakerCard
+        sneaker={{
+          ...sneaker,
+          currentMarketPrice: 170,
+          marketPriceSource: 'manual',
+          manualMarketValue: 170,
+          gainLoss: -10,
+        }}
+      />,
+    );
+
+    expect(screen.getByText('$170')).toBeTruthy();
+    expect(screen.getByText('Manual')).toBeTruthy();
   });
 
   test('prefers nickname over colorway in the subtitle', () => {

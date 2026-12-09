@@ -4,11 +4,11 @@ import {
   catalogMarketPrices,
   catalogProductCache,
   priceSnapshots,
-  type sneakers as sneakersTable,
 } from '@kixvault/db';
 import {
   type CatalogSearchResult,
   type CatalogSource,
+  type MarketPriceSource,
   matchVariantPrice,
   normalizeSizeValue,
   type PriceRange,
@@ -53,6 +53,7 @@ export type MarketPriceRecord = {
   price: number;
   pricedAt: Date;
   currency: string;
+  source: MarketPriceSource;
 };
 
 /** StockX often reports $0 when there is no ask; treat those as missing. */
@@ -369,11 +370,21 @@ export async function storeProductPrices(input: {
 
 /**
  * What identifies a market price: a catalog product (source + SKU) in one size. Sneaker rows
- * match this shape directly; grails map `targetSize` to `size` and may have no size.
+ * match this shape directly, and may carry the owner's manual value as a fallback; grails map
+ * `targetSize` to `size` and may have no size.
  */
-export type PricedItem = Pick<typeof sneakersTable.$inferSelect, 'catalogSource' | 'sku'> & {
+export type PricedItem = {
+  catalogSource: string | null;
+  sku: string | null;
   size: string | null;
+  manualMarketValue?: string | null;
+  manualMarketValueSetAt?: Date | null;
 };
+
+/** The stored manual market value (a `numeric` string) as a number, or null when unset. */
+export function parseManualMarketValue(row: Pick<PricedItem, 'manualMarketValue'>): number | null {
+  return row.manualMarketValue != null ? Number(row.manualMarketValue) : null;
+}
 
 function getMarketPriceKey(row: PricedItem): string | null {
   if (!row.catalogSource || !row.sku || row.size === null) {
@@ -432,23 +443,37 @@ export async function getMarketPricesForSneakers(
       price,
       pricedAt: row.pricedAt,
       currency: row.currency,
+      source: 'catalog',
     });
   }
 
   return prices;
 }
 
+/** The catalog market price for an item, else the owner's manual value, else null. */
 export function getMarketPriceForSneaker(
   row: PricedItem,
   prices: Map<string, MarketPriceRecord>,
 ): MarketPriceRecord | null {
   const key = getMarketPriceKey(row);
+  const catalogPrice = key ? prices.get(key) : undefined;
 
-  if (!key) {
+  if (catalogPrice) {
+    return catalogPrice;
+  }
+
+  const manualPrice = normalizeMarketPrice(parseManualMarketValue(row));
+
+  if (manualPrice === null || !row.manualMarketValueSetAt) {
     return null;
   }
 
-  return prices.get(key) ?? null;
+  return {
+    price: manualPrice,
+    pricedAt: row.manualMarketValueSetAt,
+    currency: 'USD',
+    source: 'manual',
+  };
 }
 
 export function computeGainLoss(

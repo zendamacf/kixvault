@@ -91,7 +91,12 @@ describe('stats routes', () => {
       new Map([
         [
           'kicksdb:stockx:SKU-1:10',
-          { price: 250, pricedAt: new Date('2026-07-20T00:00:00.000Z'), currency: 'USD' },
+          {
+            price: 250,
+            pricedAt: new Date('2026-07-20T00:00:00.000Z'),
+            currency: 'USD',
+            source: 'catalog',
+          },
         ],
       ]),
     );
@@ -106,6 +111,8 @@ describe('stats routes', () => {
         avgSpend: 150,
         totalMarketValue: 250,
         totalGainLoss: 50,
+        manualValueCount: 0,
+        manualValueTotal: 0,
       },
     });
   });

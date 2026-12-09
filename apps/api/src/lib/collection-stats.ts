@@ -6,6 +6,9 @@ type SneakerRow = typeof sneakersTable.$inferSelect;
 export type CollectionMarketStats = {
   totalMarketValue: number | null;
   totalGainLoss: number | null;
+  /** Pairs priced by the owner's manual value, and how much of the total they make up. */
+  manualValueCount: number;
+  manualValueTotal: number;
 };
 
 export function computeCollectionMarketStats(
@@ -16,6 +19,8 @@ export function computeCollectionMarketStats(
   let totalGainLoss = 0;
   let hasMarketValue = false;
   let hasGainLoss = false;
+  let manualValueCount = 0;
+  let manualValueTotal = 0;
 
   for (const row of rows) {
     const marketPrice = getMarketPriceForSneaker(row, prices);
@@ -26,6 +31,11 @@ export function computeCollectionMarketStats(
 
     hasMarketValue = true;
     totalMarketValue += marketPrice.price;
+
+    if (marketPrice.source === 'manual') {
+      manualValueCount += 1;
+      manualValueTotal += marketPrice.price;
+    }
 
     const gainLoss = computeGainLoss(row.purchasePrice, marketPrice.price);
 
@@ -38,5 +48,7 @@ export function computeCollectionMarketStats(
   return {
     totalMarketValue: hasMarketValue ? totalMarketValue : null,
     totalGainLoss: hasGainLoss ? totalGainLoss : null,
+    manualValueCount,
+    manualValueTotal,
   };
 }

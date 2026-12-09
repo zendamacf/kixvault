@@ -339,7 +339,9 @@
       "breakEven": "Break-even.",
       "up": "Up <strong>{{amount}}</strong>.",
       "down": "Down <strong>{{amount}}</strong>.",
-      "average": "{{value}} average per pair"
+      "average": "{{value}} average per pair",
+      "manualValues_one": "Includes your own value for {{count}} pair ({{value}}).",
+      "manualValues_other": "Includes your own values for {{count}} pairs ({{value}})."
     }
   },
   "analytics": {
@@ -471,7 +473,9 @@
       "up": "Up {{amount}}",
       "down": "Down {{amount}}",
       "noMarketValue": "No market value is available for this pair.",
+      "noMarketValueHint": "You can set your own value when you edit the pair.",
       "priceUpdated": "Price updated {{date}}",
+      "manualValueSet": "Your own value, set {{date}}. StockX has no price for this pair.",
       "facts": {
         "size": "Size",
         "condition": "Condition",
@@ -555,7 +559,10 @@
     "purchasePriceIn": "Purchase price ({{currency}})",
     "purchasePricePlaceholder": "180",
     "purchaseDate": "Purchase date (optional)",
-    "notesPlaceholder": "Where you bought them, lace swap, etc."
+    "notesPlaceholder": "Where you bought them, lace swap, etc.",
+    "manualMarketValueIn": "Your market value ({{currency}})",
+    "manualMarketValuePlaceholder": "170",
+    "manualMarketValueHint": "Optional. Used only when StockX has no price for this pair. It counts toward your collection's value, but not toward analytics or price history."
   },
   "marketValue": {
     "unavailable": "Market value unavailable",
@@ -563,7 +570,9 @@
     "vsPaid": "{{amount}} vs paid",
     "enterSize": "Enter a size to preview the current market value.",
     "noPrice": "No market price available for size {{size}}.",
-    "preview": "Market preview"
+    "preview": "Market preview",
+    "manual": "Manual",
+    "manualLabel": "Your own value"
   },
   "priceHistory": {
     "empty": "Price history will appear after market values are recorded.",

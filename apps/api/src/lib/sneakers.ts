@@ -14,6 +14,7 @@ import {
   getMarketPriceForSneaker,
   getMarketPricesForSneakers,
   type MarketPriceRecord,
+  parseManualMarketValue,
 } from './pricing';
 import {
   formatSneakerGallery360Image,
@@ -106,13 +107,31 @@ export function getCatalogLinkedModelFieldViolations(
   return violations;
 }
 
+/** Sets the manual market value and stamps when it changed; an unchanged value is left alone. */
+function buildManualMarketValueUpdate(
+  existing: SneakerRow,
+  value: number | null | undefined,
+  now: Date,
+): Partial<typeof sneakersTable.$inferInsert> {
+  if (value === undefined || value === parseManualMarketValue(existing)) {
+    return {};
+  }
+
+  return {
+    manualMarketValue: value?.toString() ?? null,
+    manualMarketValueSetAt: value != null ? now : null,
+  };
+}
+
 export function buildSneakerUpdate(
   existing: SneakerRow,
   input: UpdateSneakerInput,
+  now = new Date(),
 ): Partial<typeof sneakersTable.$inferInsert> {
   const isCatalogLinked = Boolean(existing.sku);
 
   return {
+    ...buildManualMarketValueUpdate(existing, input.manualMarketValue, now),
     ...(!isCatalogLinked && input.brand !== undefined ? { brand: input.brand } : {}),
     ...(!isCatalogLinked && input.model !== undefined ? { model: input.model } : {}),
     ...(!isCatalogLinked && input.colorway !== undefined ? { colorway: input.colorway } : {}),
@@ -271,6 +290,8 @@ export function formatSneaker(
         : null,
     currentMarketPrice,
     pricedAt,
+    marketPriceSource: marketPrice?.source ?? null,
+    manualMarketValue: parseManualMarketValue(row),
     gainLoss,
     wearCount,
     costPerWear: isRetired(row) ? null : computeCostPerWear(row.purchasePrice, wearCount),

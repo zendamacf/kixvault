@@ -2,6 +2,7 @@ import { sneakerConditions } from '@kixvault/shared';
 import type { Control, FieldErrors, UseFormRegister } from 'react-hook-form';
 import { Controller } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
+import { z } from 'zod';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import {
@@ -12,21 +13,59 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
-import { currencyInputStep, getActiveCurrency } from '@/lib/currency';
+import {
+  currencyInputStep,
+  getActiveCurrency,
+  inputAmountToUsd,
+  usdToInputAmount,
+} from '@/lib/currency';
 import { formatCondition } from '@/lib/utils';
 
-type CollectionFieldValues = {
+/** Form schema for the owner's own market value: an empty or invalid input clears it. */
+export const manualMarketValueFormField = z
+  .number()
+  .positive()
+  .optional()
+  .nullable()
+  .or(z.nan().transform(() => null));
+
+/** The stored USD value as the field shows it, in the active currency. */
+export function manualMarketValueToInput(usd: number | null | undefined): number | null {
+  return usd != null ? usdToInputAmount(usd) : null;
+}
+
+/**
+ * The manual market value to send: nothing when the field is hidden, else USD, or null to clear
+ * it. An unchanged value converts back to the original so it does not drift.
+ */
+export function manualMarketValuePayload(
+  shown: boolean,
+  value: number | null | undefined,
+  originalUsd: number | null | undefined,
+): { manualMarketValue?: number | null } {
+  if (!shown) {
+    return {};
+  }
+
+  return { manualMarketValue: value != null ? inputAmountToUsd(value, originalUsd) : null };
+}
+
+/** The values `SneakerCollectionFields` registers; each form casts its own form to these. */
+export type CollectionFieldValues = {
   size: number;
   condition: (typeof sneakerConditions)[number];
   purchasePrice?: number | null;
   purchaseDate?: string | null;
   notes?: string | null;
+  manualMarketValue?: number | null;
 };
 
 type SneakerCollectionFieldsProps = {
   register: UseFormRegister<CollectionFieldValues>;
   control: Control<CollectionFieldValues>;
   errors: FieldErrors<CollectionFieldValues>;
+  /** Shows the owner's own market value, a fallback for pairs StockX has no price for. */
+  showManualMarketValue?: boolean;
 };
 
 /** Shared form fields for size, condition, purchase price/date, and notes. */
@@ -34,6 +73,7 @@ export function SneakerCollectionFields({
   register,
   control,
   errors,
+  showManualMarketValue = false,
 }: SneakerCollectionFieldsProps) {
   const { t } = useTranslation();
 
@@ -96,6 +136,30 @@ export function SneakerCollectionFields({
             <p className="text-sm text-destructive">{errors.purchaseDate.message}</p>
           ) : null}
         </div>
+
+        {showManualMarketValue ? (
+          <div className="space-y-2">
+            <Label htmlFor="manualMarketValue">
+              {t('sneakerForm.manualMarketValueIn', { currency: getActiveCurrency().code })}
+            </Label>
+            <Input
+              id="manualMarketValue"
+              type="number"
+              step={currencyInputStep()}
+              placeholder={t('sneakerForm.manualMarketValuePlaceholder')}
+              aria-describedby="manualMarketValueHint"
+              {...register('manualMarketValue', {
+                setValueAs: (value) => (value === '' ? null : Number(value)),
+              })}
+            />
+            <p id="manualMarketValueHint" className="text-sm text-muted-foreground">
+              {t('sneakerForm.manualMarketValueHint')}
+            </p>
+            {errors.manualMarketValue ? (
+              <p className="text-sm text-destructive">{errors.manualMarketValue.message}</p>
+            ) : null}
+          </div>
+        ) : null}
       </div>
 
       <div className="space-y-2">

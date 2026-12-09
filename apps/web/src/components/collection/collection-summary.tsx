@@ -8,6 +8,9 @@ type CollectionSummaryProps = {
   avgSpend?: number;
   totalMarketValue?: number | null;
   totalGainLoss?: number | null;
+  /** Pairs whose value is the owner's own (no StockX price), and their combined value. */
+  manualValueCount?: number;
+  manualValueTotal?: number;
   isLoading?: boolean;
 };
 
@@ -22,6 +25,8 @@ export function CollectionSummary({
   avgSpend = 0,
   totalMarketValue = null,
   totalGainLoss = null,
+  manualValueCount = 0,
+  manualValueTotal = 0,
   isLoading,
 }: CollectionSummaryProps) {
   const { t } = useTranslation();
@@ -88,6 +93,14 @@ export function CollectionSummary({
       {avgSpend > 0 ? (
         <p className="text-sm text-muted-foreground">
           {t('collection.summary.average', { value: formatCurrency(avgSpend) })}
+        </p>
+      ) : null}
+      {manualValueCount > 0 ? (
+        <p className="text-sm text-muted-foreground">
+          {t('collection.summary.manualValues', {
+            count: manualValueCount,
+            value: formatCurrency(manualValueTotal),
+          })}
         </p>
       ) : null}
     </section>
