@@ -5,6 +5,7 @@ import type {
   CostPerWearEntry,
   CostPerWearSummary,
   DepartureType,
+  GrailListCostPoint,
   MostWornEntry,
   PortfolioValuePoint,
   RealizedSale,
@@ -14,6 +15,7 @@ import type {
 } from '@kixvault/shared';
 import { sneakerConditions } from '@kixvault/shared';
 import { computeCostPerWear } from './cost-per-wear';
+import { summarizeRangeHistory } from './price-range-history';
 
 export type AnalyticsSneaker = {
   id: string;
@@ -42,6 +44,13 @@ export type AnalyticsSnapshot = {
   price: string;
 };
 
+export type AnalyticsGrail = {
+  sku: string | null;
+  catalogSource: string | null;
+  /** Null when the grail has no size; it then counts at the lowest price across sizes. */
+  targetSize: string | null;
+};
+
 export type AnalyticsWear = {
   sneakerId: string;
   /** `YYYY-MM-DD` */
@@ -64,14 +73,11 @@ function sneakerKey(sneaker: AnalyticsSneaker): string | null {
   return pairKey(sneaker.catalogSource, sneaker.sku, sneaker.size);
 }
 
-/**
- * Returns a function that gives a pair's market price on a date: its most recent snapshot
- * on or before that date. Null for pairs without a catalog link or an earlier snapshot.
- */
-export function createPriceLookup(
-  snapshots: AnalyticsSnapshot[],
-): (sneaker: AnalyticsSneaker, date: string) => number | null {
-  const byPair = new Map<string, { date: string; price: number }[]>();
+type PriceHistory = { date: string; price: number }[];
+
+/** Snapshots per pair (source, SKU and size), oldest first. */
+function groupSnapshotsByPair(snapshots: AnalyticsSnapshot[]): Map<string, PriceHistory> {
+  const byPair = new Map<string, PriceHistory>();
 
   for (const snapshot of snapshots) {
     const key = pairKey(snapshot.catalogSource, snapshot.sku, snapshot.size);
@@ -84,17 +90,77 @@ export function createPriceLookup(
     list.sort((a, b) => a.date.localeCompare(b.date));
   }
 
+  return byPair;
+}
+
+/** The most recent price on or before `date`, or null when there is none yet. */
+function priceOn(history: PriceHistory, date: string): number | null {
+  let latest: number | null = null;
+
+  for (const entry of history) {
+    if (entry.date > date) break;
+    latest = entry.price;
+  }
+
+  return latest;
+}
+
+type TrackedHistory = {
+  history: PriceHistory;
+  /** `YYYY-MM-DD`; the item only counts from this date when set. */
+  from?: string | null;
+  /** `YYYY-MM-DD`; the item stops counting after this date when set. */
+  until?: string | null;
+};
+
+/** Every date in the histories, oldest first. */
+function historyDates(histories: PriceHistory[]): string[] {
+  return [...new Set(histories.flatMap((history) => history.map((entry) => entry.date)))].sort();
+}
+
+/**
+ * Sum of the tracked items' prices on each snapshot date (or on `dates` when given). Each item uses its most recent
+ * snapshot on or before the date, so a missed snapshot does not drop it out of the total.
+ * Dates where no item has a price are left out.
+ */
+function sumPricesByDate(
+  tracked: TrackedHistory[],
+  dates: string[] = historyDates(tracked.map((item) => item.history)),
+): { date: string; value: number; count: number }[] {
+  return dates.flatMap((date) => {
+    let value = 0;
+    let count = 0;
+
+    for (const item of tracked) {
+      if ((item.from && item.from > date) || (item.until && item.until < date)) {
+        continue;
+      }
+
+      const price = priceOn(item.history, date);
+
+      if (price !== null) {
+        value += price;
+        count += 1;
+      }
+    }
+
+    return count > 0 ? [{ date, value, count }] : [];
+  });
+}
+
+/**
+ * Returns a function that gives a pair's market price on a date: its most recent snapshot
+ * on or before that date. Null for pairs without a catalog link or an earlier snapshot.
+ */
+export function createPriceLookup(
+  snapshots: AnalyticsSnapshot[],
+): (sneaker: AnalyticsSneaker, date: string) => number | null {
+  const byPair = groupSnapshotsByPair(snapshots);
+
   return (sneaker, date) => {
     const key = sneakerKey(sneaker);
     const history = key ? byPair.get(key) : undefined;
-    let latest: number | null = null;
-
-    for (const entry of history ?? []) {
-      if (entry.date > date) break;
-      latest = entry.price;
-    }
-
-    return latest;
+    return history ? priceOn(history, date) : null;
   };
 }
 
@@ -110,65 +176,105 @@ export function buildPortfolioValue(
   sneakers: AnalyticsSneaker[],
   snapshots: AnalyticsSnapshot[],
 ): PortfolioValuePoint[] {
-  const byPair = new Map<string, { date: string; price: number }[]>();
-
-  for (const snapshot of snapshots) {
-    const key = pairKey(snapshot.catalogSource, snapshot.sku, snapshot.size);
-    const list = byPair.get(key) ?? [];
-    list.push({ date: snapshot.snapshotDate, price: Number(snapshot.price) });
-    byPair.set(key, list);
-  }
-
-  for (const list of byPair.values()) {
-    list.sort((a, b) => a.date.localeCompare(b.date));
-  }
+  const byPair = groupSnapshotsByPair(snapshots);
 
   const tracked = sneakers.flatMap((sneaker) => {
     const key = sneakerKey(sneaker);
     const history = key ? byPair.get(key) : undefined;
     return history
-      ? [{ history, ownedFrom: sneaker.purchaseDate, ownedUntil: sneaker.departedOn ?? null }]
+      ? [{ history, from: sneaker.purchaseDate, until: sneaker.departedOn ?? null }]
       : [];
   });
 
-  const dates = [...new Set(tracked.flatMap((item) => item.history.map((entry) => entry.date)))];
-  dates.sort();
+  return sumPricesByDate(tracked).map(({ date, value, count }) => ({ date, value, pairs: count }));
+}
 
-  const points: PortfolioValuePoint[] = [];
+function isTrackedGrail(grail: AnalyticsGrail): boolean {
+  return Boolean(grail.catalogSource && grail.sku);
+}
 
-  for (const date of dates) {
-    let value = 0;
-    let pairs = 0;
+/** Daily lowest and highest price across a product's sizes, oldest first, by source and SKU. */
+function groupRangeByProduct(
+  snapshots: AnalyticsSnapshot[],
+): Map<string, { low: PriceHistory; high: PriceHistory }> {
+  const byProduct = new Map<string, AnalyticsSnapshot[]>();
 
-    for (const item of tracked) {
-      if (item.ownedFrom && item.ownedFrom > date) {
-        continue;
-      }
+  for (const snapshot of snapshots) {
+    const key = `${snapshot.catalogSource}:${snapshot.sku}`;
+    const list = byProduct.get(key) ?? [];
+    list.push(snapshot);
+    byProduct.set(key, list);
+  }
 
-      if (item.ownedUntil && item.ownedUntil < date) {
-        continue;
-      }
+  return new Map(
+    [...byProduct].map(([key, productSnapshots]) => {
+      const range = summarizeRangeHistory(
+        productSnapshots.map((snapshot) => ({
+          snapshotDate: snapshot.snapshotDate,
+          price: Number(snapshot.price),
+        })),
+      ).reverse();
 
-      let latest: number | null = null;
-      for (const entry of item.history) {
-        if (entry.date > date) {
-          break;
-        }
-        latest = entry.price;
-      }
+      return [
+        key,
+        {
+          low: range.map((entry) => ({ date: entry.snapshotDate, price: entry.low })),
+          high: range.map((entry) => ({ date: entry.snapshotDate, price: entry.high })),
+        },
+      ];
+    }),
+  );
+}
 
-      if (latest !== null) {
-        value += latest;
-        pairs += 1;
-      }
+/**
+ * What buying every grail on the current list would have cost on each snapshot date.
+ * `confirmed` is the total for grails with a size, whose price is known. `low` and `high` add
+ * every grail without a size in its cheapest or priciest size. Grails count across their whole
+ * price history, not just since they were added, so the lines show how the list's price moved.
+ * Grails without a catalog link have no history and are left out.
+ */
+export function buildGrailListCost(
+  grails: AnalyticsGrail[],
+  snapshots: AnalyticsSnapshot[],
+): GrailListCostPoint[] {
+  const byPair = groupSnapshotsByPair(snapshots);
+  const rangeByProduct = groupRangeByProduct(snapshots);
+  const sized: PriceHistory[] = [];
+  const unsized: { low: PriceHistory; high: PriceHistory }[] = [];
+
+  for (const grail of grails) {
+    if (!grail.catalogSource || !grail.sku) {
+      continue;
     }
 
-    if (pairs > 0) {
-      points.push({ date, value, pairs });
+    if (grail.targetSize === null) {
+      const range = rangeByProduct.get(`${grail.catalogSource}:${grail.sku}`);
+      if (range?.low.length) unsized.push(range);
+    } else {
+      const history = byPair.get(pairKey(grail.catalogSource, grail.sku, grail.targetSize));
+      if (history) sized.push(history);
     }
   }
 
-  return points;
+  // All three totals use the same dates; a missing date in one carries its last price forward.
+  const dates = historyDates([...sized, ...unsized.map((range) => range.low)]);
+  const sum = (histories: PriceHistory[]) =>
+    new Map(
+      sumPricesByDate(
+        histories.map((history) => ({ history })),
+        dates,
+      ).map((point) => [point.date, point.value]),
+    );
+  const confirmed = sum(sized);
+  const lows = sum([...sized, ...unsized.map((range) => range.low)]);
+  const highs = sum([...sized, ...unsized.map((range) => range.high)]);
+
+  return dates.flatMap((date) => {
+    const low = lows.get(date);
+    return low === undefined
+      ? []
+      : [{ date, confirmed: confirmed.get(date) ?? null, low, high: highs.get(date) ?? low }];
+  });
 }
 
 /** Wear counts for the `months` calendar months ending at `now`'s month, oldest first. */
@@ -343,11 +449,12 @@ export function buildRealized(sneakers: AnalyticsSneaker[]): RealizedSummary {
 
 export function buildAnalytics(input: {
   sneakers: AnalyticsSneaker[];
+  grails: AnalyticsGrail[];
   snapshots: AnalyticsSnapshot[];
   wears: AnalyticsWear[];
   now: Date;
 }): Analytics {
-  const { sneakers: allSneakers, snapshots, wears, now } = input;
+  const { sneakers: allSneakers, grails, snapshots, wears, now } = input;
   // Retired pairs only shape the value history and the realized figures. Everything else
   // describes the collection as it is today.
   const sneakers = allSneakers.filter((sneaker) => !sneaker.departureType);
@@ -356,6 +463,9 @@ export function buildAnalytics(input: {
     portfolioValue: buildPortfolioValue(allSneakers, snapshots),
     trackedPairs: sneakers.filter((sneaker) => sneakerKey(sneaker) !== null).length,
     totalPairs: sneakers.length,
+    grailListCost: buildGrailListCost(grails, snapshots),
+    trackedGrails: grails.filter(isTrackedGrail).length,
+    totalGrails: grails.length,
     wearsByMonth: buildWearsByMonth(wears, now),
     mostWorn: buildMostWorn(wears, sneakers),
     brands: buildBrandBreakdown(sneakers),

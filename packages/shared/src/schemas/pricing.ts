@@ -46,6 +46,13 @@ export const priceSnapshotEntrySchema = z.object({
   currency: z.string(),
 });
 
+/** Lowest and highest snapshot across a product's sizes on one date, in USD. */
+export const priceRangeEntrySchema = z.object({
+  snapshotDate: z.string(),
+  low: z.number(),
+  high: z.number(),
+});
+
 export const sneakerPriceHistorySchema = z.object({
   history: z.array(priceSnapshotEntrySchema),
 });
@@ -59,5 +66,6 @@ export const collectionStatsSchema = z.object({
 });
 
 export type PriceSnapshotEntry = z.infer<typeof priceSnapshotEntrySchema>;
+export type PriceRangeEntry = z.infer<typeof priceRangeEntrySchema>;
 export type SneakerPriceHistory = z.infer<typeof sneakerPriceHistorySchema>;
 export type CollectionStats = z.infer<typeof collectionStatsSchema>;

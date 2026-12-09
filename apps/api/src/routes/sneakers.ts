@@ -25,7 +25,7 @@ import { isKicksdbConfigured } from '../lib/kicksdb';
 import {
   getCatalogProductWithPrices,
   getPriceSnapshotsForSneaker,
-  storeMatchedMarketPrice,
+  storeProductPrices,
 } from '../lib/pricing';
 import { formatExportFilename, streamSneakerExport } from '../lib/sneaker-export';
 import { replaceSneakerGallery360Images } from '../lib/sneaker-gallery-360-images';
@@ -188,11 +188,11 @@ export const sneakerRoutes = new Hono<ApiEnv>()
           enqueueImageFetches([imageFetch.id], { kind: imageFetch.kind });
         }
 
-        await storeMatchedMarketPrice({
+        await storeProductPrices({
           catalogSource: catalogProduct.catalogSource,
           sku: catalogProduct.sku,
-          size: input.size,
           variantPrices,
+          sizes: [input.size],
         });
 
         const clearedGrails = await clearMatchingWishlistItemsForSneaker(user?.id ?? '', row);

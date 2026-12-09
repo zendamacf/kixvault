@@ -2,8 +2,8 @@ import { describe, expect, mock, test } from 'bun:test';
 import type { CatalogSource } from '@kixvault/shared';
 import {
   dedupeCatalogProducts,
-  dedupeSizedPrices,
   getWeekStartUtc,
+  groupSizesByProduct,
   hasCompletedRefreshThisWeek,
 } from './pricing-refresh-helpers';
 
@@ -79,17 +79,17 @@ describe('dedupeCatalogProducts with grails', () => {
   });
 });
 
-describe('dedupeSizedPrices', () => {
-  test('drops rows with no size and writes each source, SKU and size once', () => {
-    const rows = dedupeSizedPrices([
+describe('groupSizesByProduct', () => {
+  test('lists each size once per product and leaves out rows with no size', () => {
+    const sizes = groupSizesByProduct([
       { catalogSource: 'kicksdb:stockx', catalogId: 'aj1', sku: 'A', size: '10.0' },
       { catalogSource: 'kicksdb:stockx', catalogId: 'aj1', sku: 'A', size: '10.0' },
       { catalogSource: 'kicksdb:stockx', catalogId: 'aj1', sku: 'A', size: '10.5' },
       { catalogSource: 'kicksdb:stockx', catalogId: 'aj1', sku: 'A', size: null },
-      { catalogSource: 'kicksdb:stockx', catalogId: 'dunk', sku: 'B', size: '10.0' },
+      { catalogSource: 'kicksdb:stockx', catalogId: 'grail-only', sku: 'B', size: null },
     ]);
 
-    expect(rows.map((row) => `${row.sku}:${row.size}`)).toEqual(['A:10.0', 'A:10.5', 'B:10.0']);
+    expect([...sizes]).toEqual([['kicksdb:stockx:aj1', [10, 10.5]]]);
   });
 });
 

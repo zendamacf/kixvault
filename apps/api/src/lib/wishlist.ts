@@ -2,6 +2,7 @@ import { sneakers, wishlistItems } from '@kixvault/db';
 import type {
   CatalogSource,
   MoveWishlistToCollectionInput,
+  PriceRangeEntry,
   PriceSnapshotEntry,
   VariantPrice,
 } from '@kixvault/shared';
@@ -16,10 +17,11 @@ import {
   getMarketPriceForSneaker,
   getMarketPricesForSneakers,
   getPriceRangeForProduct,
+  getPriceRangeHistory,
   getPriceRangesForProducts,
   getPriceSnapshotsForSneaker,
   type PricedItem,
-  storeMatchedMarketPrice,
+  storeProductPrices,
 } from './pricing';
 import { replaceSneakerGallery360Images } from './sneaker-gallery-360-images';
 import { replaceSneakerPrimaryImage } from './sneaker-images';
@@ -64,15 +66,24 @@ export async function formatWishlistItemWithPricing(row: WishlistRow) {
   return item;
 }
 
-/** Price history for a grail's target size; empty when it has no size or catalog link. */
-export async function getGrailPriceHistory(row: WishlistRow): Promise<PriceSnapshotEntry[]> {
-  return getPriceSnapshotsForSneaker(toPricedItem(row));
+/**
+ * Price history for a grail: snapshots for its size when it has one, otherwise the daily low
+ * and high across sizes. Both are empty without a catalog link.
+ */
+export async function getGrailPriceHistory(
+  row: WishlistRow,
+): Promise<{ history: PriceSnapshotEntry[]; rangeHistory: PriceRangeEntry[] }> {
+  if (row.targetSize !== null) {
+    return { history: await getPriceSnapshotsForSneaker(toPricedItem(row)), rangeHistory: [] };
+  }
+
+  return { history: [], rangeHistory: await getPriceRangeHistory(row) };
 }
 
 /**
  * Loads prices for a catalog grail right away instead of waiting for the weekly refresh: this
- * fills the product cache (the range for grails with no size) and, when the grail has a size,
- * stores the market price and a snapshot. Pass `variantPrices` when the caller already has
+ * fills the product cache (the current range), stores today's snapshot for every size (the
+ * range history) and, when the grail has a size, its market price. Pass `variantPrices` when the caller already has
  * them. Failures are logged and never fail the request.
  */
 export async function seedGrailPrices(
@@ -91,9 +102,12 @@ export async function seedGrailPrices(
       (await getCatalogProductWithPrices(catalogSource, row.catalogId)).variantPrices;
     const size = parseTargetSize(row.targetSize);
 
-    if (size !== null) {
-      await storeMatchedMarketPrice({ catalogSource, sku: row.sku, size, variantPrices: prices });
-    }
+    await storeProductPrices({
+      catalogSource,
+      sku: row.sku,
+      variantPrices: prices,
+      sizes: size === null ? [] : [size],
+    });
   } catch (error) {
     logger.warn('Failed to seed grail prices', error);
   }
@@ -157,11 +171,11 @@ export async function moveWishlistItemToCollection(
       enqueueImageFetches([imageFetch.id], { kind: imageFetch.kind });
     }
 
-    await storeMatchedMarketPrice({
+    await storeProductPrices({
       catalogSource: catalogProduct.catalogSource,
       sku: catalogProduct.sku,
-      size: input.size,
       variantPrices,
+      sizes: [input.size],
     });
 
     await db.delete(wishlistItems).where(eq(wishlistItems.id, item.id));

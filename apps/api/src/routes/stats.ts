@@ -1,4 +1,4 @@
-import { priceSnapshots, sneakers, sneakerWears } from '@kixvault/db';
+import { priceSnapshots, sneakers, sneakerWears, wishlistItems } from '@kixvault/db';
 import { and, eq, inArray, isNull } from 'drizzle-orm';
 import { Hono } from 'hono';
 import { buildAnalytics } from '../lib/analytics';
@@ -40,10 +40,22 @@ export const statsRoutes = new Hono<ApiEnv>()
   .get('/analytics', async (c) => {
     const userId = c.get('user')?.id ?? '';
 
-    const rows = await db.select().from(sneakers).where(eq(sneakers.userId, userId));
+    const [rows, grailRows] = await Promise.all([
+      db.select().from(sneakers).where(eq(sneakers.userId, userId)),
+      db
+        .select({
+          sku: wishlistItems.sku,
+          catalogSource: wishlistItems.catalogSource,
+          targetSize: wishlistItems.targetSize,
+        })
+        .from(wishlistItems)
+        .where(eq(wishlistItems.userId, userId)),
+    ]);
 
     const skus = [
-      ...new Set(rows.flatMap((row) => (row.catalogSource && row.sku ? [row.sku] : []))),
+      ...new Set(
+        [...rows, ...grailRows].flatMap((row) => (row.catalogSource && row.sku ? [row.sku] : [])),
+      ),
     ];
     const snapshotRows =
       skus.length > 0
@@ -71,6 +83,7 @@ export const statsRoutes = new Hono<ApiEnv>()
         departedOn: row.departedOn ? row.departedOn.toISOString().slice(0, 10) : null,
         salePrice: row.salePrice,
       })),
+      grails: grailRows,
       snapshots: snapshotRows.map((row) => ({
         catalogSource: row.catalogSource,
         sku: row.sku,

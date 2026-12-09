@@ -9,6 +9,7 @@ import { SneakerThumbnail } from '@/components/sneakers/sneaker-thumbnail';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { MoveToCollectionForm } from '@/components/wishlist/move-to-collection-form';
+import { PriceRangeHistory } from '@/components/wishlist/price-range-history';
 import { WishlistManualForm } from '@/components/wishlist/wishlist-manual-form';
 import { api, parseApiError } from '@/lib/api';
 import { celebrate } from '@/lib/celebrate';
@@ -26,8 +27,9 @@ function EditGrailPage() {
   const queryClient = useQueryClient();
   const { data, isLoading, error } = useQuery(wishlistItemQueryOptions(itemId));
   const item = data?.item;
-  // History is per size, so a grail with no size (or no catalog link) has none to show.
-  const hasPriceHistory = item?.targetSize != null && Boolean(item.catalogId && item.sku);
+  // A grail with a size has that size's history; one without has the range across sizes.
+  // Either needs a catalog link.
+  const hasPriceHistory = Boolean(item?.catalogSource && item.sku);
   const { data: priceHistoryData, isLoading: priceHistoryLoading } = useQuery({
     ...wishlistPriceHistoryQueryOptions(itemId),
     enabled: hasPriceHistory,
@@ -161,13 +163,17 @@ function EditGrailPage() {
               {t('grails.edit.priceHistory')}
             </h2>
             <p className="text-sm text-muted-foreground">
-              {t('grails.edit.priceHistoryDescription', { size: item.targetSize })}
+              {item.targetSize != null
+                ? t('grails.edit.priceHistoryDescription', { size: item.targetSize })
+                : t('grails.edit.priceRangeHistoryDescription')}
             </p>
           </div>
           {priceHistoryLoading ? (
             <Skeleton className="h-24 w-full rounded-2xl" />
-          ) : (
+          ) : item.targetSize != null ? (
             <PriceHistory history={priceHistoryData?.history ?? []} />
+          ) : (
+            <PriceRangeHistory history={priceHistoryData?.rangeHistory ?? []} />
           )}
         </section>
       ) : null}

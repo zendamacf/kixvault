@@ -129,6 +129,13 @@ describe('computePriceRange', () => {
     });
   });
 
+  test('ignores youth and women sizes, which have no snapshot history', () => {
+    expect(computePriceRange([variant('5Y', 90), variant('8W', 500), variant('10', 250)])).toEqual({
+      low: 250,
+      high: 250,
+    });
+  });
+
   test('returns null when no size has a price', () => {
     expect(computePriceRange([])).toBeNull();
     expect(computePriceRange([variant('9', 0)])).toBeNull();

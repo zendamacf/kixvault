@@ -8,9 +8,6 @@ export type PriceableRow = {
   size: string | null;
 };
 
-/** A priceable row with a size, so it gets its own market price and snapshots. */
-export type SizedPriceableRow = PriceableRow & { size: string };
-
 export function getWeekStartUtc(date: Date): Date {
   const weekStart = new Date(date);
   const day = weekStart.getUTCDay();
@@ -34,26 +31,25 @@ export function dedupeCatalogProducts(rows: PriceableRow[]): Map<string, Priceab
 }
 
 /**
- * One row per (source, SKU, size) to write a market price for. Rows with no size are dropped:
- * their range comes from the product's cached variant prices.
+ * The sizes to store a market price for, per catalog product (keyed like
+ * `dedupeCatalogProducts`), each listed once. Rows with no size are left out: their product
+ * still gets a snapshot for every size, which is what their range comes from.
  */
-export function dedupeSizedPrices(rows: PriceableRow[]): SizedPriceableRow[] {
-  const seen = new Map<string, SizedPriceableRow>();
+export function groupSizesByProduct(rows: PriceableRow[]): Map<string, number[]> {
+  const sizes = new Map<string, Set<number>>();
 
   for (const row of rows) {
     if (row.size === null) {
       continue;
     }
 
-    // Both size columns are numeric(4,1), so equal sizes read back as the same string.
-    const key = `${row.catalogSource}:${row.sku}:${row.size}`;
-
-    if (!seen.has(key)) {
-      seen.set(key, { ...row, size: row.size });
-    }
+    const key = `${row.catalogSource}:${row.catalogId}`;
+    const productSizes = sizes.get(key) ?? new Set<number>();
+    productSizes.add(Number(row.size));
+    sizes.set(key, productSizes);
   }
 
-  return [...seen.values()];
+  return new Map([...sizes].map(([key, productSizes]) => [key, [...productSizes]]));
 }
 
 export function hasCompletedRefreshThisWeek(

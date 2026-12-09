@@ -5,6 +5,7 @@ import { BrandChart } from '@/components/analytics/brand-chart';
 import { ChartCard } from '@/components/analytics/chart-card';
 import { ConditionChart } from '@/components/analytics/condition-chart';
 import { CostPerWearCard } from '@/components/analytics/cost-per-wear-card';
+import { GrailListCostChart } from '@/components/analytics/grail-list-cost-chart';
 import { MostWornList } from '@/components/analytics/most-worn-list';
 import { PortfolioValueChart } from '@/components/analytics/portfolio-value-chart';
 import { RealizedGains } from '@/components/analytics/realized-gains';
@@ -62,6 +63,25 @@ function AnalyticsPage() {
               }
             >
               <PortfolioValueChart data={analytics.portfolioValue} />
+            </ChartCard>
+          </div>
+
+          <div className="min-w-0 lg:col-span-2">
+            <ChartCard
+              title={t('analytics.grailCost.title')}
+              description={t('analytics.grailCost.description')}
+              emptyMessage={t('analytics.grailCost.empty')}
+              isEmpty={analytics.grailListCost.length === 0}
+              footnote={
+                analytics.trackedGrails < analytics.totalGrails
+                  ? t('analytics.grailCost.footnote', {
+                      tracked: analytics.trackedGrails,
+                      total: analytics.totalGrails,
+                    })
+                  : undefined
+              }
+            >
+              <GrailListCostChart data={analytics.grailListCost} />
             </ChartCard>
           </div>
 

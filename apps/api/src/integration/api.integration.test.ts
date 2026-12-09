@@ -1069,7 +1069,11 @@ describe.skipIf(!testDatabaseUrl)('API integration', () => {
     const unsizedHistory = await app.request(`/api/wishlist/${unsized.id}/price-history`, {
       headers: { Cookie: cookie },
     });
-    await expect(unsizedHistory.json()).resolves.toEqual({ history: [] });
+    // Every numeric size got a snapshot when the grail was added; size 11 has no ask.
+    await expect(unsizedHistory.json()).resolves.toEqual({
+      history: [],
+      rangeHistory: [{ snapshotDate: expect.any(String), low: 250, high: 300 }],
+    });
 
     const otherHistory = await app.request(`/api/wishlist/${sized.id}/price-history`, {
       headers: { Cookie: otherCookie },
@@ -1097,6 +1101,24 @@ describe.skipIf(!testDatabaseUrl)('API integration', () => {
     const list = (await listResponse.json()) as { items: GrailBody['item'][] };
     const refreshed = list.items.find((item) => item.id === sized.id);
     expect(refreshed?.currentMarketPrice).toBe(260);
+
+    // Both sized grails count toward the list cost. Today's snapshots were stored when the
+    // grails were added, and a snapshot is kept once per day, so they hold 250 and 300.
+    const analyticsResponse = await app.request('/api/stats/analytics', {
+      headers: { Cookie: cookie },
+    });
+    const { analytics } = (await analyticsResponse.json()) as {
+      analytics: {
+        grailListCost: Array<{ confirmed: number | null; low: number; high: number }>;
+        trackedGrails: number;
+        totalGrails: number;
+      };
+    };
+    expect(analytics.grailListCost).toEqual([
+      { date: expect.any(String), confirmed: 550, low: 550, high: 550 },
+    ]);
+    expect(analytics.trackedGrails).toBe(2);
+    expect(analytics.totalGrails).toBe(2);
 
     const clearResponse = await app.request(`/api/wishlist/${sized.id}`, {
       method: 'PATCH',

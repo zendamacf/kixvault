@@ -32,9 +32,10 @@ const mockUpdateReturning = mock(async () => [] as Array<typeof existingItem>);
 const mockDeleteReturning = mock(async () => [] as Array<{ id: string }>);
 const mockInsertReturning = mock(async () => [] as Array<Record<string, unknown>>);
 const mockSeedGrailPrices = mock(async () => {});
-const mockGetGrailPriceHistory = mock(
-  async () => [] as Array<{ snapshotDate: string; price: number; currency: string }>,
-);
+const mockGetGrailPriceHistory = mock(async () => ({
+  history: [] as Array<{ snapshotDate: string; price: number; currency: string }>,
+  rangeHistory: [] as Array<{ snapshotDate: string; low: number; high: number }>,
+}));
 const mockMoveToCollection = mock(async () => ({ id: 'sneaker-1', brand: 'Nike' }));
 
 class CatalogProductNotFoundError extends Error {
@@ -244,12 +245,12 @@ describe('wishlist routes', () => {
   test('GET /:id/price-history returns the grail history', async () => {
     const history = [{ snapshotDate: '2026-01-04', price: 210, currency: 'USD' }];
     mockGetWishlistItemForUser.mockResolvedValueOnce(existingItem);
-    mockGetGrailPriceHistory.mockResolvedValueOnce(history);
+    mockGetGrailPriceHistory.mockResolvedValueOnce({ history, rangeHistory: [] });
 
     const response = await wishlistRoutes.request(`/${VALID_ID}/price-history`);
 
     expect(response.status).toBe(200);
-    await expect(response.json()).resolves.toEqual({ history });
+    await expect(response.json()).resolves.toEqual({ history, rangeHistory: [] });
     expect(mockGetGrailPriceHistory).toHaveBeenCalledWith(existingItem);
   });
 

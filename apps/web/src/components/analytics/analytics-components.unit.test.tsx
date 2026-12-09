@@ -2,7 +2,9 @@ import { afterEach, describe, expect, test } from 'bun:test';
 import { cleanup, render, screen } from '@testing-library/react';
 import { ChartCard } from './chart-card';
 import { ConditionChart } from './condition-chart';
+import { GrailListCostChart } from './grail-list-cost-chart';
 import { MostWornList } from './most-worn-list';
+import { PortfolioValueChart } from './portfolio-value-chart';
 
 afterEach(() => {
   cleanup();
@@ -44,6 +46,38 @@ describe('ChartCard', () => {
     expect(screen.getByText('chart')).toBeTruthy();
     expect(screen.getByText('note')).toBeTruthy();
     expect(screen.queryByText('Nothing yet.')).toBeNull();
+  });
+});
+
+describe('value over time charts', () => {
+  test('renders the grail list cost chart with a legend for the confirmed and range lines', () => {
+    render(
+      <GrailListCostChart
+        data={[
+          { date: '2026-07-01', confirmed: 190, low: 300, high: 420 },
+          { date: '2026-07-08', confirmed: 195, low: 320, high: 450 },
+        ]}
+      />,
+    );
+
+    expect(screen.getByRole('img', { name: 'Grail list cost over time' })).toBeTruthy();
+    expect(screen.getByText('Grails with a size')).toBeTruthy();
+    expect(screen.getByText(/All grails, from cheapest to priciest/)).toBeTruthy();
+  });
+
+  test('leaves out the legend when every grail has a size', () => {
+    render(
+      <GrailListCostChart data={[{ date: '2026-07-01', confirmed: 190, low: 190, high: 190 }]} />,
+    );
+
+    expect(screen.getByRole('img', { name: 'Grail list cost over time' })).toBeTruthy();
+    expect(screen.queryByText('Grails with a size')).toBeNull();
+  });
+
+  test('renders the collection value chart with its label', () => {
+    render(<PortfolioValueChart data={[{ date: '2026-07-01', value: 300, pairs: 2 }]} />);
+
+    expect(screen.getByRole('img', { name: 'Collection market value over time' })).toBeTruthy();
   });
 });
 

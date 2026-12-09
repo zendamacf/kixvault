@@ -191,9 +191,9 @@ export const wishlistRoutes = new Hono<ApiEnv>()
       return c.json({ error: 'Wishlist item not found' }, 404);
     }
 
-    const history = await getGrailPriceHistory(row);
+    const { history, rangeHistory } = await getGrailPriceHistory(row);
 
-    return c.json({ history });
+    return c.json({ history, rangeHistory });
   })
   .patch('/:id', zValidator('json', updateWishlistItemSchema), async (c) => {
     const user = c.get('user');

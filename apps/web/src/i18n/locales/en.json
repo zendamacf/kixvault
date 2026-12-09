@@ -263,7 +263,8 @@
       "notFound": "Grail not found.",
       "remove": "Remove from grails",
       "priceHistory": "Price history",
-      "priceHistoryDescription": "Market price for size {{size}}."
+      "priceHistoryDescription": "Market price for size {{size}}.",
+      "priceRangeHistoryDescription": "Lowest to highest market price across sizes."
     }
   },
   "pricing": {
@@ -349,6 +350,16 @@
       "description": "Combined market value of your pairs, week by week.",
       "empty": "Value history appears once market prices are recorded for your pairs.",
       "footnote": "Based on {{tracked}} of {{total}} pairs. Pairs without catalog pricing are left out."
+    },
+    "grailCost": {
+      "title": "Grail list cost",
+      "description": "What buying every grail on your list would cost, week by week.",
+      "confirmed": "Grails with a size",
+      "range": "All grails",
+      "confirmedLegend": "Grails with a size",
+      "rangeLegend": "All grails, from cheapest to priciest size for grails without one",
+      "empty": "This appears once market prices are recorded for your grails.",
+      "footnote": "Based on {{tracked}} of {{total}} grails. Grails without catalog pricing are left out."
     },
     "wearsPerMonth": {
       "title": "Wears per month",
@@ -513,6 +524,8 @@
     "pairsPerBrand": "Pairs per brand",
     "pairsPerCondition": "Pairs per condition",
     "valueOverTime": "Collection market value over time",
+    "grailListCost": "Grail list cost",
+    "grailListCostOverTime": "Grail list cost over time",
     "wearsPerMonth": "Wears per month"
   },
   "forms": {
@@ -563,6 +576,13 @@
     "chartLabel": "Market price over time",
     "marketPrice": "Market price",
     "paid": "{{value}} paid"
+  },
+  "priceRangeHistory": {
+    "empty": "Price range history will appear after market values are recorded.",
+    "chartLabel": "Price range across sizes over time",
+    "range": "Price range",
+    "low": "Lowest",
+    "high": "Highest"
   },
   "sneakerCard": {
     "paid": "Paid {{value}}",

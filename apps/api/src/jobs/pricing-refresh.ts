@@ -5,11 +5,11 @@ import { db } from '../lib/db';
 import { env } from '../lib/env';
 import { isKicksdbConfigured } from '../lib/kicksdb';
 import { logger } from '../lib/logger';
-import { refreshCatalogProductWithPrices, storeMatchedMarketPrice } from '../lib/pricing';
+import { refreshCatalogProductWithPrices, storeProductPrices } from '../lib/pricing';
 import {
   dedupeCatalogProducts,
-  dedupeSizedPrices,
   getWeekStartUtc,
+  groupSizesByProduct,
   hasCompletedRefreshThisWeek,
   type PriceableRow,
 } from './pricing-refresh-helpers';
@@ -17,8 +17,8 @@ import {
 export type { PriceableRow } from './pricing-refresh-helpers';
 export {
   dedupeCatalogProducts,
-  dedupeSizedPrices,
   getWeekStartUtc,
+  groupSizesByProduct,
   hasCompletedRefreshThisWeek,
 } from './pricing-refresh-helpers';
 
@@ -134,47 +134,28 @@ export async function runPricingRefresh(): Promise<PricingRefreshResult> {
   }
 
   const uniqueProducts = dedupeCatalogProducts(priceableRows);
-  const productPrices = new Map<
-    string,
-    Awaited<ReturnType<typeof refreshCatalogProductWithPrices>>
-  >();
+  const sizesByProduct = groupSizesByProduct(priceableRows);
 
   try {
     let index = 0;
+    let pricesUpdated = 0;
 
     for (const [productKey, product] of uniqueProducts) {
       if (index > 0 && env.pricingRefreshDelayMs > 0) {
         await sleep(env.pricingRefreshDelayMs);
       }
 
-      const refreshed = await refreshCatalogProductWithPrices(
+      const { variantPrices } = await refreshCatalogProductWithPrices(
         product.catalogSource,
         product.catalogId,
       );
-      productPrices.set(productKey, refreshed);
-      index += 1;
-    }
-
-    let pricesUpdated = 0;
-
-    for (const row of dedupeSizedPrices(priceableRows)) {
-      const productKey = `${row.catalogSource}:${row.catalogId}`;
-      const productWithPrices = productPrices.get(productKey);
-
-      if (!productWithPrices) {
-        continue;
-      }
-
-      const stored = await storeMatchedMarketPrice({
-        catalogSource: row.catalogSource,
-        sku: row.sku,
-        size: Number(row.size),
-        variantPrices: productWithPrices.variantPrices,
+      pricesUpdated += await storeProductPrices({
+        catalogSource: product.catalogSource,
+        sku: product.sku,
+        variantPrices,
+        sizes: sizesByProduct.get(productKey) ?? [],
       });
-
-      if (stored) {
-        pricesUpdated += 1;
-      }
+      index += 1;
     }
 
     await db

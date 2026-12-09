@@ -42,3 +42,6 @@ export function getMarketValueDisclaimer(condition: SneakerCondition | string): 
 export function sortSnapshotsAscending<T extends { snapshotDate: string }>(history: T[]): T[] {
   return [...history].sort((a, b) => a.snapshotDate.localeCompare(b.snapshotDate));
 }
+
+/** Dash pattern for price lines that depend on size, e.g. the edges of a grail's price range. */
+export const RANGE_LINE_DASH = '5 4';

@@ -10,6 +10,7 @@ import type {
   CatalogSearchResult,
   CatalogSource,
   PriceRange,
+  PriceRangeEntry,
   VariantPrice,
 } from '@kixvault/shared';
 import { and, desc, eq, or } from 'drizzle-orm';
@@ -21,6 +22,7 @@ import {
 } from './catalog';
 import { db } from './db';
 import { ensureKicksdbClient } from './kicksdb';
+import { isTrackableSize, summarizeRangeHistory } from './price-range-history';
 
 export const PRODUCT_CACHE_TTL_MS = 24 * 60 * 60 * 1000;
 const MARKET = 'US';
@@ -317,29 +319,75 @@ export async function storeMarketPriceAndSnapshot(input: {
   return true;
 }
 
-/**
- * Stores the market price and today's snapshot for one size of a product, taken from its
- * variant prices. Returns false when the product has no usable price for that size.
- */
-export async function storeMatchedMarketPrice(input: {
+/** Today's snapshot for every trackable size of a product, so its range has a history. */
+async function storeVariantSnapshots(input: {
   catalogSource: CatalogSource;
   sku: string;
-  size: number;
   variantPrices: VariantPrice[];
-}): Promise<boolean> {
-  const matchedPrice = matchVariantPrice(input.size, input.variantPrices);
+}): Promise<void> {
+  const snapshotDate = getSnapshotDate();
+  const bySize = new Map<string, number>();
 
-  if (!matchedPrice) {
-    return false;
+  for (const variant of input.variantPrices) {
+    const price = normalizeMarketPrice(variant.price);
+
+    if (price !== null && isTrackableSize(variant.size)) {
+      bySize.set(normalizeSizeValue(variant.size), price);
+    }
   }
 
-  return storeMarketPriceAndSnapshot({
-    catalogSource: input.catalogSource,
-    sku: input.sku,
-    size: input.size,
-    price: matchedPrice.price,
-    variantId: matchedPrice.variantId,
-  });
+  if (bySize.size === 0) {
+    return;
+  }
+
+  await db
+    .insert(priceSnapshots)
+    .values(
+      [...bySize].map(([size, price]) => ({
+        catalogSource: input.catalogSource,
+        sku: input.sku,
+        size,
+        snapshotDate,
+        price: price.toString(),
+        currency: 'USD',
+      })),
+    )
+    .onConflictDoNothing();
+}
+
+/**
+ * Stores what a fetch of a product's prices tells us: a snapshot for every trackable size, and
+ * the current market price for each of `sizes` (the sizes pairs or grails are tracking).
+ * Returns how many of `sizes` got a market price.
+ */
+export async function storeProductPrices(input: {
+  catalogSource: CatalogSource;
+  sku: string;
+  variantPrices: VariantPrice[];
+  sizes: number[];
+}): Promise<number> {
+  await storeVariantSnapshots(input);
+
+  let stored = 0;
+
+  for (const size of input.sizes) {
+    const matchedPrice = matchVariantPrice(size, input.variantPrices);
+
+    if (
+      matchedPrice &&
+      (await storeMarketPriceAndSnapshot({
+        catalogSource: input.catalogSource,
+        sku: input.sku,
+        size,
+        price: matchedPrice.price,
+        variantId: matchedPrice.variantId,
+      }))
+    ) {
+      stored += 1;
+    }
+  }
+
+  return stored;
 }
 
 /**
@@ -483,7 +531,10 @@ export async function getPriceSnapshotsForSneaker(row: PricedItem): Promise<Pric
   });
 }
 
-/** Lowest and highest usable price across all sizes; null when no size has a price. */
+/**
+ * Lowest and highest usable price across all trackable sizes (the ones its history covers);
+ * null when no such size has a price.
+ */
 export function computePriceRange(variantPrices: VariantPrice[]): PriceRange | null {
   let low: number | null = null;
   let high: number | null = null;
@@ -491,7 +542,7 @@ export function computePriceRange(variantPrices: VariantPrice[]): PriceRange | n
   for (const variant of variantPrices) {
     const price = normalizeMarketPrice(variant.price);
 
-    if (price === null) {
+    if (price === null || !isTrackableSize(variant.size)) {
       continue;
     }
 
@@ -571,4 +622,33 @@ export function getPriceRangeForProduct(
   }
 
   return ranges.get(getProductKey(product.catalogSource, product.catalogId)) ?? null;
+}
+
+/** Daily low and high across a product's sizes, newest first. Empty without a catalog link. */
+export async function getPriceRangeHistory(product: {
+  catalogSource: string | null;
+  sku: string | null;
+}): Promise<PriceRangeEntry[]> {
+  if (!product.catalogSource || !product.sku) {
+    return [];
+  }
+
+  const snapshots = await db
+    .select({ snapshotDate: priceSnapshots.snapshotDate, price: priceSnapshots.price })
+    .from(priceSnapshots)
+    .where(
+      and(
+        eq(priceSnapshots.catalogSource, product.catalogSource),
+        eq(priceSnapshots.sku, product.sku),
+      ),
+    );
+
+  return summarizeRangeHistory(
+    snapshots.flatMap((snapshot) => {
+      const price = normalizeMarketPrice(Number(snapshot.price));
+      return price === null
+        ? []
+        : [{ snapshotDate: snapshot.snapshotDate.toISOString().slice(0, 10), price }];
+    }),
+  );
 }

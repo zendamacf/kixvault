@@ -126,6 +126,10 @@ describe('stats routes', () => {
         },
       ])
       .mockResolvedValueOnce([
+        { catalogSource: 'kicksdb:stockx', sku: 'SKU-1', targetSize: '10.0' },
+        { catalogSource: null, sku: null, targetSize: null },
+      ])
+      .mockResolvedValueOnce([
         {
           catalogSource: 'kicksdb:stockx',
           sku: 'SKU-1',
@@ -144,6 +148,9 @@ describe('stats routes', () => {
         portfolioValue: unknown;
         trackedPairs: number;
         totalPairs: number;
+        grailListCost: unknown;
+        trackedGrails: number;
+        totalGrails: number;
         mostWorn: unknown;
         brands: unknown;
         conditions: unknown;
@@ -152,6 +159,11 @@ describe('stats routes', () => {
     expect(body.analytics.portfolioValue).toEqual([{ date: '2026-07-08', value: 150, pairs: 1 }]);
     expect(body.analytics.trackedPairs).toBe(1);
     expect(body.analytics.totalPairs).toBe(1);
+    expect(body.analytics.grailListCost).toEqual([
+      { date: '2026-07-08', confirmed: 150, low: 150, high: 150 },
+    ]);
+    expect(body.analytics.trackedGrails).toBe(1);
+    expect(body.analytics.totalGrails).toBe(2);
     expect(body.analytics.mostWorn).toEqual([
       { sneakerId: 'sneaker-1', name: 'Air Max 1', count: 1 },
     ]);
@@ -159,12 +171,13 @@ describe('stats routes', () => {
     expect(body.analytics.conditions).toEqual([{ condition: 'deadstock', count: 1 }]);
   });
 
-  test('GET /analytics skips the snapshot query when no pair is catalog-linked', async () => {
-    mockSelect.mockResolvedValueOnce([]).mockResolvedValueOnce([]);
+  test('GET /analytics skips the snapshot query when nothing is catalog-linked', async () => {
+    mockSelect.mockResolvedValueOnce([]).mockResolvedValueOnce([]).mockResolvedValueOnce([]);
 
     const response = await statsRoutes.request('/analytics');
 
     expect(response.status).toBe(200);
-    expect(mockSelect).toHaveBeenCalledTimes(2);
+    // Pairs, grails and wears; no snapshot query.
+    expect(mockSelect).toHaveBeenCalledTimes(3);
   });
 });
