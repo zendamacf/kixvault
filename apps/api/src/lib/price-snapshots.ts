@@ -27,8 +27,9 @@ export async function loadSnapshotsForItems(items: PricedItem[]): Promise<Analyt
     }
   }
 
-  // SKUs and sizes are matched separately, so this can also load another tracked size of a
-  // SKU; the analytics builders key snapshots by SKU and size, so extras are ignored.
+  // SKUs and sizes are matched separately, so this can also load another tracked size (or size
+  // system) of a SKU; the analytics builders key snapshots by SKU, size and size system, so
+  // extras are ignored.
   const conditions = [
     ...(sizedSkus.size > 0
       ? [and(inArray(priceSnapshots.sku, [...sizedSkus]), inArray(priceSnapshots.size, [...sizes]))]
@@ -49,6 +50,7 @@ export async function loadSnapshotsForItems(items: PricedItem[]): Promise<Analyt
     catalogSource: row.catalogSource,
     sku: row.sku,
     size: row.size,
+    sizeSystem: row.sizeSystem,
     snapshotDate: row.snapshotDate.toISOString().slice(0, 10),
     price: row.price,
   }));

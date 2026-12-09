@@ -16,6 +16,7 @@ const {
   buildRetireUpdate,
   buildSneakerSearchCondition,
   buildSneakerUpdate,
+  changesSneakerPriceTarget,
   computeRealizedGainLoss,
   formatSneaker,
   getCatalogLinkedModelFieldViolations,
@@ -218,6 +219,18 @@ describe('getCatalogLinkedModelFieldViolations', () => {
         },
       ),
     ).toEqual(['primaryImage']);
+  });
+});
+
+describe('changesSneakerPriceTarget', () => {
+  test('is true when the size or size system changed', () => {
+    const existing = createSneakerRow();
+
+    expect(changesSneakerPriceTarget(existing, createSneakerRow({ size: '10.5' }))).toBe(true);
+    expect(changesSneakerPriceTarget(existing, createSneakerRow({ sizeSystem: 'womens' }))).toBe(
+      true,
+    );
+    expect(changesSneakerPriceTarget(existing, createSneakerRow({ notes: 'Changed' }))).toBe(false);
   });
 });
 

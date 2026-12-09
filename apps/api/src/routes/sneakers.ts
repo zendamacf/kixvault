@@ -37,12 +37,14 @@ import {
   buildSneakerSearchCondition,
   buildSneakerUpdate,
   buildStatusCondition,
+  changesSneakerPriceTarget,
   formatSneakersWithPricing,
   formatSneakerWithPricing,
   getCatalogLinkedModelFieldViolations,
   isRetired,
   parsePurchaseDate,
   parseSneakerId,
+  seedSneakerPrices,
 } from '../lib/sneakers';
 import { clearMatchingWishlistItemsForSneaker } from '../lib/wishlist-match';
 import { catalogFromCatalogRateLimit } from '../middleware/catalog-rate-limit';
@@ -194,7 +196,7 @@ export const sneakerRoutes = new Hono<ApiEnv>()
           catalogSource: catalogProduct.catalogSource,
           sku: catalogProduct.sku,
           variantPrices,
-          sizes: [input.size],
+          sizes: [{ size: input.size, sizeSystem: row.sizeSystem }],
         });
 
         const clearedGrails = await clearMatchingWishlistItemsForSneaker(user?.id ?? '', row);
@@ -366,6 +368,10 @@ export const sneakerRoutes = new Hono<ApiEnv>()
       Object.keys(updates).length > 0
         ? await db.update(sneakers).set(updates).where(eq(sneakers.id, id)).returning()
         : [existing];
+
+    if (changesSneakerPriceTarget(existing, row)) {
+      await seedSneakerPrices(row);
+    }
 
     if (shouldReplacePrimaryImage) {
       const primaryImage = await replaceSneakerPrimaryImage(id, input.primaryImage);

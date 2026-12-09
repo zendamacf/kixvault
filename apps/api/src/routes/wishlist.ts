@@ -37,7 +37,13 @@ import { requireAuth, sessionMiddleware } from '../middleware/session';
 import type { ApiEnv } from '../types';
 
 /** Changing any of these can point a grail at a price that has not been loaded yet. */
-const PRICE_FIELDS = ['targetSize', 'sku', 'catalogSource', 'catalogId'] as const;
+const PRICE_FIELDS = [
+  'targetSize',
+  'targetSizeSystem',
+  'sku',
+  'catalogSource',
+  'catalogId',
+] as const;
 
 function changesPriceTarget(
   existing: typeof wishlistItems.$inferSelect,

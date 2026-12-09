@@ -1,4 +1,5 @@
-import type { CatalogSource } from '@kixvault/shared';
+import type { CatalogSource, SizeSystem } from '@kixvault/shared';
+import type { TrackedSize } from '../lib/pricing';
 
 /** A collection pair or a grail linked to a catalog product. Grails may have no size. */
 export type PriceableRow = {
@@ -6,6 +7,7 @@ export type PriceableRow = {
   catalogId: string;
   sku: string;
   size: string | null;
+  sizeSystem: SizeSystem;
 };
 
 export function getWeekStartUtc(date: Date): Date {
@@ -32,11 +34,11 @@ export function dedupeCatalogProducts(rows: PriceableRow[]): Map<string, Priceab
 
 /**
  * The sizes to store a market price for, per catalog product (keyed like
- * `dedupeCatalogProducts`), each listed once. Rows with no size are left out: their product
- * still gets a snapshot for every size, which is what their range comes from.
+ * `dedupeCatalogProducts`), each size and size system listed once. Rows with no size are left
+ * out: their product still gets a snapshot for every size, which is what their range comes from.
  */
-export function groupSizesByProduct(rows: PriceableRow[]): Map<string, number[]> {
-  const sizes = new Map<string, Set<number>>();
+export function groupSizesByProduct(rows: PriceableRow[]): Map<string, TrackedSize[]> {
+  const sizes = new Map<string, Map<string, TrackedSize>>();
 
   for (const row of rows) {
     if (row.size === null) {
@@ -44,12 +46,13 @@ export function groupSizesByProduct(rows: PriceableRow[]): Map<string, number[]>
     }
 
     const key = `${row.catalogSource}:${row.catalogId}`;
-    const productSizes = sizes.get(key) ?? new Set<number>();
-    productSizes.add(Number(row.size));
+    const size = Number(row.size);
+    const productSizes = sizes.get(key) ?? new Map<string, TrackedSize>();
+    productSizes.set(`${row.sizeSystem}:${size}`, { size, sizeSystem: row.sizeSystem });
     sizes.set(key, productSizes);
   }
 
-  return new Map([...sizes].map(([key, productSizes]) => [key, [...productSizes]]));
+  return new Map([...sizes].map(([key, productSizes]) => [key, [...productSizes.values()]]));
 }
 
 export function hasCompletedRefreshThisWeek(

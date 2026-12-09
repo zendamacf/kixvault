@@ -1,12 +1,14 @@
 import {
   type MarketPriceSource,
   matchVariantPrice,
+  type SizeSystem,
   type SneakerCondition,
   type VariantPrice,
 } from '@kixvault/shared';
 import { useTranslation } from 'react-i18next';
 import { inputAmountToUsd } from '@/lib/currency';
 import { getMarketValueDisclaimer } from '@/lib/pricing';
+import { formatSize } from '@/lib/sizes';
 import { cn, formatCurrency, formatGainLoss } from '@/lib/utils';
 
 /** Marks a price as the owner's own value; renders nothing for catalog prices. */
@@ -79,6 +81,7 @@ export function MarketValue({ price, gainLoss, condition, className }: MarketVal
 
 type CatalogMarketPricePreviewProps = {
   size?: number;
+  sizeSystem: SizeSystem;
   condition: SneakerCondition | string;
   variantPrices: VariantPrice[];
   purchasePrice?: number | null;
@@ -87,6 +90,7 @@ type CatalogMarketPricePreviewProps = {
 /** Live market price preview while adding a catalog sneaker. */
 export function CatalogMarketPricePreview({
   size,
+  sizeSystem,
   condition,
   variantPrices,
   purchasePrice,
@@ -97,10 +101,14 @@ export function CatalogMarketPricePreview({
     return <p className="text-sm text-muted-foreground">{t('marketValue.enterSize')}</p>;
   }
 
-  const matched = matchVariantPrice(size, variantPrices);
+  const matched = matchVariantPrice(size, sizeSystem, variantPrices);
 
   if (!matched) {
-    return <p className="text-sm text-muted-foreground">{t('marketValue.noPrice', { size })}</p>;
+    return (
+      <p className="text-sm text-muted-foreground">
+        {t('marketValue.noPrice', { size: formatSize(size, sizeSystem) })}
+      </p>
+    );
   }
 
   const gainLoss =

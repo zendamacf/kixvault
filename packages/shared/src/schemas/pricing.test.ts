@@ -7,12 +7,14 @@ describe('pricing schemas', () => {
       variantPriceSchema.parse({
         size: '10',
         sizeType: 'us m',
+        sizeSystem: 'mens',
         price: 250,
         variantId: 'variant-10',
       }),
     ).toEqual({
       size: '10',
       sizeType: 'us m',
+      sizeSystem: 'mens',
       price: 250,
       variantId: 'variant-10',
     });
@@ -39,6 +41,7 @@ describe('pricing schemas', () => {
           {
             size: '10',
             sizeType: 'us m',
+            sizeSystem: 'mens',
             price: 250,
             variantId: 'variant-10',
           },

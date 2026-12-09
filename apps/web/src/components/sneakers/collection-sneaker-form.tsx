@@ -97,6 +97,7 @@ export function CollectionSneakerForm({
   }, [suggestedSizeSystem, getFieldState, setValue]);
 
   const size = useWatch({ control, name: 'size' });
+  const sizeSystem = useWatch({ control, name: 'sizeSystem' });
   const condition = useWatch({ control, name: 'condition' });
   const purchasePrice = useWatch({ control, name: 'purchasePrice' });
 
@@ -134,6 +135,7 @@ export function CollectionSneakerForm({
       {variantPrices.length > 0 ? (
         <CatalogMarketPricePreview
           size={size}
+          sizeSystem={sizeSystem ?? 'mens'}
           condition={condition}
           variantPrices={variantPrices}
           purchasePrice={purchasePrice}

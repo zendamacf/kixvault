@@ -80,6 +80,7 @@ describe('catalogProductQueryOptions', () => {
             {
               size: '10',
               sizeType: 'us m',
+              sizeSystem: 'mens',
               price: 300,
               variantId: 'variant-10',
             },

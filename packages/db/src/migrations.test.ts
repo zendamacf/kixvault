@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
+import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { eq, sql } from 'drizzle-orm';
@@ -7,7 +8,14 @@ import { migrate } from 'drizzle-orm/postgres-js/migrator';
 import postgres from 'postgres';
 import journal from '../drizzle/meta/_journal.json';
 import * as schema from './schema';
-import { sneakers, users } from './schema';
+import {
+  catalogMarketPrices,
+  catalogProductCache,
+  priceSnapshots,
+  sneakers,
+  users,
+  wishlistItems,
+} from './schema';
 
 const databaseUrl = process.env.TEST_DATABASE_URL ?? null;
 
@@ -125,9 +133,108 @@ describe.skipIf(!databaseUrl)('migrations', () => {
     `;
 
     expect(columns.map((row) => [row.table_name, row.column_name, row.column_default])).toEqual([
+      ['catalog_market_prices', 'size_system', "'mens'::size_system"],
+      ['price_snapshots', 'size_system', "'mens'::size_system"],
       ['sneakers', 'size_system', "'mens'::size_system"],
       ['wishlist_items', 'target_size_system', "'mens'::size_system"],
     ]);
+  });
+
+  test("backfills women's-only releases to women's sizes and leaves other products alone", async () => {
+    const userId = `size-system-backfill-${crypto.randomUUID()}`;
+    const source = 'kicksdb:stockx';
+    const now = new Date();
+    const variant = (size: string, sizeType: string) => ({
+      size,
+      sizeType,
+      price: 200,
+      variantId: null,
+    });
+
+    await db
+      .insert(users)
+      .values({ id: userId, email: `${userId}@example.com`, passwordHash: 'h' });
+    await db.insert(catalogProductCache).values([
+      // Cached after #187 (the "W" stripped) and before it (raw labels).
+      {
+        catalogSource: source,
+        catalogId: 'womens-stripped',
+        sku: 'BACKFILL-W1',
+        variantPrices: [variant('8', 'us w'), variant('8.5', 'us w')],
+        fetchedAt: now,
+        expiresAt: now,
+      },
+      {
+        catalogSource: source,
+        catalogId: 'womens-raw',
+        sku: 'BACKFILL-W2',
+        variantPrices: [variant('8W', 'us w')],
+        fetchedAt: now,
+        expiresAt: now,
+      },
+      {
+        catalogSource: source,
+        catalogId: 'unisex',
+        sku: 'BACKFILL-U',
+        variantPrices: [variant('10', 'us m'), variant('8W', 'us w')],
+        fetchedAt: now,
+        expiresAt: now,
+      },
+    ]);
+
+    for (const sku of ['BACKFILL-W1', 'BACKFILL-W2', 'BACKFILL-U']) {
+      await db.insert(sneakers).values({
+        userId,
+        brand: 'Jordan',
+        model: 'Air Jordan 1',
+        size: '8',
+        condition: 'deadstock',
+        catalogSource: source,
+        sku,
+      });
+      await db.insert(wishlistItems).values({
+        userId,
+        brand: 'Jordan',
+        model: 'AJ1',
+        targetSize: '8',
+        catalogSource: source,
+        sku,
+      });
+      await db
+        .insert(catalogMarketPrices)
+        .values({ catalogSource: source, sku, size: '8', price: '200', pricedAt: now });
+      await db
+        .insert(priceSnapshots)
+        .values({ catalogSource: source, sku, size: '8', snapshotDate: now, price: '200' });
+    }
+
+    const backfill = readFileSync(
+      join(migrationsFolder, '0028_backfill_womens_only_size_system.sql'),
+      'utf8',
+    );
+    for (const statement of backfill.split('--> statement-breakpoint')) {
+      await client.unsafe(statement);
+    }
+
+    const systemsBySku = async (table: string, column: string) =>
+      Object.fromEntries(
+        (
+          await client.unsafe<{ sku: string; system: string }[]>(
+            `SELECT sku, ${column}::text AS system FROM ${table} WHERE sku LIKE 'BACKFILL-%'`,
+          )
+        ).map((row) => [row.sku, row.system]),
+      );
+    const expected = { 'BACKFILL-W1': 'womens', 'BACKFILL-W2': 'womens', 'BACKFILL-U': 'mens' };
+
+    expect(await systemsBySku('sneakers', 'size_system')).toEqual(expected);
+    expect(await systemsBySku('wishlist_items', 'target_size_system')).toEqual(expected);
+    expect(await systemsBySku('catalog_market_prices', 'size_system')).toEqual(expected);
+    expect(await systemsBySku('price_snapshots', 'size_system')).toEqual(expected);
+
+    await db.delete(users).where(eq(users.id, userId));
+    await client`DELETE FROM catalog_product_cache WHERE sku LIKE 'BACKFILL-%'`;
+    await client`DELETE FROM catalog_market_prices WHERE sku LIKE 'BACKFILL-%'`;
+    await client`DELETE FROM price_snapshots WHERE sku LIKE 'BACKFILL-%'`;
   });
 
   test('adds wear reminder settings with defaults', async () => {

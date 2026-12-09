@@ -42,6 +42,7 @@ async function loadPriceableSneakers(): Promise<PriceableRow[]> {
       catalogId: sneakers.catalogId,
       sku: sneakers.sku,
       size: sneakers.size,
+      sizeSystem: sneakers.sizeSystem,
     })
     .from(sneakers)
     .where(
@@ -57,6 +58,7 @@ async function loadPriceableSneakers(): Promise<PriceableRow[]> {
     catalogId: row.catalogId as string,
     sku: row.sku as string,
     size: row.size,
+    sizeSystem: row.sizeSystem,
   }));
 }
 
@@ -68,6 +70,7 @@ async function loadPriceableGrails(): Promise<PriceableRow[]> {
       catalogId: wishlistItems.catalogId,
       sku: wishlistItems.sku,
       size: wishlistItems.targetSize,
+      sizeSystem: wishlistItems.targetSizeSystem,
     })
     .from(wishlistItems)
     .where(
@@ -83,6 +86,7 @@ async function loadPriceableGrails(): Promise<PriceableRow[]> {
     catalogId: row.catalogId as string,
     sku: row.sku as string,
     size: row.size,
+    sizeSystem: row.sizeSystem,
   }));
 }
 

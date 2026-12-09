@@ -161,6 +161,7 @@ async function loadUserData(userId: string) {
     nickname: row.nickname,
     condition: row.condition,
     size: row.size,
+    sizeSystem: row.sizeSystem,
     sku: row.sku,
     catalogSource: row.catalogSource,
     purchaseDate: toDateString(row.purchaseDate),

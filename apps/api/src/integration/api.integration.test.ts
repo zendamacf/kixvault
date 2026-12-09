@@ -279,6 +279,169 @@ describe.skipIf(!testDatabaseUrl)('API integration', () => {
     }
   });
 
+  test("prices a unisex release's women's and youth pairs from their own sizes", async () => {
+    mockIsKicksdbConfigured.mockReturnValue(true);
+    mockGetStockxProduct.mockImplementation(() =>
+      Promise.resolve({
+        data: {
+          data: {
+            slug: 'unisex-release',
+            title: 'Air Jordan 1 Retro High OG',
+            brand: 'Jordan',
+            model: 'Air Jordan 1',
+            primary_title: 'Air Jordan 1 Retro High OG',
+            secondary_title: 'Chicago',
+            sku: 'UNISEX-1',
+            image: 'https://images.stockx.com/unisex.png',
+            gallery: [],
+            gallery_360: [],
+            traits: [],
+            variants: [
+              {
+                id: 'v-8',
+                size: '8',
+                size_type: 'us m',
+                prices: [{ price: 200, type: 'standard' }],
+              },
+              {
+                id: 'v-10',
+                size: '10',
+                size_type: 'us m',
+                prices: [{ price: 250, type: 'standard' }],
+              },
+              {
+                id: 'v-8w',
+                size: '8W',
+                size_type: 'us w',
+                prices: [{ price: 320, type: 'standard' }],
+              },
+              {
+                id: 'v-5y',
+                size: '5Y',
+                size_type: 'us',
+                prices: [{ price: 140, type: 'standard' }],
+              },
+            ],
+          },
+        },
+        error: null,
+        response: { status: 200 },
+      }),
+    );
+
+    const { cookie } = await registerTestUser(app, `unisex-${crypto.randomUUID()}@example.com`);
+    const addPair = async (size: number, sizeSystem?: string) => {
+      const response = await app.request('/api/sneakers/from-catalog', {
+        method: 'POST',
+        headers: { Cookie: cookie, 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          catalogSource: 'kicksdb:stockx',
+          catalogId: 'unisex-release',
+          size,
+          sizeSystem,
+          condition: 'deadstock',
+        }),
+      });
+      expect(response.status).toBe(201);
+      return (
+        (await response.json()) as {
+          sneaker: { id: string; sizeSystem: string; currentMarketPrice: number | null };
+        }
+      ).sneaker;
+    };
+
+    const mens = await addPair(8);
+    const womens = await addPair(8, 'womens');
+    const youth = await addPair(5, 'youth');
+
+    expect(mens).toMatchObject({ sizeSystem: 'mens', currentMarketPrice: 200 });
+    expect(womens).toMatchObject({ sizeSystem: 'womens', currentMarketPrice: 320 });
+    expect(youth).toMatchObject({ sizeSystem: 'youth', currentMarketPrice: 140 });
+
+    const historyResponse = await app.request(`/api/sneakers/${womens.id}/price-history`, {
+      headers: { Cookie: cookie },
+    });
+    const { history } = (await historyResponse.json()) as { history: Array<{ price: number }> };
+    expect(history.map((entry) => entry.price)).toEqual([320]);
+
+    // Moving a pair to another size system prices it right away.
+    const patchResponse = await app.request(`/api/sneakers/${womens.id}`, {
+      method: 'PATCH',
+      headers: { Cookie: cookie, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ sizeSystem: 'mens', size: 10 }),
+    });
+    const patched = (await patchResponse.json()) as {
+      sneaker: { sizeSystem: string; currentMarketPrice: number | null };
+    };
+    expect(patched.sneaker).toMatchObject({ sizeSystem: 'mens', currentMarketPrice: 250 });
+  });
+
+  test('grails without a size range over the main size system of their product', async () => {
+    mockIsKicksdbConfigured.mockReturnValue(true);
+    mockGetStockxProduct.mockImplementation(() =>
+      Promise.resolve({
+        data: {
+          data: {
+            slug: 'unisex-grail',
+            title: 'Air Jordan 4',
+            brand: 'Jordan',
+            model: 'Air Jordan 4',
+            primary_title: 'Air Jordan 4',
+            secondary_title: 'Bred',
+            sku: 'UNISEX-G',
+            image: 'https://images.stockx.com/grail.png',
+            gallery: [],
+            gallery_360: [],
+            traits: [],
+            variants: [
+              {
+                id: 'v-9',
+                size: '9',
+                size_type: 'us m',
+                prices: [{ price: 210, type: 'standard' }],
+              },
+              {
+                id: 'v-10',
+                size: '10',
+                size_type: 'us m',
+                prices: [{ price: 260, type: 'standard' }],
+              },
+              {
+                id: 'v-7w',
+                size: '7W',
+                size_type: 'us w',
+                prices: [{ price: 900, type: 'standard' }],
+              },
+            ],
+          },
+        },
+        error: null,
+        response: { status: 200 },
+      }),
+    );
+
+    const { cookie } = await registerTestUser(app, `range-${crypto.randomUUID()}@example.com`);
+    const response = await app.request('/api/wishlist/from-catalog', {
+      method: 'POST',
+      headers: { Cookie: cookie, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ catalogSource: 'kicksdb:stockx', catalogId: 'unisex-grail' }),
+    });
+    expect(response.status).toBe(201);
+    const { item } = (await response.json()) as {
+      item: { id: string; targetSizeSystem: string; priceRange: { low: number; high: number } };
+    };
+    expect(item.targetSizeSystem).toBe('mens');
+    expect(item.priceRange).toEqual({ low: 210, high: 260 });
+
+    const historyResponse = await app.request(`/api/wishlist/${item.id}/price-history`, {
+      headers: { Cookie: cookie },
+    });
+    const { rangeHistory } = (await historyResponse.json()) as {
+      rangeHistory: Array<{ low: number; high: number }>;
+    };
+    expect(rangeHistory.map(({ low, high }) => ({ low, high }))).toEqual([{ low: 210, high: 260 }]);
+  });
+
   test("POST /api/sneakers/from-catalog defaults a women's-only release to women's sizes", async () => {
     mockIsKicksdbConfigured.mockReturnValue(true);
     mockGetStockxProduct.mockImplementation(() =>
