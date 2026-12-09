@@ -1,5 +1,6 @@
 import { Link } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
+import { ManualPriceTag } from '@/components/sneakers/market-value';
 import { SneakerThumbnail } from '@/components/sneakers/sneaker-thumbnail';
 import type { Sneaker } from '@/lib/queries';
 import { cn, formatCurrency, formatDate, formatGainLoss } from '@/lib/utils';
@@ -57,6 +58,7 @@ export function SneakerCard({ sneaker, sortField }: SneakerCardProps) {
               <span className="font-heading text-xl leading-none font-semibold tracking-tight">
                 {formatCurrency(sneaker.currentMarketPrice)}
               </span>
+              <ManualPriceTag source={sneaker.marketPriceSource} />
               {sneaker.gainLoss != null ? (
                 <span
                   className={cn(

@@ -29,10 +29,12 @@ const sneakerCatalogFields = {
   description: z.string().trim().max(5000).optional().nullable(),
 } as const;
 
-const optionalNumericField = z.preprocess(
-  (value) => (value === '' ? undefined : value),
-  z.coerce.number().nonnegative().optional().nullable(),
-);
+/** An optional amount from a form or JSON: an empty string counts as omitted, `null` clears it. */
+function optionalAmountField<T extends z.ZodType>(amount: T) {
+  return z.preprocess((value) => (value === '' ? undefined : value), amount.optional().nullable());
+}
+
+const optionalNumericField = optionalAmountField(z.coerce.number().nonnegative());
 
 export const createSneakerSchema = z.object({
   brand: z.string().trim().min(1).max(100),
@@ -46,7 +48,10 @@ export const createSneakerSchema = z.object({
   ...sneakerCatalogFields,
 });
 
-export const updateSneakerSchema = createSneakerSchema.partial();
+export const updateSneakerSchema = createSneakerSchema.partial().extend({
+  /** The owner's own value in USD, used when the catalog has no market price. Set when editing. */
+  manualMarketValue: optionalAmountField(z.coerce.number().positive()),
+});
 
 export const createSneakerFromCatalogSchema = z.object({
   catalogSource: z.enum(catalogSources),

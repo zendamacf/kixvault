@@ -41,6 +41,8 @@ function retiredSneaker(overrides: Partial<Sneaker> = {}): Sneaker {
     description: null,
     currentMarketPrice: null,
     pricedAt: null,
+    marketPriceSource: null,
+    manualMarketValue: null,
     gainLoss: null,
     wearCount: 2,
     costPerWear: null,

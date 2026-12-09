@@ -2,6 +2,7 @@ import type {
   DepartureType,
   GrailPricingFields,
   SneakerCondition,
+  SneakerPricingFields,
   SneakerStatus,
   WishlistPriority,
 } from '@kixvault/shared';
@@ -9,7 +10,7 @@ import { keepPreviousData, queryOptions } from '@tanstack/react-query';
 import { i18n } from '@/i18n';
 import { api } from './api';
 
-export type Sneaker = {
+export type Sneaker = SneakerPricingFields & {
   id: string;
   userId: string;
   brand: string;
@@ -31,9 +32,8 @@ export type Sneaker = {
   catalogUrl: string | null;
   releaseDate: string | null;
   description: string | null;
-  currentMarketPrice: number | null;
-  pricedAt: string | null;
-  gainLoss: number | null;
+  /** The owner's own value in USD, shown in the edit form; the price in use is `currentMarketPrice`. */
+  manualMarketValue: number | null;
   wearCount: number;
   /** Purchase price divided by wears. Null when unknown, never worn, or retired. */
   costPerWear: number | null;

@@ -26,15 +26,14 @@ export const statsRoutes = new Hono<ApiEnv>()
       0,
     );
     const marketPrices = await getMarketPricesForSneakers(rows);
-    const { totalMarketValue, totalGainLoss } = computeCollectionMarketStats(rows, marketPrices);
+    const marketStats = computeCollectionMarketStats(rows, marketPrices);
 
     return c.json({
       stats: {
         count,
         totalSpend,
         avgSpend: count > 0 ? totalSpend / count : 0,
-        totalMarketValue,
-        totalGainLoss,
+        ...marketStats,
       },
     });
   })

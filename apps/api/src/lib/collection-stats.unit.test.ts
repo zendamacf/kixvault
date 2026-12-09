@@ -45,13 +45,49 @@ describe('computeCollectionMarketStats', () => {
     ] as const;
 
     const prices = new Map([
-      ['kicksdb:stockx:SKU-1:10', { price: 250, pricedAt: new Date(), currency: 'USD' }],
-      ['kicksdb:stockx:SKU-2:11', { price: 180, pricedAt: new Date(), currency: 'USD' }],
+      [
+        'kicksdb:stockx:SKU-1:10',
+        { price: 250, pricedAt: new Date(), currency: 'USD', source: 'catalog' as const },
+      ],
+      [
+        'kicksdb:stockx:SKU-2:11',
+        { price: 180, pricedAt: new Date(), currency: 'USD', source: 'catalog' as const },
+      ],
     ]);
 
     expect(computeCollectionMarketStats([...rows] as never, prices)).toEqual({
       totalMarketValue: 430,
       totalGainLoss: 80,
+      manualValueCount: 0,
+      manualValueTotal: 0,
+    });
+  });
+
+  test('counts manual market values for pairs without a catalog price', () => {
+    const rows = [
+      {
+        catalogSource: 'kicksdb:stockx',
+        sku: 'SKU-1',
+        size: '12',
+        purchasePrice: '120.00',
+        manualMarketValue: '170.00',
+        manualMarketValueSetAt: new Date('2026-12-10T00:00:00.000Z'),
+      },
+      {
+        catalogSource: null,
+        sku: null,
+        size: '9',
+        purchasePrice: null,
+        manualMarketValue: '90.00',
+        manualMarketValueSetAt: new Date('2026-12-10T00:00:00.000Z'),
+      },
+    ];
+
+    expect(computeCollectionMarketStats(rows as never, new Map())).toEqual({
+      totalMarketValue: 260,
+      totalGainLoss: 50,
+      manualValueCount: 2,
+      manualValueTotal: 260,
     });
   });
 
@@ -69,6 +105,8 @@ describe('computeCollectionMarketStats', () => {
     expect(computeCollectionMarketStats([...rows], new Map())).toEqual({
       totalMarketValue: null,
       totalGainLoss: null,
+      manualValueCount: 0,
+      manualValueTotal: 0,
     });
   });
 });

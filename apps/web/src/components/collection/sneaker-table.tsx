@@ -1,5 +1,6 @@
 import { Link } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
+import { ManualPriceTag } from '@/components/sneakers/market-value';
 import { SneakerThumbnail } from '@/components/sneakers/sneaker-thumbnail';
 import { Skeleton } from '@/components/ui/skeleton';
 import type { Sneaker } from '@/lib/queries';
@@ -112,6 +113,7 @@ export function SneakerTable({ sneakers, sortField }: SneakerTableProps) {
                   {sneaker.currentMarketPrice != null
                     ? formatCurrency(sneaker.currentMarketPrice)
                     : t('common.emptyValue')}
+                  <ManualPriceTag source={sneaker.marketPriceSource} className="ml-1.5" />
                 </td>
                 <td
                   className={cn(

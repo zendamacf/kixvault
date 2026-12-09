@@ -111,6 +111,12 @@ export const sneakers = pgTable(
     /** Only for sold and traded pairs. */
     salePrice: numeric('sale_price', { precision: 10, scale: 2 }),
     departureNotes: text('departure_notes'),
+    /** The owner's own value in USD, used when the catalog has no market price for the pair. */
+    manualMarketValue: numeric('manual_market_value', { precision: 10, scale: 2 }),
+    manualMarketValueSetAt: timestamp('manual_market_value_set_at', {
+      withTimezone: true,
+      mode: 'date',
+    }),
     /** When the daily job last sent a wear reminder for this pair. */
     lastWearReminderAt: timestamp('last_wear_reminder_at', { withTimezone: true, mode: 'date' }),
     searchVector: tsvector('search_vector')

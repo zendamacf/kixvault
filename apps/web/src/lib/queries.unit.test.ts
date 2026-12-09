@@ -47,6 +47,8 @@ describe('statsQueryOptions', () => {
             avgSpend: 180,
             totalMarketValue: 400,
             totalGainLoss: 40,
+            manualValueCount: 0,
+            manualValueTotal: 0,
           },
         }),
     });
@@ -63,6 +65,8 @@ describe('statsQueryOptions', () => {
         avgSpend: 180,
         totalMarketValue: 400,
         totalGainLoss: 40,
+        manualValueCount: 0,
+        manualValueTotal: 0,
       },
     });
   });

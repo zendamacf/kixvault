@@ -11,8 +11,13 @@ mock.module('./env', () => ({
 
 import type { StockXProduct } from '@kicksdb/sdk';
 
-const { computeGainLoss, computePriceRange, extractVariantPrices, normalizeMarketPrice } =
-  await import('./pricing');
+const {
+  computeGainLoss,
+  computePriceRange,
+  extractVariantPrices,
+  getMarketPriceForSneaker,
+  normalizeMarketPrice,
+} = await import('./pricing');
 
 const stockxProductWithPrices = {
   slug: 'air-jordan-1-chicago',
@@ -89,6 +94,54 @@ describe('extractVariantPrices', () => {
     expect(extractVariantPrices(womensOnly)).toEqual([
       { size: '13', sizeType: 'us w', price: 450, variantId: 'variant-13w' },
     ]);
+  });
+});
+
+describe('getMarketPriceForSneaker', () => {
+  const setAt = new Date('2026-12-10T00:00:00.000Z');
+  const catalogPrice = {
+    price: 250,
+    pricedAt: new Date('2026-12-07T00:00:00.000Z'),
+    currency: 'USD',
+    source: 'catalog' as const,
+  };
+  const prices = new Map([['kicksdb:stockx:SKU-1:10', catalogPrice]]);
+  const pair = { catalogSource: 'kicksdb:stockx', sku: 'SKU-1', size: '10' };
+
+  test('prefers the catalog price over a manual value', () => {
+    expect(
+      getMarketPriceForSneaker(
+        { ...pair, manualMarketValue: '170.00', manualMarketValueSetAt: setAt },
+        prices,
+      ),
+    ).toBe(catalogPrice);
+  });
+
+  test('falls back to the manual value, also for pairs without a catalog link', () => {
+    const manual = { price: 170, pricedAt: setAt, currency: 'USD', source: 'manual' };
+
+    expect(
+      getMarketPriceForSneaker(
+        { ...pair, size: '12', manualMarketValue: '170.00', manualMarketValueSetAt: setAt },
+        prices,
+      ),
+    ).toEqual(manual);
+    expect(
+      getMarketPriceForSneaker(
+        {
+          catalogSource: null,
+          sku: null,
+          size: '9',
+          manualMarketValue: '170.00',
+          manualMarketValueSetAt: setAt,
+        },
+        prices,
+      ),
+    ).toEqual(manual);
+  });
+
+  test('returns null without a catalog price or manual value', () => {
+    expect(getMarketPriceForSneaker({ ...pair, size: '12' }, prices)).toBeNull();
   });
 });
 

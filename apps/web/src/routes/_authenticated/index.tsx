@@ -120,6 +120,8 @@ function CollectionPage() {
         avgSpend={statsData?.stats.avgSpend}
         totalMarketValue={statsData?.stats.totalMarketValue}
         totalGainLoss={statsData?.stats.totalGainLoss}
+        manualValueCount={statsData?.stats.manualValueCount}
+        manualValueTotal={statsData?.stats.manualValueTotal}
         isLoading={statsLoading}
       />
 

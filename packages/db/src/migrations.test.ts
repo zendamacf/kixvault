@@ -94,6 +94,8 @@ describe.skipIf(!databaseUrl)('migrations', () => {
       'description',
       'id',
       'last_wear_reminder_at',
+      'manual_market_value',
+      'manual_market_value_set_at',
       'model',
       'nickname',
       'notes',

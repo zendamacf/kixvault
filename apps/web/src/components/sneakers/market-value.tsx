@@ -1,8 +1,37 @@
-import { matchVariantPrice, type SneakerCondition, type VariantPrice } from '@kixvault/shared';
+import {
+  type MarketPriceSource,
+  matchVariantPrice,
+  type SneakerCondition,
+  type VariantPrice,
+} from '@kixvault/shared';
 import { useTranslation } from 'react-i18next';
 import { inputAmountToUsd } from '@/lib/currency';
 import { getMarketValueDisclaimer } from '@/lib/pricing';
 import { cn, formatCurrency, formatGainLoss } from '@/lib/utils';
+
+/** Marks a price as the owner's own value; renders nothing for catalog prices. */
+export function ManualPriceTag({
+  source,
+  className,
+}: {
+  source: MarketPriceSource | null;
+  className?: string;
+}) {
+  const { t } = useTranslation();
+
+  if (source !== 'manual') {
+    return null;
+  }
+
+  return (
+    <span
+      className={cn('text-xs text-muted-foreground', className)}
+      title={t('marketValue.manualLabel')}
+    >
+      {t('marketValue.manual')}
+    </span>
+  );
+}
 
 type MarketValueProps = {
   price: number | null;

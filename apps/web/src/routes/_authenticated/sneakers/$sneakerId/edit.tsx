@@ -1,4 +1,4 @@
-import type { CreateSneakerInput, SneakerCondition, UpdateSneakerInput } from '@kixvault/shared';
+import type { SneakerCondition, UpdateSneakerInput } from '@kixvault/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { createFileRoute, useNavigate } from '@tanstack/react-router';
 import { useState } from 'react';
@@ -107,12 +107,14 @@ function EditSneakerPage() {
           }}
           submitLabel={t('common.saveChanges')}
           isSubmitting={updateMutation.isPending}
+          showManualMarketValue
           defaultValues={{
             size: sneaker.size,
             condition: sneaker.condition as SneakerCondition,
             purchasePrice: sneaker.purchasePrice,
             purchaseDate: sneaker.purchaseDate ?? '',
             notes: sneaker.notes,
+            manualMarketValue: sneaker.manualMarketValue,
           }}
           onSubmit={async (values) => {
             await updateMutation.mutateAsync(values);
@@ -122,6 +124,7 @@ function EditSneakerPage() {
         <ManualSneakerForm
           submitLabel={t('common.saveChanges')}
           isSubmitting={updateMutation.isPending}
+          showManualMarketValue
           defaultValues={{
             brand: sneaker.brand,
             model: sneaker.model,
@@ -132,9 +135,10 @@ function EditSneakerPage() {
             purchasePrice: sneaker.purchasePrice,
             purchaseDate: sneaker.purchaseDate ?? '',
             notes: sneaker.notes,
+            manualMarketValue: sneaker.manualMarketValue,
           }}
           onSubmit={async (values) => {
-            await updateMutation.mutateAsync(values as CreateSneakerInput);
+            await updateMutation.mutateAsync(values);
           }}
         />
       )}

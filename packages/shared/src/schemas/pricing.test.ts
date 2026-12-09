@@ -55,6 +55,8 @@ describe('pricing schemas', () => {
         avgSpend: 150,
         totalMarketValue: 250,
         totalGainLoss: 50,
+        manualValueCount: 1,
+        manualValueTotal: 90,
       }),
     ).toEqual({
       count: 2,
@@ -62,6 +64,8 @@ describe('pricing schemas', () => {
       avgSpend: 150,
       totalMarketValue: 250,
       totalGainLoss: 50,
+      manualValueCount: 1,
+      manualValueTotal: 90,
     });
   });
 });

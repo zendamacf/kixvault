@@ -1,8 +1,15 @@
-import type { SneakerCondition } from '@kixvault/shared';
+import type { MarketPriceSource, SneakerCondition } from '@kixvault/shared';
 import { i18n } from '@/i18n';
 
-export function getMarketValueDisclaimer(condition: SneakerCondition | string): string | null {
-  if (condition !== 'deadstock') {
+/**
+ * The note that market prices are for deadstock pairs. Left out for deadstock pairs, and for the
+ * owner's own value, which already reflects the pair's condition.
+ */
+export function getMarketValueDisclaimer(
+  condition: SneakerCondition | string,
+  source?: MarketPriceSource | null,
+): string | null {
+  if (condition !== 'deadstock' && source !== 'manual') {
     return i18n.t('pricing.deadstockDisclaimer');
   }
 
