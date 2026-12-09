@@ -198,6 +198,24 @@
     "worn": "Worn",
     "beat": "Beat"
   },
+  "sizeSystem": {
+    "label": "Size system",
+    "option": {
+      "mens": "Men's",
+      "womens": "Women's",
+      "youth": "Youth"
+    },
+    "short": {
+      "mens": "{{size}}",
+      "womens": "{{size}}W",
+      "youth": "{{size}}Y"
+    },
+    "long": {
+      "mens": "{{size}}",
+      "womens": "{{size}} (Women's)",
+      "youth": "{{size}} (Youth)"
+    }
+  },
   "priority": {
     "low": "Low priority",
     "medium": "Medium priority",

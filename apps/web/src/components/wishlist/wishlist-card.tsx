@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { SneakerThumbnail } from '@/components/sneakers/sneaker-thumbnail';
 import { WishlistPriorityBadge } from '@/components/wishlist/wishlist-priority-badge';
 import type { WishlistItem } from '@/lib/queries';
+import { formatSize } from '@/lib/sizes';
 import { formatCurrency } from '@/lib/utils';
 
 type WishlistCardProps = {
@@ -58,7 +59,9 @@ function GrailPrice({ item }: WishlistCardProps) {
           </p>
         ) : null}
         <p className="ml-auto text-sm whitespace-nowrap text-muted-foreground">
-          {t('wishlist.card.size', { size: item.targetSize })}
+          {t('wishlist.card.size', {
+            size: formatSize(item.targetSize, item.targetSizeSystem),
+          })}
         </p>
       </div>
     );

@@ -110,6 +110,7 @@ function EditSneakerPage() {
           showManualMarketValue
           defaultValues={{
             size: sneaker.size,
+            sizeSystem: sneaker.sizeSystem,
             condition: sneaker.condition as SneakerCondition,
             purchasePrice: sneaker.purchasePrice,
             purchaseDate: sneaker.purchaseDate ?? '',
@@ -131,6 +132,7 @@ function EditSneakerPage() {
             colorway: sneaker.colorway,
             nickname: sneaker.nickname,
             size: sneaker.size,
+            sizeSystem: sneaker.sizeSystem,
             condition: sneaker.condition as SneakerCondition,
             purchasePrice: sneaker.purchasePrice,
             purchaseDate: sneaker.purchaseDate ?? '',

@@ -6,6 +6,7 @@ import { SneakerThumbnail } from '@/components/sneakers/sneaker-thumbnail';
 import { Button } from '@/components/ui/button';
 import { formatDepartureDate, formatDepartureType } from '@/lib/departure';
 import type { Sneaker } from '@/lib/queries';
+import { formatSize } from '@/lib/sizes';
 import { cn, formatCurrency, formatGainLoss } from '@/lib/utils';
 
 type HistoryRowProps = {
@@ -45,7 +46,7 @@ export function HistoryRow({ sneaker, onRestore, isRestoring }: HistoryRowProps)
           <span className="block truncate text-sm text-muted-foreground">
             {subtitle}
             {' · '}
-            {t('common.size', { size: sneaker.size })}
+            {t('common.size', { size: formatSize(sneaker.size, sneaker.sizeSystem) })}
           </span>
         </span>
       </Link>

@@ -31,6 +31,7 @@ export function formatWishlistItem(row: WishlistRow, pricing: GrailPricingFields
     model: row.model,
     colorway: row.colorway,
     targetSize: parseTargetSize(row.targetSize),
+    targetSizeSystem: row.targetSizeSystem,
     priority: row.priority,
     notes: row.notes,
     sku: row.sku,

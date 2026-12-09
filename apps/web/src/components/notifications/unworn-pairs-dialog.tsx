@@ -12,6 +12,7 @@ import {
 } from '@/components/ui/dialog';
 import { Skeleton } from '@/components/ui/skeleton';
 import { type Sneaker, sneakersQueryOptions } from '@/lib/queries';
+import { formatSize } from '@/lib/sizes';
 import { formatDate } from '@/lib/utils';
 import { parseIsoDate } from '@/lib/wears';
 
@@ -85,7 +86,7 @@ export function UnwornPairsDialog({ open, onOpenChange, sneakerIds }: UnwornPair
                         ? `"${pair.nickname}"`
                         : pair.colorway || t('common.noColorway')}
                       {' · '}
-                      {t('common.size', { size: pair.size })}
+                      {t('common.size', { size: formatSize(pair.size, pair.sizeSystem) })}
                     </p>
                   </div>
                   <p className="shrink-0 text-right text-xs text-muted-foreground">

@@ -3,6 +3,7 @@ import { wishlistItems } from '@kixvault/db';
 import {
   createWishlistFromCatalogSchema,
   createWishlistItemSchema,
+  inferSizeSystem,
   moveWishlistToCollectionSchema,
   updateWishlistItemSchema,
 } from '@kixvault/shared';
@@ -83,6 +84,7 @@ export const wishlistRoutes = new Hono<ApiEnv>()
             colorway: catalogProduct.colorway,
             nickname: catalogProduct.nickname,
             targetSize: input.targetSize?.toString() ?? null,
+            targetSizeSystem: input.targetSizeSystem ?? inferSizeSystem(variantPrices),
             priority: input.priority,
             notes: input.notes ?? null,
             sku: catalogProduct.sku,
@@ -136,6 +138,7 @@ export const wishlistRoutes = new Hono<ApiEnv>()
         model: input.model,
         colorway: input.colorway ?? null,
         targetSize: input.targetSize?.toString() ?? null,
+        targetSizeSystem: input.targetSizeSystem,
         priority: input.priority,
         notes: input.notes ?? null,
         sku: input.sku ?? null,

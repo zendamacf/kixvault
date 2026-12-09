@@ -28,6 +28,7 @@ function retiredSneaker(overrides: Partial<Sneaker> = {}): Sneaker {
     colorway: 'Panda',
     nickname: null,
     size: 10,
+    sizeSystem: 'mens',
     condition: 'worn',
     purchasePrice: 180,
     purchaseDate: '2024-06-15',

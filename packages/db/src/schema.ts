@@ -28,6 +28,12 @@ export type DepartureType = (typeof departureTypes)[number];
 
 export const departureTypeEnum = pgEnum('departure_type', departureTypes);
 
+/** The US size scale a size is in: men's (the default), women's, or youth (grade school). */
+export const sizeSystems = ['mens', 'womens', 'youth'] as const;
+export type SizeSystem = (typeof sizeSystems)[number];
+
+export const sizeSystemEnum = pgEnum('size_system', sizeSystems);
+
 export const users = pgTable('users', {
   id: text('id').primaryKey(),
   email: text('email').notNull().unique(),
@@ -95,6 +101,7 @@ export const sneakers = pgTable(
     model: text('model').notNull(),
     colorway: text('colorway'),
     size: numeric('size', { precision: 4, scale: 1 }).notNull(),
+    sizeSystem: sizeSystemEnum('size_system').notNull().default('mens'),
     condition: sneakerConditionEnum('condition').notNull(),
     purchasePrice: numeric('purchase_price', { precision: 10, scale: 2 }),
     purchaseDate: date('purchase_date', { mode: 'date' }),
@@ -239,6 +246,7 @@ export const wishlistItems = pgTable(
     model: text('model').notNull(),
     colorway: text('colorway'),
     targetSize: numeric('target_size', { precision: 4, scale: 1 }),
+    targetSizeSystem: sizeSystemEnum('target_size_system').notNull().default('mens'),
     priority: wishlistPriorityEnum('priority').notNull().default('medium'),
     notes: text('notes'),
     sku: text('sku'),

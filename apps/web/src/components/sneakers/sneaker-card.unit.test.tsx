@@ -34,6 +34,7 @@ const sneaker: Sneaker = {
   colorway: 'Anniversary Red',
   nickname: null,
   size: 10,
+  sizeSystem: 'mens',
   condition: 'deadstock',
   purchasePrice: 180,
   purchaseDate: '2024-06-15',

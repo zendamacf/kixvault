@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { departureTypes, sneakerConditions } from '../types';
+import { departureTypes, sizeSystems, sneakerConditions } from '../types';
 import { catalogSources } from './catalog';
 import { isWearDateAllowed } from './wear';
 
@@ -36,11 +36,18 @@ function optionalAmountField<T extends z.ZodType>(amount: T) {
 
 const optionalNumericField = optionalAmountField(z.coerce.number().nonnegative());
 
+/**
+ * Omitted means unchanged on update, and on create men's (or, from the catalog, what the
+ * product's sizes suggest). No default, so a PATCH never resets it.
+ */
+export const sizeSystemField = z.enum(sizeSystems).optional();
+
 export const createSneakerSchema = z.object({
   brand: z.string().trim().min(1).max(100),
   model: z.string().trim().min(1).max(100),
   colorway: z.string().trim().max(100).optional().nullable(),
   size: z.coerce.number().positive().max(99),
+  sizeSystem: sizeSystemField,
   condition: z.enum(sneakerConditions),
   purchasePrice: optionalNumericField,
   purchaseDate: dateField,
@@ -57,6 +64,7 @@ export const createSneakerFromCatalogSchema = z.object({
   catalogSource: z.enum(catalogSources),
   catalogId: z.string().trim().min(1).max(200),
   size: z.coerce.number().positive().max(99),
+  sizeSystem: sizeSystemField,
   condition: z.enum(sneakerConditions),
   purchasePrice: optionalNumericField,
   purchaseDate: dateField,

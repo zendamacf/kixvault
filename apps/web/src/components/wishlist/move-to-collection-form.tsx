@@ -2,6 +2,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import {
   type MoveWishlistToCollectionInput,
   moveWishlistToCollectionSchema,
+  type SizeSystem,
 } from '@kixvault/shared';
 import type { Control, FieldErrors, UseFormRegister } from 'react-hook-form';
 import { useForm } from 'react-hook-form';
@@ -33,6 +34,8 @@ type FormValues = z.infer<typeof formSchema>;
 type MoveToCollectionFormProps = {
   /** The grail's size, used as the starting size of the new pair. */
   defaultSize?: number | null;
+  /** The grail's size system, used as the starting size system of the new pair. */
+  defaultSizeSystem?: SizeSystem;
   isSubmitting?: boolean;
   onSubmit: (values: MoveWishlistToCollectionInput) => Promise<void>;
 };
@@ -40,6 +43,7 @@ type MoveToCollectionFormProps = {
 /** Converts a grail into an owned pair in the vault. */
 export function MoveToCollectionForm({
   defaultSize,
+  defaultSizeSystem = 'mens',
   isSubmitting = false,
   onSubmit,
 }: MoveToCollectionFormProps) {
@@ -53,6 +57,7 @@ export function MoveToCollectionForm({
     resolver: zodResolver(formSchema),
     defaultValues: {
       ...(defaultSize != null ? { size: defaultSize } : {}),
+      sizeSystem: defaultSizeSystem,
       condition: 'deadstock',
       purchaseDate: '',
       notes: '',
@@ -65,6 +70,7 @@ export function MoveToCollectionForm({
       onSubmit={handleSubmit(async (values) => {
         await onSubmit({
           size: values.size,
+          sizeSystem: values.sizeSystem,
           condition: values.condition,
           purchasePrice:
             values.purchasePrice != null ? inputAmountToUsd(values.purchasePrice) : null,

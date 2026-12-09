@@ -14,6 +14,7 @@ import { WishlistManualForm } from '@/components/wishlist/wishlist-manual-form';
 import { api, parseApiError } from '@/lib/api';
 import { celebrate } from '@/lib/celebrate';
 import { wishlistItemQueryOptions, wishlistPriceHistoryQueryOptions } from '@/lib/queries';
+import { formatSize } from '@/lib/sizes';
 import { showGrailClearedToast } from '@/lib/wishlist';
 
 export const Route = createFileRoute('/_authenticated/grails/$itemId/edit')({
@@ -148,6 +149,7 @@ function EditGrailPage() {
           model: item.model,
           colorway: item.colorway,
           targetSize: item.targetSize,
+          targetSizeSystem: item.targetSizeSystem,
           priority: item.priority,
           notes: item.notes,
         }}
@@ -164,7 +166,9 @@ function EditGrailPage() {
             </h2>
             <p className="text-sm text-muted-foreground">
               {item.targetSize != null
-                ? t('grails.edit.priceHistoryDescription', { size: item.targetSize })
+                ? t('grails.edit.priceHistoryDescription', {
+                    size: formatSize(item.targetSize, item.targetSizeSystem),
+                  })
                 : t('grails.edit.priceRangeHistoryDescription')}
             </p>
           </div>
@@ -180,8 +184,9 @@ function EditGrailPage() {
 
       {/* Remount when the saved size changes so the move form picks it up as its default. */}
       <MoveToCollectionForm
-        key={item.targetSize ?? 'no-size'}
+        key={`${item.targetSize ?? 'no-size'}-${item.targetSizeSystem}`}
         defaultSize={item.targetSize}
+        defaultSizeSystem={item.targetSizeSystem}
         isSubmitting={moveMutation.isPending}
         onSubmit={async (values) => {
           await moveMutation.mutateAsync(values);

@@ -13,6 +13,7 @@ import {
 import { Input } from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/skeleton';
 import { type Sneaker, sneakersQueryOptions } from '@/lib/queries';
+import { formatSize } from '@/lib/sizes';
 import { cn, formatCondition } from '@/lib/utils';
 import { useLogWear } from '@/lib/wear-actions';
 import {
@@ -186,7 +187,7 @@ export function QuickLogDialog({ open, onOpenChange, date }: QuickLogDialogProps
                     ? `"${sneaker.nickname}"`
                     : sneaker.colorway || t('common.noColorway')}
                   {' · '}
-                  {t('common.size', { size: sneaker.size })}
+                  {t('common.size', { size: formatSize(sneaker.size, sneaker.sizeSystem) })}
                 </p>
               </div>
               <div className="shrink-0 text-right text-xs text-muted-foreground">
