@@ -356,7 +356,6 @@
       "description": "What buying every grail on your list would cost, week by week.",
       "confirmed": "Grails with a size",
       "range": "All grails",
-      "confirmedLegend": "Grails with a size",
       "rangeLegend": "All grails, from cheapest to priciest size for grails without one",
       "empty": "This appears once market prices are recorded for your grails.",
       "footnote": "Based on {{tracked}} of {{total}} grails. Grails without catalog pricing are left out."

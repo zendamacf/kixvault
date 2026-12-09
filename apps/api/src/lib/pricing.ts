@@ -261,7 +261,8 @@ function getSnapshotDate(): Date {
   return new Date(`${new Date().toISOString().slice(0, 10)}T00:00:00.000Z`);
 }
 
-export async function storeMarketPriceAndSnapshot(input: {
+/** Upserts the current market price for one size. Returns false when the price is unusable. */
+async function storeMarketPrice(input: {
   catalogSource: CatalogSource;
   sku: string;
   size: number;
@@ -304,18 +305,6 @@ export async function storeMarketPriceAndSnapshot(input: {
       },
     });
 
-  await db
-    .insert(priceSnapshots)
-    .values({
-      catalogSource: input.catalogSource,
-      sku: input.sku,
-      size: sizeValue,
-      snapshotDate: getSnapshotDate(),
-      price: price.toString(),
-      currency,
-    })
-    .onConflictDoNothing();
-
   return true;
 }
 
@@ -331,8 +320,11 @@ async function storeVariantSnapshots(input: {
   for (const variant of input.variantPrices) {
     const price = normalizeMarketPrice(variant.price);
 
-    if (price !== null && isTrackableSize(variant.size)) {
-      bySize.set(normalizeSizeValue(variant.size), price);
+    const size = normalizeSizeValue(variant.size);
+
+    // Keep the first listing of a size, the one `matchVariantPrice` uses for market prices.
+    if (price !== null && isTrackableSize(variant.size) && !bySize.has(size)) {
+      bySize.set(size, price);
     }
   }
 
@@ -357,7 +349,8 @@ async function storeVariantSnapshots(input: {
 
 /**
  * Stores what a fetch of a product's prices tells us: a snapshot for every trackable size, and
- * the current market price for each of `sizes` (the sizes pairs or grails are tracking).
+ * the current market price for each of `sizes` (the sizes pairs or grails are tracking). The
+ * snapshots cover those sizes too: a size only gets a price from a numeric, trackable listing.
  * Returns how many of `sizes` got a market price.
  */
 export async function storeProductPrices(input: {
@@ -375,7 +368,7 @@ export async function storeProductPrices(input: {
 
     if (
       matchedPrice &&
-      (await storeMarketPriceAndSnapshot({
+      (await storeMarketPrice({
         catalogSource: input.catalogSource,
         sku: input.sku,
         size,

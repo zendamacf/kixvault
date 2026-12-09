@@ -1,9 +1,10 @@
 import type { GrailListCostPoint } from '@kixvault/shared';
 import { useTranslation } from 'react-i18next';
-import { Area, Line } from 'recharts';
+import { Line } from 'recharts';
 import type { ChartConfig } from '@/components/ui/chart';
 import { RANGE_LINE_DASH } from '@/lib/pricing';
 import { formatCurrency } from '@/lib/utils';
+import { rangeBandSeries, withRange } from './range-band';
 import { ValueOverTimeChart } from './value-over-time-chart';
 
 /**
@@ -18,19 +19,11 @@ export function GrailListCostChart({ data }: { data: GrailListCostPoint[] }) {
   const config = {
     range: { label: t('charts.grailListCost'), color: 'var(--chart-2)' },
   } satisfies ChartConfig;
-  const chartData = data.map((point) => ({ ...point, range: [point.low, point.high] }));
-  const lineProps = {
-    type: 'monotone',
-    stroke: 'var(--color-range)',
-    dot: false,
-    tooltipType: 'none',
-    isAnimationActive: false,
-  } as const;
 
   return (
     <div className="space-y-3">
       <ValueOverTimeChart
-        data={chartData}
+        data={withRange(data)}
         config={config}
         ariaLabel={t('charts.grailListCostOverTime')}
         tooltipRows={(point) => [
@@ -55,26 +48,22 @@ export function GrailListCostChart({ data }: { data: GrailListCostPoint[] }) {
             : []),
         ]}
       >
-        {/* Faint band between the dashed lines; it also carries the tooltip. */}
-        <Area
-          dataKey="range"
-          type="monotone"
-          stroke="none"
-          fill="var(--color-range)"
-          fillOpacity={hasRange ? 0.08 : 0}
-          isAnimationActive={false}
-        />
-        {hasRange ? (
-          <Line {...lineProps} dataKey="low" strokeWidth={1.5} strokeDasharray={RANGE_LINE_DASH} />
+        {rangeBandSeries({ visible: hasRange })}
+        {hasConfirmed ? (
+          <Line
+            dataKey="confirmed"
+            type="monotone"
+            stroke="var(--color-range)"
+            strokeWidth={2}
+            dot={false}
+            tooltipType="none"
+            isAnimationActive={false}
+          />
         ) : null}
-        {hasRange ? (
-          <Line {...lineProps} dataKey="high" strokeWidth={1.5} strokeDasharray={RANGE_LINE_DASH} />
-        ) : null}
-        {hasConfirmed ? <Line {...lineProps} dataKey="confirmed" strokeWidth={2} /> : null}
       </ValueOverTimeChart>
       {hasConfirmed && hasRange ? (
         <ul className="flex flex-wrap gap-x-5 gap-y-1 text-xs text-muted-foreground">
-          <LegendItem label={t('analytics.grailCost.confirmedLegend')} />
+          <LegendItem label={t('analytics.grailCost.confirmed')} />
           <LegendItem label={t('analytics.grailCost.rangeLegend')} dashed />
         </ul>
       ) : null}

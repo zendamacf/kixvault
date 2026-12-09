@@ -1,9 +1,10 @@
-import { priceSnapshots, sneakers, sneakerWears, wishlistItems } from '@kixvault/db';
-import { and, eq, inArray, isNull } from 'drizzle-orm';
+import { sneakers, sneakerWears, wishlistItems } from '@kixvault/db';
+import { and, eq, isNull } from 'drizzle-orm';
 import { Hono } from 'hono';
 import { buildAnalytics } from '../lib/analytics';
 import { computeCollectionMarketStats } from '../lib/collection-stats';
 import { db } from '../lib/db';
+import { loadSnapshotsForItems } from '../lib/price-snapshots';
 import { getMarketPricesForSneakers } from '../lib/pricing';
 import { requireAuth, sessionMiddleware } from '../middleware/session';
 import type { ApiEnv } from '../types';
@@ -52,15 +53,10 @@ export const statsRoutes = new Hono<ApiEnv>()
         .where(eq(wishlistItems.userId, userId)),
     ]);
 
-    const skus = [
-      ...new Set(
-        [...rows, ...grailRows].flatMap((row) => (row.catalogSource && row.sku ? [row.sku] : [])),
-      ),
-    ];
-    const snapshotRows =
-      skus.length > 0
-        ? await db.select().from(priceSnapshots).where(inArray(priceSnapshots.sku, skus))
-        : [];
+    const snapshots = await loadSnapshotsForItems([
+      ...rows,
+      ...grailRows.map((grail) => ({ ...grail, size: grail.targetSize })),
+    ]);
 
     const wearRows = await db
       .select({ sneakerId: sneakerWears.sneakerId, wornOn: sneakerWears.wornOn })
@@ -84,13 +80,7 @@ export const statsRoutes = new Hono<ApiEnv>()
         salePrice: row.salePrice,
       })),
       grails: grailRows,
-      snapshots: snapshotRows.map((row) => ({
-        catalogSource: row.catalogSource,
-        sku: row.sku,
-        size: row.size,
-        snapshotDate: row.snapshotDate.toISOString().slice(0, 10),
-        price: row.price,
-      })),
+      snapshots,
       wears: wearRows,
       now: new Date(),
     });

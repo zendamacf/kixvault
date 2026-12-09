@@ -1,86 +1,38 @@
 import type { PriceRangeEntry } from '@kixvault/shared';
-import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Area, CartesianGrid, ComposedChart, Line, XAxis, YAxis } from 'recharts';
+import { CartesianGrid, ComposedChart, XAxis, YAxis } from 'recharts';
+import { rangeBandSeries, withRange } from '@/components/analytics/range-band';
+import { HistoryViews } from '@/components/sneakers/history-views';
 import {
   type ChartConfig,
   ChartContainer,
   ChartTooltip,
   ChartTooltipContent,
 } from '@/components/ui/chart';
-import { SegmentedControl } from '@/components/ui/segmented-control';
-import { RANGE_LINE_DASH, sortSnapshotsAscending } from '@/lib/pricing';
+import { sortSnapshotsAscending } from '@/lib/pricing';
 import { formatCurrency, formatDate } from '@/lib/utils';
-
-type PriceRangeView = 'chart' | 'table';
 
 /** Lowest to highest price across sizes over time, as a band chart or a table. */
 export function PriceRangeHistory({ history }: { history: PriceRangeEntry[] }) {
   const { t } = useTranslation();
-  const [view, setView] = useState<PriceRangeView>('chart');
-
-  if (history.length === 0) {
-    return (
-      <p className="rounded-2xl bg-card px-4 py-6 text-sm text-muted-foreground ring-1 ring-border">
-        {t('priceRangeHistory.empty')}
-      </p>
-    );
-  }
 
   return (
-    <div className="space-y-3">
-      <SegmentedControl
-        label={t('priceHistory.viewLabel')}
-        value={view}
-        options={[
-          { value: 'chart', label: t('priceHistory.chart') },
-          { value: 'table', label: t('priceHistory.table') },
-        ]}
-        onChange={setView}
-      />
-      {view === 'chart' ? (
-        <PriceRangeChart history={history} />
-      ) : (
-        <div className="overflow-hidden rounded-2xl bg-card ring-1 ring-border">
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="border-b border-border bg-muted/60 text-left text-muted-foreground">
-                <th className="px-4 py-2.5 font-medium">{t('priceHistory.date')}</th>
-                <th className="px-4 py-2.5 text-right font-medium">{t('priceRangeHistory.low')}</th>
-                <th className="px-4 py-2.5 text-right font-medium">
-                  {t('priceRangeHistory.high')}
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {history.map((entry) => (
-                <tr key={entry.snapshotDate} className="border-b border-border last:border-b-0">
-                  <td className="px-4 py-2.5 text-muted-foreground">
-                    {formatDate(entry.snapshotDate)}
-                  </td>
-                  <td className="px-4 py-2.5 text-right font-medium tabular-nums">
-                    {formatCurrency(entry.low)}
-                  </td>
-                  <td className="px-4 py-2.5 text-right font-medium tabular-nums">
-                    {formatCurrency(entry.high)}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
-    </div>
+    <HistoryViews
+      emptyMessage={t('priceRangeHistory.empty')}
+      chart={<PriceRangeChart history={history} />}
+      headers={[t('priceRangeHistory.low'), t('priceRangeHistory.high')]}
+      rows={history.map((entry) => ({
+        date: entry.snapshotDate,
+        cells: [formatCurrency(entry.low), formatCurrency(entry.high)],
+      }))}
+    />
   );
 }
 
 /** Dashed lowest and highest price lines with the band between them lightly shaded. */
 function PriceRangeChart({ history }: { history: PriceRangeEntry[] }) {
   const { t } = useTranslation();
-  const data = sortSnapshotsAscending(history).map((entry) => ({
-    ...entry,
-    range: [entry.low, entry.high],
-  }));
+  const data = withRange(sortSnapshotsAscending(history));
   const chartConfig = {
     range: { label: t('priceRangeHistory.range'), color: 'var(--chart-2)' },
   } satisfies ChartConfig;
@@ -123,28 +75,7 @@ function PriceRangeChart({ history }: { history: PriceRangeEntry[] }) {
               />
             }
           />
-          {/* The band carries the tooltip; the dashed lines draw its edges. */}
-          <Area
-            dataKey="range"
-            type="monotone"
-            stroke="none"
-            fill="var(--color-range)"
-            fillOpacity={0.08}
-            isAnimationActive={false}
-          />
-          {(['low', 'high'] as const).map((dataKey) => (
-            <Line
-              key={dataKey}
-              dataKey={dataKey}
-              type="monotone"
-              stroke="var(--color-range)"
-              strokeWidth={1.5}
-              strokeDasharray={RANGE_LINE_DASH}
-              dot={data.length < 4}
-              tooltipType="none"
-              isAnimationActive={false}
-            />
-          ))}
+          {rangeBandSeries({ dot: data.length < 4 })}
         </ComposedChart>
       </ChartContainer>
     </div>

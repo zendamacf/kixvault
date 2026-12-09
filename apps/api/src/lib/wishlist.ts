@@ -83,8 +83,8 @@ export async function getGrailPriceHistory(
 /**
  * Loads prices for a catalog grail right away instead of waiting for the weekly refresh: this
  * fills the product cache (the current range), stores today's snapshot for every size (the
- * range history) and, when the grail has a size, its market price. Pass `variantPrices` when the caller already has
- * them. Failures are logged and never fail the request.
+ * range history) and, when the grail has a size, its market price. Pass `variantPrices` when
+ * the caller already has them. Failures are logged and never fail the request.
  */
 export async function seedGrailPrices(
   row: WishlistRow,

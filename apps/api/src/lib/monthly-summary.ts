@@ -1,25 +1,18 @@
-import {
-  monthlySummaries,
-  notifications,
-  priceSnapshots,
-  sneakers,
-  sneakerWears,
-  users,
-} from '@kixvault/db';
+import { monthlySummaries, notifications, sneakers, sneakerWears, users } from '@kixvault/db';
 import {
   MONTHLY_SUMMARY_MOST_WORN_LIMIT,
   MONTHLY_SUMMARY_VERSION,
   type MonthlySummaryData,
 } from '@kixvault/shared';
-import { and, eq, inArray, sql } from 'drizzle-orm';
+import { and, eq, sql } from 'drizzle-orm';
 import {
-  type AnalyticsSnapshot,
   type AnalyticsSneaker,
   type AnalyticsWear,
   buildMostWorn,
   createPriceLookup,
 } from './analytics';
 import { db } from './db';
+import { loadSnapshotsForItems } from './price-snapshots';
 
 /** A pair with the dates the summary needs. All dates are `YYYY-MM-DD` (UTC). */
 export type SummarySneaker = AnalyticsSneaker & {
@@ -176,18 +169,7 @@ async function loadUserData(userId: string) {
     addedOn: row.createdAt.toISOString().slice(0, 10),
   }));
 
-  const skus = [...new Set(rows.flatMap((row) => (row.catalogSource && row.sku ? [row.sku] : [])))];
-  const snapshotRows =
-    skus.length > 0
-      ? await db.select().from(priceSnapshots).where(inArray(priceSnapshots.sku, skus))
-      : [];
-  const snapshots: AnalyticsSnapshot[] = snapshotRows.map((row) => ({
-    catalogSource: row.catalogSource,
-    sku: row.sku,
-    size: row.size,
-    snapshotDate: row.snapshotDate.toISOString().slice(0, 10),
-    price: row.price,
-  }));
+  const snapshots = await loadSnapshotsForItems(rows);
 
   const wears = await db
     .select({ sneakerId: sneakerWears.sneakerId, wornOn: sneakerWears.wornOn })

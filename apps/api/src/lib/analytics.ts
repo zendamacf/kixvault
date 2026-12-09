@@ -47,7 +47,7 @@ export type AnalyticsSnapshot = {
 export type AnalyticsGrail = {
   sku: string | null;
   catalogSource: string | null;
-  /** Null when the grail has no size; it then counts at the lowest price across sizes. */
+  /** Null when the grail has no size; it then spans its cheapest to its priciest size. */
   targetSize: string | null;
 };
 
@@ -119,9 +119,9 @@ function historyDates(histories: PriceHistory[]): string[] {
 }
 
 /**
- * Sum of the tracked items' prices on each snapshot date (or on `dates` when given). Each item uses its most recent
- * snapshot on or before the date, so a missed snapshot does not drop it out of the total.
- * Dates where no item has a price are left out.
+ * Sum of the tracked items' prices on each snapshot date, or on `dates` when given. Each item
+ * uses its most recent snapshot on or before the date, so a missed snapshot does not drop it
+ * out of the total. Dates where no item has a price are left out.
  */
 function sumPricesByDate(
   tracked: TrackedHistory[],
