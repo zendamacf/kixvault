@@ -104,6 +104,8 @@ function SettingsPage() {
 
       <NotificationSettings />
 
+      <ReplicaSettings />
+
       <section className="space-y-4 rounded-2xl bg-card p-5 ring-1 ring-border sm:p-6">
         <div className="space-y-1">
           <h2 className="font-heading text-2xl font-semibold tracking-tight">
@@ -260,5 +262,56 @@ function MonthlySummarySetting() {
         disabled={mutation.isPending}
       />
     </div>
+  );
+}
+
+/** The Reps section: shows or hides the features for recording reps. */
+function ReplicaSettings() {
+  const { t } = useTranslation();
+  const queryClient = useQueryClient();
+  const { data: session } = useQuery(sessionQueryOptions);
+  const enabled = session?.user?.replicasEnabled ?? false;
+
+  const mutation = useMutation({
+    mutationFn: async (replicasEnabled: boolean) => {
+      const response = await api.api.settings.$patch({ json: { replicasEnabled } });
+
+      if (!response.ok) {
+        throw new Error(await parseApiError(response, t('settingsPage.replicasSaveError')));
+      }
+    },
+    onSuccess: async () => {
+      // Stats and analytics only include rep counts while the setting is on.
+      await queryClient.invalidateQueries();
+      toast.success(t('settingsPage.replicasSaved'));
+    },
+    onError: (error) => toast.error(error.message),
+  });
+
+  return (
+    <section className="space-y-4 rounded-2xl bg-card p-5 ring-1 ring-border sm:p-6">
+      <div className="space-y-1">
+        <h2 className="font-heading text-2xl font-semibold tracking-tight">
+          {t('settingsPage.replicasTitle')}
+        </h2>
+        <p className="text-sm text-muted-foreground">{t('settingsPage.replicasDescription')}</p>
+      </div>
+
+      <div className="flex items-start justify-between gap-4">
+        <div className="space-y-1">
+          <Label htmlFor="replicas-enabled">{t('settingsPage.replicasLabel')}</Label>
+          <p id="replicas-enabled-description" className="text-sm text-muted-foreground">
+            {t('settingsPage.replicasHint')}
+          </p>
+        </div>
+        <Switch
+          id="replicas-enabled"
+          aria-describedby="replicas-enabled-description"
+          checked={enabled}
+          onCheckedChange={(checked) => mutation.mutate(checked)}
+          disabled={mutation.isPending}
+        />
+      </div>
+    </section>
   );
 }

@@ -29,7 +29,9 @@ function installFetch(status = 200) {
   return bodies;
 }
 
-function renderForm(props: { onBack?: () => void; onRetired?: () => void } = {}) {
+function renderForm(
+  props: { onBack?: () => void; onRetired?: () => void; isReplica?: boolean } = {},
+) {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 
   render(
@@ -37,6 +39,7 @@ function renderForm(props: { onBack?: () => void; onRetired?: () => void } = {})
       <RetireForm
         sneakerId={SNEAKER_ID}
         label="Nike Dunk Low"
+        isReplica={props.isReplica}
         onBack={props.onBack ?? (() => {})}
         onRetired={props.onRetired ?? (() => {})}
       />
@@ -132,5 +135,39 @@ describe('RetireForm', () => {
 
     expect(onBack).toHaveBeenCalled();
     expect(bodies).toEqual([]);
+  });
+
+  test('shows sold and traded for a rep but turns them off and says why', () => {
+    renderForm({ isReplica: true });
+
+    const reason = screen.getByText("Reps can't be marked as sold or traded.");
+
+    for (const name of ['Sold', 'Traded']) {
+      const radio = screen.getByLabelText(name) as HTMLInputElement;
+      expect(radio.disabled).toBe(true);
+      expect(radio.getAttribute('aria-describedby')).toBe(reason.id);
+    }
+
+    for (const name of ['Donated', 'Gifted', 'Lost', 'Other']) {
+      const radio = screen.getByLabelText(name) as HTMLInputElement;
+      expect(radio.disabled).toBe(false);
+      expect(radio.getAttribute('aria-describedby')).toBeNull();
+    }
+  });
+
+  test('starts a rep on gifted and asks for no sale price', () => {
+    renderForm({ isReplica: true });
+
+    expect((screen.getByLabelText('Gifted') as HTMLInputElement).checked).toBe(true);
+    expect(screen.queryByLabelText('Sale price (USD)')).toBeNull();
+  });
+
+  test('turns nothing off and shows no reason for a pair that is not a rep', () => {
+    renderForm();
+
+    expect(screen.queryByText("Reps can't be marked as sold or traded.")).toBeNull();
+    expect(
+      screen.getAllByRole('radio').every((radio) => !(radio as HTMLInputElement).disabled),
+    ).toBe(true);
   });
 });

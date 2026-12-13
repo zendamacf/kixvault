@@ -13,6 +13,7 @@ import {
   manualMarketValueFormField,
   manualMarketValuePayload,
   manualMarketValueToInput,
+  replicaPayload,
   SneakerCollectionFields,
 } from '@/components/sneakers/sneaker-collection-fields';
 import { Button } from '@/components/ui/button';
@@ -47,6 +48,8 @@ type ManualSneakerFormProps = {
   isSubmitting?: boolean;
   /** Shows the owner's own market value field; only sent when shown. */
   showManualMarketValue?: boolean;
+  /** Shows the rep switch and batch; only sent when shown. */
+  showReplicaFields?: boolean;
   onSubmit: (values: ManualSneakerFormSubmit) => Promise<void>;
 };
 
@@ -56,6 +59,7 @@ export function ManualSneakerForm({
   submitLabel,
   isSubmitting = false,
   showManualMarketValue = false,
+  showReplicaFields = false,
   onSubmit,
 }: ManualSneakerFormProps) {
   const { t } = useTranslation();
@@ -75,7 +79,9 @@ export function ManualSneakerForm({
       condition: 'deadstock',
       purchaseDate: '',
       notes: '',
+      isReplica: false,
       ...defaultValues,
+      replicaBatch: defaultValues?.replicaBatch ?? '',
       purchasePrice:
         defaultValues?.purchasePrice != null
           ? usdToInputAmount(defaultValues.purchasePrice)
@@ -104,10 +110,11 @@ export function ManualSneakerForm({
           purchaseDate: values.purchaseDate || null,
           notes: values.notes || null,
           ...manualMarketValuePayload(
-            showManualMarketValue,
+            showManualMarketValue && !(showReplicaFields && values.isReplica),
             values.manualMarketValue,
             defaultValues?.manualMarketValue,
           ),
+          ...replicaPayload(showReplicaFields, values.isReplica, values.replicaBatch),
           sku: null,
           primaryImage: null,
           catalogSource: null,
@@ -162,6 +169,7 @@ export function ManualSneakerForm({
         control={control as unknown as Control<CollectionFieldValues>}
         errors={errors as FieldErrors<CollectionFieldValues>}
         showManualMarketValue={showManualMarketValue}
+        showReplicaFields={showReplicaFields}
       />
 
       <Button type="submit" size="lg" className="sm:w-fit" disabled={isSubmitting}>

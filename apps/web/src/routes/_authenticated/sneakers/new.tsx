@@ -1,5 +1,5 @@
 import type { CreateSneakerFromCatalogInput, CreateSneakerInput } from '@kixvault/shared';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { createFileRoute, useNavigate } from '@tanstack/react-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -9,6 +9,7 @@ import { ManualSneakerForm } from '@/components/sneakers/manual-sneaker-form';
 import { SegmentedControl } from '@/components/ui/segmented-control';
 import { api, parseApiError } from '@/lib/api';
 import { celebrate } from '@/lib/celebrate';
+import { sessionQueryOptions } from '@/lib/queries';
 import { trackUmamiEvent } from '@/lib/umami';
 import { UmamiEvents } from '@/lib/umami-events';
 import { showGrailClearedToast } from '@/lib/wishlist';
@@ -25,6 +26,8 @@ function NewSneakerPage() {
   const queryClient = useQueryClient();
   const [mode, setMode] = useState<AddMode>('catalog');
   const [formError, setFormError] = useState<string | null>(null);
+  const { data: session } = useQuery(sessionQueryOptions);
+  const replicasEnabled = session?.user?.replicasEnabled ?? false;
 
   const handleCreateSuccess = async (data: {
     sneaker: { id: string };
@@ -125,6 +128,7 @@ function NewSneakerPage() {
         <CatalogSneakerForm
           submitLabel={t('sneakers.new.submit')}
           isSubmitting={isSubmitting}
+          showReplicaFields={replicasEnabled}
           onSubmit={async (values) => {
             setFormError(null);
             await createFromCatalogMutation.mutateAsync(values);
@@ -134,6 +138,7 @@ function NewSneakerPage() {
         <ManualSneakerForm
           submitLabel={t('sneakers.new.submit')}
           isSubmitting={isSubmitting}
+          showReplicaFields={replicasEnabled}
           onSubmit={async (values) => {
             setFormError(null);
             await createManualMutation.mutateAsync(values);

@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { createFileRoute } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
+import { AuthenticityChart } from '@/components/analytics/authenticity-chart';
 import { BrandChart } from '@/components/analytics/brand-chart';
 import { ChartCard } from '@/components/analytics/chart-card';
 import { ConditionChart } from '@/components/analytics/condition-chart';
@@ -150,6 +151,18 @@ function AnalyticsPage() {
           >
             <SizeChart data={analytics.sizes} />
           </ChartCard>
+
+          {/* Only with rep tracking on (the API sends null otherwise) and at least one rep. */}
+          {analytics.authenticity && analytics.authenticity.replica > 0 ? (
+            <ChartCard
+              title={t('analytics.byAuthenticity.title')}
+              description={t('analytics.byAuthenticity.description')}
+              emptyMessage={t('analytics.byAuthenticity.empty')}
+              isEmpty={false}
+            >
+              <AuthenticityChart data={analytics.authenticity} />
+            </ChartCard>
+          ) : null}
         </div>
       ) : null}
     </div>

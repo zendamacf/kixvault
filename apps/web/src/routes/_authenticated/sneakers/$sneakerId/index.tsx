@@ -7,6 +7,7 @@ import { z } from 'zod';
 import { BackLink } from '@/components/layout/back-link';
 import { PriceHistory } from '@/components/sneakers/price-history';
 import { RemoveFromVaultDialog } from '@/components/sneakers/remove-from-vault-dialog';
+import { ReplicaBadge } from '@/components/sneakers/replica-badge';
 import { SneakerThumbnail } from '@/components/sneakers/sneaker-thumbnail';
 import {
   AlertDialog,
@@ -68,7 +69,8 @@ function SneakerDetailPage() {
   const restoreSneaker = useRestoreSneaker();
   const { data: priceHistoryData, isLoading: priceHistoryLoading } = useQuery({
     ...sneakerPriceHistoryQueryOptions(sneakerId),
-    enabled: Boolean(data?.sneaker),
+    // A rep has no price history.
+    enabled: Boolean(data?.sneaker) && !data?.sneaker.isReplica,
   });
 
   const deleteMutation = useMutation({
@@ -196,6 +198,14 @@ function SneakerDetailPage() {
               <span className="font-normal text-muted-foreground">{sneaker.brand}</span>{' '}
               <span className="font-semibold">{sneaker.model}</span>
             </h1>
+            {sneaker.isReplica ? (
+              <p className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+                <ReplicaBadge />
+                {sneaker.replicaBatch ? (
+                  <span>{t('replica.batch', { batch: sneaker.replicaBatch })}</span>
+                ) : null}
+              </p>
+            ) : null}
             <div className="space-y-0.5 text-lg">
               {sneaker.nickname ? <p>{`"${sneaker.nickname}"`}</p> : null}
               <p className="text-muted-foreground">
@@ -280,6 +290,7 @@ function SneakerDetailPage() {
               <RemoveFromVaultDialog
                 sneakerId={sneakerId}
                 name={title}
+                isReplica={sneaker.isReplica}
                 onDelete={() => {
                   setActionError(null);
                   deleteMutation.mutate();
@@ -387,6 +398,8 @@ function SneakerDetailPage() {
                     </>
                   ) : null}
                 </p>
+              ) : sneaker.isReplica ? (
+                <p className="text-lg text-muted-foreground">{t('replica.noMarketValue')}</p>
               ) : (
                 <div className="space-y-1">
                   <p className="text-lg text-muted-foreground">
@@ -444,19 +457,21 @@ function SneakerDetailPage() {
         </div>
       </div>
 
-      <section className="space-y-3">
-        <h2 className="font-heading text-2xl font-semibold tracking-tight">
-          {t('sneakers.detail.priceHistory')}
-        </h2>
-        {priceHistoryLoading ? (
-          <Skeleton className="h-24 w-full rounded-2xl" />
-        ) : (
-          <PriceHistory
-            history={priceHistoryData?.history ?? []}
-            purchasePrice={sneaker.purchasePrice}
-          />
-        )}
-      </section>
+      {sneaker.isReplica ? null : (
+        <section className="space-y-3">
+          <h2 className="font-heading text-2xl font-semibold tracking-tight">
+            {t('sneakers.detail.priceHistory')}
+          </h2>
+          {priceHistoryLoading ? (
+            <Skeleton className="h-24 w-full rounded-2xl" />
+          ) : (
+            <PriceHistory
+              history={priceHistoryData?.history ?? []}
+              purchasePrice={sneaker.purchasePrice}
+            />
+          )}
+        </section>
+      )}
 
       {actionError ? (
         <p className="text-sm text-destructive" role="alert">

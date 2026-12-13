@@ -1,3 +1,4 @@
+import { departureAllowedForReplica } from '@kixvault/shared';
 import { type FormEvent, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
@@ -21,16 +22,25 @@ type RetireFormProps = {
   sneakerId: string;
   /** Used in the confirmation message. */
   label: string;
+  /** A rep cannot be sold or traded, so those options are shown but turned off. */
+  isReplica?: boolean;
   onBack: () => void;
   onRetired: () => void;
 };
 
 /** Asks how a pair left the vault, when, and for how much when it was sold or traded. */
-export function RetireForm({ sneakerId, label, onBack, onRetired }: RetireFormProps) {
+export function RetireForm({
+  sneakerId,
+  label,
+  isReplica = false,
+  onBack,
+  onRetired,
+}: RetireFormProps) {
   const { t } = useTranslation();
   const today = toIsoDate(new Date());
   const [values, setValues] = useState<RetireFormValues>({
-    departureType: 'sold',
+    // Start on an option the owner can pick.
+    departureType: isReplica ? 'gifted' : 'sold',
     departedOn: today,
     salePrice: '',
     notes: '',
@@ -59,31 +69,44 @@ export function RetireForm({ sneakerId, label, onBack, onRetired }: RetireFormPr
       <fieldset className="min-w-0 space-y-2 border-0 p-0">
         <legend className="mb-2 text-sm font-medium">{t('retire.typeLegend')}</legend>
         <div className="flex flex-wrap gap-1.5">
-          {departureTypes.map((type) => (
-            <label
-              key={type}
-              className={cn(
-                'inline-flex h-9 cursor-pointer items-center rounded-full border px-3.5 text-sm font-medium transition-colors has-focus-visible:ring-3 has-focus-visible:ring-ring/50',
-                values.departureType === type
-                  ? 'border-foreground bg-foreground text-background'
-                  : 'border-input bg-card text-foreground hover:bg-muted',
-              )}
-            >
-              <input
-                type="radio"
-                name="departureType"
-                value={type}
-                checked={values.departureType === type}
-                onChange={() => {
-                  update('departureType', type);
-                  setErrors((current) => ({ ...current, salePrice: undefined }));
-                }}
-                className="sr-only"
-              />
-              {formatDepartureType(type)}
-            </label>
-          ))}
+          {departureTypes.map((type) => {
+            const disabled = isReplica && !departureAllowedForReplica(type);
+
+            return (
+              <label
+                key={type}
+                className={cn(
+                  'inline-flex h-9 items-center rounded-full border px-3.5 text-sm font-medium transition-colors has-focus-visible:ring-3 has-focus-visible:ring-ring/50',
+                  disabled
+                    ? 'cursor-not-allowed border-input bg-card text-foreground opacity-50'
+                    : values.departureType === type
+                      ? 'cursor-pointer border-foreground bg-foreground text-background'
+                      : 'cursor-pointer border-input bg-card text-foreground hover:bg-muted',
+                )}
+              >
+                <input
+                  type="radio"
+                  name="departureType"
+                  value={type}
+                  checked={values.departureType === type}
+                  disabled={disabled}
+                  aria-describedby={disabled ? 'retire-replica-reason' : undefined}
+                  onChange={() => {
+                    update('departureType', type);
+                    setErrors((current) => ({ ...current, salePrice: undefined }));
+                  }}
+                  className="sr-only"
+                />
+                {formatDepartureType(type)}
+              </label>
+            );
+          })}
         </div>
+        {isReplica ? (
+          <p id="retire-replica-reason" className="text-sm text-muted-foreground">
+            {t('retire.replicaReason')}
+          </p>
+        ) : null}
       </fieldset>
 
       <div className={cn('grid gap-4', showPrice && 'sm:grid-cols-2')}>

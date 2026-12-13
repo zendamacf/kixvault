@@ -16,6 +16,8 @@ import { catalogProductQueryOptions } from '@/lib/catalog';
 type CatalogSneakerFormProps = {
   submitLabel: string;
   isSubmitting?: boolean;
+  /** Shows the rep switch and batch. */
+  showReplicaFields?: boolean;
   onSubmit: (values: CreateSneakerFromCatalogInput) => Promise<void>;
 };
 
@@ -23,6 +25,7 @@ type CatalogSneakerFormProps = {
 export function CatalogSneakerForm({
   submitLabel,
   isSubmitting = false,
+  showReplicaFields = false,
   onSubmit,
 }: CatalogSneakerFormProps) {
   const { t } = useTranslation();
@@ -79,6 +82,7 @@ export function CatalogSneakerForm({
               suggestedSizeSystem={catalogProduct ? inferSizeSystem(variantPrices) : undefined}
               submitLabel={submitLabel}
               isSubmitting={isSubmitting || isLoading}
+              showReplicaFields={showReplicaFields}
               onSubmit={async (values) => {
                 await onSubmit({
                   catalogSource: 'kicksdb:stockx',

@@ -1,4 +1,9 @@
-import { type SneakerCondition, sneakerConditions } from '@kixvault/shared';
+import {
+  type SneakerAuthenticityFilter,
+  type SneakerCondition,
+  sneakerAuthenticityFilters,
+  sneakerConditions,
+} from '@kixvault/shared';
 import { useQuery } from '@tanstack/react-query';
 import { createFileRoute } from '@tanstack/react-router';
 import { LayoutGrid, List, Search } from 'lucide-react';
@@ -21,7 +26,12 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { useDebouncedValue } from '@/lib/hooks';
-import { type Sneaker, sneakersQueryOptions, statsQueryOptions } from '@/lib/queries';
+import {
+  type Sneaker,
+  sessionQueryOptions,
+  sneakersQueryOptions,
+  statsQueryOptions,
+} from '@/lib/queries';
 import { formatCondition } from '@/lib/utils';
 
 const DEBOUNCE_DELAY = 300;
@@ -64,6 +74,11 @@ function CollectionPage() {
   const { t } = useTranslation();
   const [search, setSearch] = useState('');
   const [condition, setCondition] = useState<SneakerConditionFilter>('');
+  const [authenticity, setAuthenticity] = useState<SneakerAuthenticityFilter>('all');
+  const { data: session } = useQuery(sessionQueryOptions);
+  const replicasEnabled = session?.user?.replicasEnabled ?? false;
+  // The filter is hidden with rep tracking off, so it must not keep narrowing the list.
+  const activeAuthenticity = replicasEnabled ? authenticity : 'all';
   const [sortKey, setSortKey] = useState<string>(DEFAULT_SORT);
   const [view, setView] = useState<CollectionView>(readStoredView);
 
@@ -75,12 +90,13 @@ function CollectionPage() {
     return {
       search: debouncedSearch || undefined,
       condition: condition || undefined,
+      authenticity: activeAuthenticity === 'all' ? undefined : activeAuthenticity,
       sort,
       order,
     };
-  }, [debouncedSearch, condition, sortKey]);
+  }, [debouncedSearch, condition, activeAuthenticity, sortKey]);
 
-  const hasActiveFilters = Boolean(debouncedSearch || condition);
+  const hasActiveFilters = Boolean(debouncedSearch || condition || activeAuthenticity !== 'all');
   const hasCustomView = hasActiveFilters || sortKey !== DEFAULT_SORT;
 
   const { data: sneakersData, isLoading, error } = useQuery(sneakersQueryOptions(filters));
@@ -102,6 +118,7 @@ function CollectionPage() {
   function clearFilters() {
     setSearch('');
     setCondition('');
+    setAuthenticity('all');
     setSortKey(DEFAULT_SORT);
   }
 
@@ -122,6 +139,7 @@ function CollectionPage() {
         totalGainLoss={statsData?.stats.totalGainLoss}
         manualValueCount={statsData?.stats.manualValueCount}
         manualValueTotal={statsData?.stats.manualValueTotal}
+        replicaCount={statsData?.stats.replicaCount}
         isLoading={statsLoading}
       />
 
@@ -167,6 +185,29 @@ function CollectionPage() {
               </SelectContent>
             </Select>
           </div>
+
+          {replicasEnabled ? (
+            <div className="lg:w-44">
+              <Label htmlFor="authenticity-filter" className="sr-only">
+                {t('collection.authenticityLabel')}
+              </Label>
+              <Select
+                value={authenticity}
+                onValueChange={(value) => setAuthenticity(value as SneakerAuthenticityFilter)}
+              >
+                <SelectTrigger id="authenticity-filter" className="w-full">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {sneakerAuthenticityFilters.map((value) => (
+                    <SelectItem key={value} value={value}>
+                      {t(`collection.authenticity.${value}`)}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          ) : null}
 
           <div className="flex items-center gap-2 lg:ml-auto">
             {hasCustomView ? (

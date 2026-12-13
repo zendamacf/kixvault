@@ -1,6 +1,7 @@
 import { Link } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { ManualPriceTag } from '@/components/sneakers/market-value';
+import { ReplicaBadge } from '@/components/sneakers/replica-badge';
 import { SneakerThumbnail } from '@/components/sneakers/sneaker-thumbnail';
 import type { Sneaker } from '@/lib/queries';
 import { cn, formatCurrency, formatDate, formatGainLoss } from '@/lib/utils';
@@ -51,7 +52,10 @@ export function SneakerCard({ sneaker, sortField }: SneakerCardProps) {
         <h2 className="truncate font-heading text-base leading-snug font-semibold">
           <span className="font-normal text-muted-foreground">{sneaker.brand}</span> {sneaker.model}
         </h2>
-        <p className="truncate text-sm text-muted-foreground">{subtitle}</p>
+        <div className="flex min-w-0 items-center gap-2">
+          <p className="truncate text-sm text-muted-foreground">{subtitle}</p>
+          {sneaker.isReplica ? <ReplicaBadge /> : null}
+        </div>
         <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 pt-2">
           {hasMarketPrice ? (
             <p className="flex items-baseline gap-2 whitespace-nowrap">

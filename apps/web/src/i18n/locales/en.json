@@ -305,6 +305,12 @@
     "searchPlaceholder": "Search brand, model, colorway, SKU",
     "conditionLegend": "Condition",
     "allConditions": "All conditions",
+    "authenticityLabel": "Authenticity",
+    "authenticity": {
+      "all": "All pairs",
+      "authentic": "Authentic",
+      "replica": "Reps"
+    },
     "reset": "Reset",
     "exportCsv": "Export CSV",
     "exporting": "Exporting…",
@@ -359,7 +365,9 @@
       "down": "Down <strong>{{amount}}</strong>.",
       "average": "{{value}} average per pair",
       "manualValues_one": "Includes your own value for {{count}} pair ({{value}}).",
-      "manualValues_other": "Includes your own values for {{count}} pairs ({{value}})."
+      "manualValues_other": "Includes your own values for {{count}} pairs ({{value}}).",
+      "replicas_one": "Includes {{count}} rep, which has no market value.",
+      "replicas_other": "Includes {{count}} reps, which have no market value."
     }
   },
   "analytics": {
@@ -413,6 +421,13 @@
       "description": "Your most common sizes.",
       "empty": "Add sneakers to see their sizes."
     },
+    "byAuthenticity": {
+      "title": "Authentic and reps",
+      "description": "Share of authentic pairs and reps in your vault.",
+      "empty": "No pairs yet.",
+      "authentic": "Authentic",
+      "replica": "Reps"
+    },
     "realized": {
       "title": "Realized gains",
       "description": "What you made on pairs you sold. Unrealized value stays in the chart above.",
@@ -458,7 +473,13 @@
     "monthlySummaryLabel": "Monthly summary",
     "monthlySummaryDescription": "Get a notification with a summary of your collection on the first day of each month.",
     "monthlySummarySaved": "Monthly summary updated.",
-    "monthlySummarySaveError": "Could not update your monthly summary setting."
+    "monthlySummarySaveError": "Could not update your monthly summary setting.",
+    "replicasTitle": "Reps",
+    "replicasDescription": "Record replicas (reps) in your vault, next to your other pairs.",
+    "replicasLabel": "Track reps",
+    "replicasHint": "Shows a rep switch when you add or edit a pair. Reps have no market value and can't be sold or traded. If you turn this off, pairs you marked as reps keep their badge and stay out of your collection's value.",
+    "replicasSaved": "Rep setting saved.",
+    "replicasSaveError": "Could not update your rep setting."
   },
   "activityPage": {
     "back": "Back to collection",
@@ -549,6 +570,7 @@
     "marketValue": "Market value",
     "pairsPerBrand": "Pairs per brand",
     "pairsPerCondition": "Pairs per condition",
+    "pairsPerAuthenticity": "Pairs that are authentic or reps",
     "pairsPerSize": "Pairs per size",
     "otherSizes": "Other sizes",
     "valueOverTime": "Collection market value over time",
@@ -587,7 +609,11 @@
     "notesPlaceholder": "Where you bought them, lace swap, etc.",
     "manualMarketValueIn": "Your market value ({{currency}})",
     "manualMarketValuePlaceholder": "170",
-    "manualMarketValueHint": "Optional. Used only when StockX has no price for this pair. It counts toward your collection's value, but not toward analytics or price history."
+    "manualMarketValueHint": "Optional. Used only when StockX has no price for this pair. It counts toward your collection's value, but not toward analytics or price history.",
+    "isReplica": "This pair is a rep",
+    "isReplicaHint": "Reps have no market value and are left out of your collection value.",
+    "replicaBatch": "Batch (optional)",
+    "replicaBatchPlaceholder": "LJR, PK, GX"
   },
   "marketValue": {
     "unavailable": "Market value unavailable",
@@ -696,6 +722,7 @@
     "title": "Retire this pair",
     "description": "{{name}} leaves your collection and moves to History.",
     "typeLegend": "What happened to it?",
+    "replicaReason": "Reps can't be marked as sold or traded.",
     "dateLabel": "Date",
     "salePriceSoldIn": "Sale price ({{currency}})",
     "salePriceTradedIn": "Trade value, {{currency}} (optional)",
@@ -817,5 +844,10 @@
     "added_other": "{{count}} pairs added",
     "retired_one": "{{count}} pair retired",
     "retired_other": "{{count}} pairs retired"
+  },
+  "replica": {
+    "badge": "Rep",
+    "batch": "{{batch}} batch",
+    "noMarketValue": "Reps have no resale value in KixVault."
   }
 }

@@ -8,7 +8,7 @@ import { CollectionSneakerForm } from '@/components/sneakers/collection-sneaker-
 import { ManualSneakerForm } from '@/components/sneakers/manual-sneaker-form';
 import { Skeleton } from '@/components/ui/skeleton';
 import { api, parseApiError } from '@/lib/api';
-import { sneakerQueryOptions } from '@/lib/queries';
+import { sessionQueryOptions, sneakerQueryOptions } from '@/lib/queries';
 import { trackUmamiEvent } from '@/lib/umami';
 import { UmamiEvents } from '@/lib/umami-events';
 
@@ -23,6 +23,7 @@ function EditSneakerPage() {
   const queryClient = useQueryClient();
   const [formError, setFormError] = useState<string | null>(null);
   const { data, isLoading, error } = useQuery(sneakerQueryOptions(sneakerId));
+  const { data: session } = useQuery(sessionQueryOptions);
 
   const updateMutation = useMutation({
     mutationFn: async (values: UpdateSneakerInput) => {
@@ -72,6 +73,8 @@ function EditSneakerPage() {
 
   const sneaker = data.sneaker;
   const isCatalogLinked = Boolean(sneaker.sku);
+  // An existing rep keeps its switch with rep tracking off, so the owner can still correct it.
+  const showReplicaFields = (session?.user?.replicasEnabled ?? false) || sneaker.isReplica;
 
   return (
     <div className="mx-auto max-w-3xl space-y-8">
@@ -108,6 +111,7 @@ function EditSneakerPage() {
           submitLabel={t('common.saveChanges')}
           isSubmitting={updateMutation.isPending}
           showManualMarketValue
+          showReplicaFields={showReplicaFields}
           defaultValues={{
             size: sneaker.size,
             sizeSystem: sneaker.sizeSystem,
@@ -116,6 +120,8 @@ function EditSneakerPage() {
             purchaseDate: sneaker.purchaseDate ?? '',
             notes: sneaker.notes,
             manualMarketValue: sneaker.manualMarketValue,
+            isReplica: sneaker.isReplica,
+            replicaBatch: sneaker.replicaBatch,
           }}
           onSubmit={async (values) => {
             await updateMutation.mutateAsync(values);
@@ -126,6 +132,7 @@ function EditSneakerPage() {
           submitLabel={t('common.saveChanges')}
           isSubmitting={updateMutation.isPending}
           showManualMarketValue
+          showReplicaFields={showReplicaFields}
           defaultValues={{
             brand: sneaker.brand,
             model: sneaker.model,
@@ -138,6 +145,8 @@ function EditSneakerPage() {
             purchaseDate: sneaker.purchaseDate ?? '',
             notes: sneaker.notes,
             manualMarketValue: sneaker.manualMarketValue,
+            isReplica: sneaker.isReplica,
+            replicaBatch: sneaker.replicaBatch,
           }}
           onSubmit={async (values) => {
             await updateMutation.mutateAsync(values);
