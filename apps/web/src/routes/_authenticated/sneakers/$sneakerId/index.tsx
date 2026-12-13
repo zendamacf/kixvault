@@ -69,7 +69,7 @@ function SneakerDetailPage() {
   const restoreSneaker = useRestoreSneaker();
   const { data: priceHistoryData, isLoading: priceHistoryLoading } = useQuery({
     ...sneakerPriceHistoryQueryOptions(sneakerId),
-    // A rep has no price history.
+    // The API never has history for a rep, so the request would always come back empty.
     enabled: Boolean(data?.sneaker) && !data?.sneaker.isReplica,
   });
 

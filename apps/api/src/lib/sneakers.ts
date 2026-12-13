@@ -132,8 +132,8 @@ export function changesSneakerPriceTarget(existing: SneakerRow, updated: Sneaker
 }
 
 /**
- * True when an update needs new market prices: the pair moved to another size or size system,
- * or stopped being a rep. A rep itself never needs prices.
+ * A rep that becomes authentic needs prices at once, because the weekly refresh skipped it and
+ * its value would otherwise stay empty for up to a week.
  */
 export function needsSneakerPriceSeed(existing: SneakerRow, updated: SneakerRow): boolean {
   if (updated.isReplica) {
@@ -198,8 +198,6 @@ export function buildSneakerSearchCondition(search: string): SQL | undefined {
   );
 }
 
-/** Active pairs have no departure type. Retired pairs have left the vault but keep their history. */
-/** Reps, pairs that are not reps, or every pair. */
 export function buildAuthenticityCondition(filter: SneakerAuthenticityFilter): SQL | undefined {
   if (filter === 'replica') {
     return eq(sneakersTable.isReplica, true);
@@ -212,6 +210,7 @@ export function buildAuthenticityCondition(filter: SneakerAuthenticityFilter): S
   return undefined;
 }
 
+/** Active pairs have no departure type. Retired pairs have left the vault but keep their history. */
 export function buildStatusCondition(status: SneakerStatus): SQL | undefined {
   if (status === 'active') {
     return isNull(sneakersTable.departureType);

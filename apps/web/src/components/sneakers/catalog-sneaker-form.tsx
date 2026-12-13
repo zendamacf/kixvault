@@ -16,7 +16,6 @@ import { catalogProductQueryOptions } from '@/lib/catalog';
 type CatalogSneakerFormProps = {
   submitLabel: string;
   isSubmitting?: boolean;
-  /** Shows the rep switch and batch. */
   showReplicaFields?: boolean;
   onSubmit: (values: CreateSneakerFromCatalogInput) => Promise<void>;
 };

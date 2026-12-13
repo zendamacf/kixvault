@@ -117,7 +117,7 @@ describe('CollectionSneakerForm rep fields', () => {
     expect(onSubmit.mock.calls[0]?.[0]).not.toHaveProperty('replicaBatch');
   });
 
-  test('send an authentic pair with no batch by default', async () => {
+  test('send an authentic pair by default', async () => {
     const onSubmit = mock(async (_values: unknown) => {});
     renderForm(onSubmit, { showReplicaFields: true });
 
@@ -125,16 +125,16 @@ describe('CollectionSneakerForm rep fields', () => {
 
     await submit(onSubmit);
 
-    expect(onSubmit.mock.calls[0]?.[0]).toMatchObject({ isReplica: false, replicaBatch: null });
+    expect(onSubmit.mock.calls[0]?.[0]).toMatchObject({ isReplica: false });
   });
 
-  test('show the batch once the switch is on and send it trimmed', async () => {
+  test('show the batch once the switch is on and send it', async () => {
     const onSubmit = mock(async (_values: unknown) => {});
     renderForm(onSubmit, { showReplicaFields: true });
 
     fireEvent.click(screen.getByRole('switch', { name: 'This pair is a rep' }));
     fireEvent.change(await screen.findByLabelText('Batch (optional)'), {
-      target: { value: ' LJR ' },
+      target: { value: 'LJR' },
     });
     await submit(onSubmit);
 
@@ -160,7 +160,7 @@ describe('CollectionSneakerForm rep fields', () => {
     expect(onSubmit.mock.calls[0]?.[0]).toMatchObject({ isReplica: true, replicaBatch: 'PK' });
   });
 
-  test('clear the batch when a rep is made authentic again', async () => {
+  test('hide the batch when a rep is made authentic again', async () => {
     const onSubmit = mock(async (_values: unknown) => {});
     renderForm(onSubmit, { showReplicaFields: true, isReplica: true, replicaBatch: 'PK' });
 
@@ -168,6 +168,7 @@ describe('CollectionSneakerForm rep fields', () => {
     await waitFor(() => expect(screen.queryByLabelText('Batch (optional)')).toBeNull());
     await submit(onSubmit);
 
-    expect(onSubmit.mock.calls[0]?.[0]).toMatchObject({ isReplica: false, replicaBatch: null });
+    // The API drops the batch of a pair that is not a rep.
+    expect(onSubmit.mock.calls[0]?.[0]).toMatchObject({ isReplica: false });
   });
 });

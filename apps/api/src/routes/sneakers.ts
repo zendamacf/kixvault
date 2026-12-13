@@ -29,7 +29,7 @@ import {
   storeProductPrices,
 } from '../lib/pricing';
 import {
-  checkReplicaDeparture,
+  getReplicaDepartureError,
   resolveNewSneakerReplica,
   resolveReplicaUpdate,
 } from '../lib/replicas';
@@ -210,7 +210,7 @@ export const sneakerRoutes = new Hono<ApiEnv>()
           enqueueImageFetches([imageFetch.id], { kind: imageFetch.kind });
         }
 
-        // A rep has no market price, so its prices are not stored.
+        // Nothing reads prices for a rep, so storing them would only grow the price tables.
         if (!row.isReplica) {
           await storeProductPrices({
             catalogSource: catalogProduct.catalogSource,
@@ -419,7 +419,7 @@ export const sneakerRoutes = new Hono<ApiEnv>()
       action: 'sneaker.updated',
       resourceType: 'sneaker',
       resourceId: row.id,
-      // Only the rep flag itself, and only when it changed. The batch stays out of the log.
+      // The batch is free text like notes, so only the flag goes in the log.
       metadata: {
         ...formatSneakerAuditMetadata(row),
         ...(row.isReplica !== existing.isReplica ? { isReplica: row.isReplica } : {}),
@@ -451,10 +451,10 @@ export const sneakerRoutes = new Hono<ApiEnv>()
       return c.json({ error: 'Sneaker is already retired' }, 409);
     }
 
-    const departure = checkReplicaDeparture(existing, input.departureType);
+    const departureError = getReplicaDepartureError(existing, input.departureType);
 
-    if (!departure.ok) {
-      return c.json({ error: departure.error }, 422);
+    if (departureError) {
+      return c.json({ error: departureError }, 422);
     }
 
     // The null check keeps two quick retire requests from both succeeding.

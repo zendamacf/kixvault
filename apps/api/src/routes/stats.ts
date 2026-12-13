@@ -27,7 +27,7 @@ export const statsRoutes = new Hono<ApiEnv>()
     );
     const marketPrices = await getMarketPricesForSneakers(rows);
     const marketStats = computeCollectionMarketStats(rows, marketPrices);
-    // Reps count toward pairs and spend, but never toward market value.
+    // Null with rep tracking off, so the web shows no rep note to owners who don't track reps.
     const replicaCount = user?.replicasEnabled ? rows.filter((row) => row.isReplica).length : null;
 
     return c.json({

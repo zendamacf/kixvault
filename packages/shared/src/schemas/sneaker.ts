@@ -121,11 +121,9 @@ export const retireSneakerSchema = z
     }
   });
 
-/** Departure types a rep cannot have. Selling or trading a rep is not supported. */
-export const departureTypesBlockedForReplicas = ['sold', 'traded'] as const;
-
+/** Selling or trading a counterfeit is illegal in most places, so KixVault does not record it. */
 export function departureAllowedForReplica(type: (typeof departureTypes)[number]): boolean {
-  return !(departureTypesBlockedForReplicas as readonly string[]).includes(type);
+  return type !== 'sold' && type !== 'traded';
 }
 
 export const sneakerAuthenticityFilters = ['all', 'authentic', 'replica'] as const;

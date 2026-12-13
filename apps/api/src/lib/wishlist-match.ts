@@ -12,7 +12,7 @@ export type ClearedGrailSummary = {
   model: string;
 };
 
-/** Removes grails the new pair fulfills. A rep never fulfills a grail. */
+/** A rep never clears a grail: the owner still wants the real pair. */
 export async function clearMatchingWishlistItemsForSneaker(
   userId: string,
   sneaker: SneakerGrailMatchInput & { isReplica?: boolean },

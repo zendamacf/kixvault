@@ -17,6 +17,7 @@ import type {
   WearsByMonthPoint,
 } from '@kixvault/shared';
 import { inPrimarySizeSystem, sizeSystems, sneakerConditions } from '@kixvault/shared';
+import { isCatalogPriced } from './catalog-priced';
 import { computeCostPerWear } from './cost-per-wear';
 import { summarizeRangeHistory } from './price-range-history';
 
@@ -37,7 +38,6 @@ export type AnalyticsSneaker = {
   /** `YYYY-MM-DD` */
   departedOn?: string | null;
   salePrice?: string | null;
-  /** A rep has no market value, so it never counts toward value or tracked pairs. */
   isReplica?: boolean;
 };
 
@@ -75,7 +75,7 @@ function pairKey(source: string, sku: string, size: string, sizeSystem: SizeSyst
 }
 
 function sneakerKey(sneaker: AnalyticsSneaker): string | null {
-  if (sneaker.isReplica || !sneaker.catalogSource || !sneaker.sku) {
+  if (!isCatalogPriced(sneaker)) {
     return null;
   }
 
@@ -492,7 +492,6 @@ export function buildRealized(sneakers: AnalyticsSneaker[]): RealizedSummary {
   return { totalGainLoss, soldCount: sales.length, sales };
 }
 
-/** Authentic and rep counts for pairs in the vault. */
 export function buildAuthenticityBreakdown(sneakers: AnalyticsSneaker[]): AuthenticityBreakdown {
   const replica = sneakers.filter((sneaker) => sneaker.isReplica).length;
   return { authentic: sneakers.length - replica, replica };
@@ -504,7 +503,7 @@ export function buildAnalytics(input: {
   snapshots: AnalyticsSnapshot[];
   wears: AnalyticsWear[];
   now: Date;
-  /** The owner's rep tracking setting. The authenticity breakdown is null when it is off. */
+  /** With rep tracking off the breakdown is null, so owners without reps never see the chart. */
   replicasEnabled?: boolean;
 }): Analytics {
   const { sneakers: allSneakers, grails, snapshots, wears, now, replicasEnabled = false } = input;

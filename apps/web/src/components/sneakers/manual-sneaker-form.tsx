@@ -48,7 +48,6 @@ type ManualSneakerFormProps = {
   isSubmitting?: boolean;
   /** Shows the owner's own market value field; only sent when shown. */
   showManualMarketValue?: boolean;
-  /** Shows the rep switch and batch; only sent when shown. */
   showReplicaFields?: boolean;
   onSubmit: (values: ManualSneakerFormSubmit) => Promise<void>;
 };
@@ -110,7 +109,7 @@ export function ManualSneakerForm({
           purchaseDate: values.purchaseDate || null,
           notes: values.notes || null,
           ...manualMarketValuePayload(
-            showManualMarketValue && !(showReplicaFields && values.isReplica),
+            showManualMarketValue && !values.isReplica,
             values.manualMarketValue,
             defaultValues?.manualMarketValue,
           ),

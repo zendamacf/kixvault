@@ -51,7 +51,6 @@ type CollectionSneakerFormProps = {
   isSubmitting?: boolean;
   /** Shows the owner's own market value field; only sent when shown. */
   showManualMarketValue?: boolean;
-  /** Shows the rep switch and batch; only sent when shown. */
   showReplicaFields?: boolean;
   onSubmit: (values: CollectionSneakerFormValues) => Promise<void>;
 };
@@ -106,8 +105,7 @@ export function CollectionSneakerForm({
   const sizeSystem = useWatch({ control, name: 'sizeSystem' });
   const condition = useWatch({ control, name: 'condition' });
   const purchasePrice = useWatch({ control, name: 'purchasePrice' });
-  const replicaChecked = useWatch({ control, name: 'isReplica' });
-  const isReplica = showReplicaFields && Boolean(replicaChecked);
+  const isReplica = useWatch({ control, name: 'isReplica' });
 
   return (
     <form
@@ -124,7 +122,7 @@ export function CollectionSneakerForm({
           purchaseDate: values.purchaseDate || null,
           notes: values.notes || null,
           ...manualMarketValuePayload(
-            showManualMarketValue && !(showReplicaFields && values.isReplica),
+            showManualMarketValue && !values.isReplica,
             values.manualMarketValue,
             defaultValues?.manualMarketValue,
           ),
