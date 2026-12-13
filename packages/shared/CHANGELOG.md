@@ -1,5 +1,12 @@
 # @kixvault/shared
 
+## 0.7.0
+
+### Minor Changes
+
+- 0d7eb58: Record reps when rep tracking is on. A rep never has a market value, is not counted in portfolio value, does not clear a grail, and cannot be sold or traded.
+- bf2d998: Add fields to record a pair as a rep, with its factory batch, and a setting to turn rep tracking on.
+
 ## 0.6.0
 
 ### Minor Changes
