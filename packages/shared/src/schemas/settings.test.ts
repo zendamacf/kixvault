@@ -21,6 +21,11 @@ describe('updateSettingsSchema', () => {
     expect(updateSettingsSchema.safeParse({ monthlySummaryEnabled: false }).success).toBe(true);
   });
 
+  test('accepts the replica tracking setting on its own', () => {
+    expect(updateSettingsSchema.safeParse({ replicasEnabled: true }).success).toBe(true);
+    expect(updateSettingsSchema.safeParse({ replicasEnabled: 'on' }).success).toBe(false);
+  });
+
   test('rejects wear reminder days out of range or not whole', () => {
     expect(updateSettingsSchema.safeParse({ wearReminderDays: 13 }).success).toBe(false);
     expect(updateSettingsSchema.safeParse({ wearReminderDays: 366 }).success).toBe(false);

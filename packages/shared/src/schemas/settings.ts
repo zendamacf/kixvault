@@ -9,6 +9,7 @@ export const updateSettingsSchema = z
     wearRemindersEnabled: z.boolean(),
     wearReminderDays: z.number().int().min(WEAR_REMINDER_MIN_DAYS).max(WEAR_REMINDER_MAX_DAYS),
     monthlySummaryEnabled: z.boolean(),
+    replicasEnabled: z.boolean(),
   })
   .partial()
   .refine((value) => Object.values(value).some((field) => field !== undefined), {

@@ -42,6 +42,15 @@ const optionalNumericField = optionalAmountField(z.coerce.number().nonnegative()
  */
 export const sizeSystemField = z.enum(sizeSystems).optional();
 
+/**
+ * A rep and its factory batch. The API only accepts these when the owner turned on
+ * replica tracking, and stores no batch for a pair that is not a rep.
+ */
+const sneakerReplicaFields = {
+  isReplica: z.boolean().optional(),
+  replicaBatch: z.string().trim().max(50).optional().nullable(),
+} as const;
+
 export const createSneakerSchema = z.object({
   brand: z.string().trim().min(1).max(100),
   model: z.string().trim().min(1).max(100),
@@ -53,6 +62,7 @@ export const createSneakerSchema = z.object({
   purchaseDate: dateField,
   notes: z.string().trim().max(2000).optional().nullable(),
   ...sneakerCatalogFields,
+  ...sneakerReplicaFields,
 });
 
 export const updateSneakerSchema = createSneakerSchema.partial().extend({
@@ -69,6 +79,7 @@ export const createSneakerFromCatalogSchema = z.object({
   purchasePrice: optionalNumericField,
   purchaseDate: dateField,
   notes: z.string().trim().max(2000).optional().nullable(),
+  ...sneakerReplicaFields,
 });
 
 /** Departure types that can carry a sale price. */
@@ -110,6 +121,15 @@ export const retireSneakerSchema = z
     }
   });
 
+/** Departure types a rep cannot have. Selling or trading a rep is not supported. */
+export const departureTypesBlockedForReplicas = ['sold', 'traded'] as const;
+
+export function departureAllowedForReplica(type: (typeof departureTypes)[number]): boolean {
+  return !(departureTypesBlockedForReplicas as readonly string[]).includes(type);
+}
+
+export const sneakerAuthenticityFilters = ['all', 'authentic', 'replica'] as const;
+
 export const sneakerStatuses = ['active', 'retired', 'all'] as const;
 
 export const listSneakersQuerySchema = z.object({
@@ -118,6 +138,8 @@ export const listSneakersQuerySchema = z.object({
   /** Active pairs by default. Retired pairs have left the vault but keep their history. */
   status: z.enum(sneakerStatuses).default('active'),
   departureType: z.enum(departureTypes).optional(),
+  /** All pairs by default. `replica` lists only reps, `authentic` only other pairs. */
+  authenticity: z.enum(sneakerAuthenticityFilters).default('all'),
   sort: z
     .enum(['created_at', 'purchase_date', 'purchase_price', 'brand', 'departed_on', 'wear_count'])
     .default('created_at'),
@@ -133,6 +155,7 @@ export const exportSneakersQuerySchema = z.object({
 export type CreateSneakerInput = z.infer<typeof createSneakerSchema>;
 export type CreateSneakerFromCatalogInput = z.infer<typeof createSneakerFromCatalogSchema>;
 export type RetireSneakerInput = z.infer<typeof retireSneakerSchema>;
+export type SneakerAuthenticityFilter = (typeof sneakerAuthenticityFilters)[number];
 export type SneakerStatus = (typeof sneakerStatuses)[number];
 export type UpdateSneakerInput = z.infer<typeof updateSneakerSchema>;
 export type ListSneakersQuery = z.infer<typeof listSneakersQuerySchema>;

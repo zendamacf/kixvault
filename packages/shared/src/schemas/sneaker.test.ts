@@ -2,6 +2,7 @@ import { describe, expect, test } from 'bun:test';
 import {
   createSneakerFromCatalogSchema,
   createSneakerSchema,
+  departureAllowedForReplica,
   departureAllowsSalePrice,
   listSneakersQuerySchema,
   retireSneakerSchema,
@@ -98,6 +99,39 @@ describe('createSneakerSchema', () => {
   });
 });
 
+describe('replica fields', () => {
+  test('accept a rep with a batch on every create and update schema', () => {
+    const replica = { isReplica: true, replicaBatch: ' LJR ' };
+
+    expect(createSneakerSchema.safeParse({ ...validSneaker, ...replica }).data?.replicaBatch).toBe(
+      'LJR',
+    );
+    expect(
+      createSneakerFromCatalogSchema.safeParse({
+        catalogSource: 'kicksdb:stockx',
+        catalogId: 'air-jordan-1-chicago',
+        size: 10,
+        condition: 'deadstock',
+        ...replica,
+      }).success,
+    ).toBe(true);
+    expect(updateSneakerSchema.safeParse(replica).success).toBe(true);
+    expect(updateSneakerSchema.safeParse({ replicaBatch: null }).success).toBe(true);
+  });
+
+  test('are optional and leave isReplica unset when omitted', () => {
+    const result = createSneakerSchema.safeParse(validSneaker);
+
+    expect(result.success).toBe(true);
+    expect(result.data?.isReplica).toBeUndefined();
+  });
+
+  test('reject a batch longer than 50 characters and a non-boolean flag', () => {
+    expect(updateSneakerSchema.safeParse({ replicaBatch: 'x'.repeat(51) }).success).toBe(false);
+    expect(updateSneakerSchema.safeParse({ isReplica: 'yes' }).success).toBe(false);
+  });
+});
+
 describe('updateSneakerSchema', () => {
   test('allows partial updates', () => {
     const result = updateSneakerSchema.safeParse({
@@ -174,6 +208,15 @@ describe('listSneakersQuerySchema', () => {
 
   test('rejects an unknown status', () => {
     expect(listSneakersQuerySchema.safeParse({ status: 'archived' }).success).toBe(false);
+  });
+
+  test('lists all pairs by authenticity by default and accepts each filter', () => {
+    expect(listSneakersQuerySchema.parse({}).authenticity).toBe('all');
+    expect(listSneakersQuerySchema.parse({ authenticity: 'replica' }).authenticity).toBe('replica');
+    expect(listSneakersQuerySchema.parse({ authenticity: 'authentic' }).authenticity).toBe(
+      'authentic',
+    );
+    expect(listSneakersQuerySchema.safeParse({ authenticity: 'fake' }).success).toBe(false);
   });
 
   test('accepts search and condition filters', () => {
@@ -265,5 +308,16 @@ describe('departureAllowsSalePrice', () => {
     expect(departureAllowsSalePrice('traded')).toBe(true);
     expect(departureAllowsSalePrice('gifted')).toBe(false);
     expect(departureAllowsSalePrice('donated')).toBe(false);
+  });
+});
+
+describe('departureAllowedForReplica', () => {
+  test('blocks only sold and traded', () => {
+    expect(departureAllowedForReplica('sold')).toBe(false);
+    expect(departureAllowedForReplica('traded')).toBe(false);
+    expect(departureAllowedForReplica('gifted')).toBe(true);
+    expect(departureAllowedForReplica('donated')).toBe(true);
+    expect(departureAllowedForReplica('lost')).toBe(true);
+    expect(departureAllowedForReplica('other')).toBe(true);
   });
 });
