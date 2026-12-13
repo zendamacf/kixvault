@@ -50,6 +50,8 @@ const sneaker: Sneaker = {
   pricedAt: null,
   marketPriceSource: null,
   manualMarketValue: null,
+  isReplica: false,
+  replicaBatch: null,
   gainLoss: null,
   wearCount: 0,
   costPerWear: null,
@@ -126,5 +128,15 @@ describe('SneakerCard', () => {
 
     expect(screen.getByText('"Patta"')).toBeTruthy();
     expect(screen.queryByText('Anniversary Red')).toBeNull();
+  });
+});
+
+describe('SneakerCard reps', () => {
+  test('shows the Rep badge only on a rep', () => {
+    const { rerender } = render(<SneakerCard sneaker={sneaker} />);
+    expect(screen.queryByText('Rep')).toBeNull();
+
+    rerender(<SneakerCard sneaker={{ ...sneaker, isReplica: true, replicaBatch: 'LJR' }} />);
+    expect(screen.getByText('Rep')).toBeTruthy();
   });
 });

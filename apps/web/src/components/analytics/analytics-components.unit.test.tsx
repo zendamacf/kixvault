@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, test } from 'bun:test';
 import { cleanup, render, screen } from '@testing-library/react';
+import { AuthenticityChart } from './authenticity-chart';
 import { ChartCard } from './chart-card';
 import { ConditionChart } from './condition-chart';
 import { GrailListCostChart } from './grail-list-cost-chart';
@@ -132,5 +133,24 @@ describe('SizeChart', () => {
     expect(screen.getByText('10')).toBeTruthy();
     expect(screen.getByText('8W')).toBeTruthy();
     expect(screen.getByText('Other sizes')).toBeTruthy();
+  });
+});
+
+describe('AuthenticityChart', () => {
+  test('lists authentic pairs and reps with their counts', () => {
+    render(<AuthenticityChart data={{ authentic: 5, replica: 2 }} />);
+
+    expect(screen.getByRole('img', { name: 'Pairs that are authentic or reps' })).toBeTruthy();
+    expect(screen.getByText('Authentic')).toBeTruthy();
+    expect(screen.getByText('5')).toBeTruthy();
+    expect(screen.getByText('Reps')).toBeTruthy();
+    expect(screen.getByText('2')).toBeTruthy();
+  });
+
+  test('leaves out a group with no pairs', () => {
+    render(<AuthenticityChart data={{ authentic: 0, replica: 2 }} />);
+
+    expect(screen.queryByText('Authentic')).toBeNull();
+    expect(screen.getByText('Reps')).toBeTruthy();
   });
 });

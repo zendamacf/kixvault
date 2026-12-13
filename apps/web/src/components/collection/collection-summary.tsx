@@ -11,6 +11,8 @@ type CollectionSummaryProps = {
   /** Pairs whose value is the owner's own (no StockX price), and their combined value. */
   manualValueCount?: number;
   manualValueTotal?: number;
+  /** Reps in the vault. They count in pairs and spend but have no market value. */
+  replicaCount?: number | null;
   isLoading?: boolean;
 };
 
@@ -27,6 +29,7 @@ export function CollectionSummary({
   totalGainLoss = null,
   manualValueCount = 0,
   manualValueTotal = 0,
+  replicaCount = null,
   isLoading,
 }: CollectionSummaryProps) {
   const { t } = useTranslation();
@@ -101,6 +104,11 @@ export function CollectionSummary({
             count: manualValueCount,
             value: formatCurrency(manualValueTotal),
           })}
+        </p>
+      ) : null}
+      {replicaCount ? (
+        <p className="text-sm text-muted-foreground">
+          {t('collection.summary.replicas', { count: replicaCount })}
         </p>
       ) : null}
     </section>

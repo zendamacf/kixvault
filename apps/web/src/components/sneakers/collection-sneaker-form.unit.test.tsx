@@ -17,17 +17,26 @@ const summary = {
 
 function renderForm(
   onSubmit: (values: unknown) => Promise<void>,
-  props: { showManualMarketValue?: boolean; manualMarketValue?: number | null } = {},
+  props: {
+    showManualMarketValue?: boolean;
+    manualMarketValue?: number | null;
+    showReplicaFields?: boolean;
+    isReplica?: boolean;
+    replicaBatch?: string | null;
+  } = {},
 ) {
   return render(
     <CollectionSneakerForm
       summary={summary}
       submitLabel="Save changes"
       showManualMarketValue={props.showManualMarketValue}
+      showReplicaFields={props.showReplicaFields}
       defaultValues={{
         size: 12,
         condition: 'deadstock',
         manualMarketValue: props.manualMarketValue,
+        isReplica: props.isReplica,
+        replicaBatch: props.replicaBatch,
       }}
       onSubmit={onSubmit}
     />,
@@ -92,5 +101,73 @@ describe('CollectionSneakerForm manual market value', () => {
     await submit(onSubmit);
 
     expect(onSubmit.mock.calls[0]?.[0]).toMatchObject({ manualMarketValue: null });
+  });
+});
+
+describe('CollectionSneakerForm rep fields', () => {
+  test('are hidden and not sent unless enabled', async () => {
+    const onSubmit = mock(async (_values: unknown) => {});
+    renderForm(onSubmit);
+
+    expect(screen.queryByRole('switch', { name: 'This pair is a rep' })).toBeNull();
+
+    await submit(onSubmit);
+
+    expect(onSubmit.mock.calls[0]?.[0]).not.toHaveProperty('isReplica');
+    expect(onSubmit.mock.calls[0]?.[0]).not.toHaveProperty('replicaBatch');
+  });
+
+  test('send an authentic pair with no batch by default', async () => {
+    const onSubmit = mock(async (_values: unknown) => {});
+    renderForm(onSubmit, { showReplicaFields: true });
+
+    expect(screen.queryByLabelText('Batch (optional)')).toBeNull();
+
+    await submit(onSubmit);
+
+    expect(onSubmit.mock.calls[0]?.[0]).toMatchObject({ isReplica: false, replicaBatch: null });
+  });
+
+  test('show the batch once the switch is on and send it trimmed', async () => {
+    const onSubmit = mock(async (_values: unknown) => {});
+    renderForm(onSubmit, { showReplicaFields: true });
+
+    fireEvent.click(screen.getByRole('switch', { name: 'This pair is a rep' }));
+    fireEvent.change(await screen.findByLabelText('Batch (optional)'), {
+      target: { value: ' LJR ' },
+    });
+    await submit(onSubmit);
+
+    expect(onSubmit.mock.calls[0]?.[0]).toMatchObject({ isReplica: true, replicaBatch: 'LJR' });
+  });
+
+  test('hide the market value field for a rep and do not send it', async () => {
+    const onSubmit = mock(async (_values: unknown) => {});
+    renderForm(onSubmit, {
+      showManualMarketValue: true,
+      manualMarketValue: 170,
+      showReplicaFields: true,
+      isReplica: true,
+      replicaBatch: 'PK',
+    });
+
+    expect(screen.queryByLabelText(/Your market value/)).toBeNull();
+    expect((screen.getByLabelText('Batch (optional)') as HTMLInputElement).value).toBe('PK');
+
+    await submit(onSubmit);
+
+    expect(onSubmit.mock.calls[0]?.[0]).not.toHaveProperty('manualMarketValue');
+    expect(onSubmit.mock.calls[0]?.[0]).toMatchObject({ isReplica: true, replicaBatch: 'PK' });
+  });
+
+  test('clear the batch when a rep is made authentic again', async () => {
+    const onSubmit = mock(async (_values: unknown) => {});
+    renderForm(onSubmit, { showReplicaFields: true, isReplica: true, replicaBatch: 'PK' });
+
+    fireEvent.click(screen.getByRole('switch', { name: 'This pair is a rep' }));
+    await waitFor(() => expect(screen.queryByLabelText('Batch (optional)')).toBeNull());
+    await submit(onSubmit);
+
+    expect(onSubmit.mock.calls[0]?.[0]).toMatchObject({ isReplica: false, replicaBatch: null });
   });
 });

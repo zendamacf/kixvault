@@ -108,3 +108,21 @@ describe('CollectionSummary', () => {
     expect(container.firstChild).toBeNull();
   });
 });
+
+describe('CollectionSummary reps', () => {
+  test('notes how many pairs are reps', () => {
+    const { rerender } = render(<CollectionSummary count={3} replicaCount={1} />);
+    expect(screen.getByText('Includes 1 rep, which has no market value.')).toBeTruthy();
+
+    rerender(<CollectionSummary count={3} replicaCount={2} />);
+    expect(screen.getByText('Includes 2 reps, which have no market value.')).toBeTruthy();
+  });
+
+  test('leaves out the rep note with no reps or with rep tracking off', () => {
+    const { rerender } = render(<CollectionSummary count={3} replicaCount={0} />);
+    expect(screen.queryByText(/which ha(s|ve) no market value/)).toBeNull();
+
+    rerender(<CollectionSummary count={3} replicaCount={null} />);
+    expect(screen.queryByText(/which ha(s|ve) no market value/)).toBeNull();
+  });
+});

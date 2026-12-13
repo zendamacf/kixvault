@@ -61,3 +61,11 @@ describe('SneakerTable', () => {
     expect(screen.getAllByText('—').length).toBe(2);
   });
 });
+
+describe('SneakerTable reps', () => {
+  test('shows the Rep badge only on a rep row', () => {
+    render(<SneakerTable sneakers={[sneaker, { ...sneaker, id: 'rep-1', isReplica: true }]} />);
+
+    expect(screen.getAllByText('Rep')).toHaveLength(1);
+  });
+});

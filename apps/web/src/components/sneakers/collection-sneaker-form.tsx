@@ -16,6 +16,7 @@ import {
   manualMarketValueFormField,
   manualMarketValuePayload,
   manualMarketValueToInput,
+  replicaPayload,
   SneakerCollectionFields,
 } from '@/components/sneakers/sneaker-collection-fields';
 import { Button } from '@/components/ui/button';
@@ -50,6 +51,8 @@ type CollectionSneakerFormProps = {
   isSubmitting?: boolean;
   /** Shows the owner's own market value field; only sent when shown. */
   showManualMarketValue?: boolean;
+  /** Shows the rep switch and batch; only sent when shown. */
+  showReplicaFields?: boolean;
   onSubmit: (values: CollectionSneakerFormValues) => Promise<void>;
 };
 
@@ -62,6 +65,7 @@ export function CollectionSneakerForm({
   submitLabel,
   isSubmitting = false,
   showManualMarketValue = false,
+  showReplicaFields = false,
   onSubmit,
 }: CollectionSneakerFormProps) {
   const { t } = useTranslation();
@@ -80,7 +84,9 @@ export function CollectionSneakerForm({
       condition: 'deadstock' as SneakerCondition,
       purchaseDate: '',
       notes: '',
+      isReplica: false,
       ...defaultValues,
+      replicaBatch: defaultValues?.replicaBatch ?? '',
       purchasePrice:
         defaultValues?.purchasePrice != null
           ? usdToInputAmount(defaultValues.purchasePrice)
@@ -100,6 +106,8 @@ export function CollectionSneakerForm({
   const sizeSystem = useWatch({ control, name: 'sizeSystem' });
   const condition = useWatch({ control, name: 'condition' });
   const purchasePrice = useWatch({ control, name: 'purchasePrice' });
+  const replicaChecked = useWatch({ control, name: 'isReplica' });
+  const isReplica = showReplicaFields && Boolean(replicaChecked);
 
   return (
     <form
@@ -116,10 +124,11 @@ export function CollectionSneakerForm({
           purchaseDate: values.purchaseDate || null,
           notes: values.notes || null,
           ...manualMarketValuePayload(
-            showManualMarketValue,
+            showManualMarketValue && !(showReplicaFields && values.isReplica),
             values.manualMarketValue,
             defaultValues?.manualMarketValue,
           ),
+          ...replicaPayload(showReplicaFields, values.isReplica, values.replicaBatch),
         });
       })}
     >
@@ -130,9 +139,11 @@ export function CollectionSneakerForm({
         control={control as unknown as Control<CollectionFieldValues>}
         errors={errors as FieldErrors<CollectionFieldValues>}
         showManualMarketValue={showManualMarketValue}
+        showReplicaFields={showReplicaFields}
       />
 
-      {variantPrices.length > 0 ? (
+      {/* A rep has no market value, so the catalog price would only mislead. */}
+      {variantPrices.length > 0 && !isReplica ? (
         <CatalogMarketPricePreview
           size={size}
           sizeSystem={sizeSystem ?? 'mens'}

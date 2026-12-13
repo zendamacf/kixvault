@@ -1,6 +1,6 @@
 import { type SizeSystem, sneakerConditions } from '@kixvault/shared';
 import type { Control, FieldErrors, UseFormRegister } from 'react-hook-form';
-import { Controller } from 'react-hook-form';
+import { Controller, useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { z } from 'zod';
 import { SizeSystemSelect } from '@/components/sneakers/size-system-select';
@@ -13,6 +13,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
+import { Switch } from '@/components/ui/switch';
 import { Textarea } from '@/components/ui/textarea';
 import {
   currencyInputStep,
@@ -51,6 +52,25 @@ export function manualMarketValuePayload(
   return { manualMarketValue: value != null ? inputAmountToUsd(value, originalUsd) : null };
 }
 
+/**
+ * The rep fields to send: nothing when they are hidden, else the flag, with the batch only for a
+ * rep. An empty batch is sent as null.
+ */
+export function replicaPayload(
+  shown: boolean,
+  isReplica: boolean | undefined,
+  replicaBatch: string | null | undefined,
+): { isReplica?: boolean; replicaBatch?: string | null } {
+  if (!shown) {
+    return {};
+  }
+
+  return {
+    isReplica: Boolean(isReplica),
+    replicaBatch: isReplica ? replicaBatch?.trim() || null : null,
+  };
+}
+
 /** The values `SneakerCollectionFields` registers; each form casts its own form to these. */
 export type CollectionFieldValues = {
   size: number;
@@ -60,6 +80,8 @@ export type CollectionFieldValues = {
   purchaseDate?: string | null;
   notes?: string | null;
   manualMarketValue?: number | null;
+  isReplica?: boolean;
+  replicaBatch?: string | null;
 };
 
 type SneakerCollectionFieldsProps = {
@@ -68,6 +90,8 @@ type SneakerCollectionFieldsProps = {
   errors: FieldErrors<CollectionFieldValues>;
   /** Shows the owner's own market value, a fallback for pairs StockX has no price for. */
   showManualMarketValue?: boolean;
+  /** Shows the rep switch and batch. A rep has no market value, so it hides that field. */
+  showReplicaFields?: boolean;
 };
 
 /** Shared form fields for size and size system, condition, purchase price/date, and notes. */
@@ -76,8 +100,11 @@ export function SneakerCollectionFields({
   control,
   errors,
   showManualMarketValue = false,
+  showReplicaFields = false,
 }: SneakerCollectionFieldsProps) {
   const { t } = useTranslation();
+  const isReplica = useWatch({ control, name: 'isReplica' }) ?? false;
+  const showMarketValue = showManualMarketValue && !(showReplicaFields && isReplica);
 
   return (
     <>
@@ -153,7 +180,7 @@ export function SneakerCollectionFields({
           ) : null}
         </div>
 
-        {showManualMarketValue ? (
+        {showMarketValue ? (
           <div className="space-y-2">
             <Label htmlFor="manualMarketValue">
               {t('sneakerForm.manualMarketValueIn', { currency: getActiveCurrency().code })}
@@ -178,6 +205,43 @@ export function SneakerCollectionFields({
           </div>
         ) : null}
       </div>
+
+      {showReplicaFields ? (
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div className="flex items-start justify-between gap-4 sm:col-span-2">
+            <div className="space-y-1">
+              <Label htmlFor="isReplica">{t('sneakerForm.isReplica')}</Label>
+              <p id="isReplicaHint" className="text-sm text-muted-foreground">
+                {t('sneakerForm.isReplicaHint')}
+              </p>
+            </div>
+            <Controller
+              name="isReplica"
+              control={control}
+              render={({ field }) => (
+                <Switch
+                  id="isReplica"
+                  aria-describedby="isReplicaHint"
+                  checked={field.value ?? false}
+                  onCheckedChange={field.onChange}
+                />
+              )}
+            />
+          </div>
+
+          {isReplica ? (
+            <div className="space-y-2">
+              <Label htmlFor="replicaBatch">{t('sneakerForm.replicaBatch')}</Label>
+              <Input
+                id="replicaBatch"
+                maxLength={50}
+                placeholder={t('sneakerForm.replicaBatchPlaceholder')}
+                {...register('replicaBatch')}
+              />
+            </div>
+          ) : null}
+        </div>
+      ) : null}
 
       <div className="space-y-2">
         <Label htmlFor="notes">{t('common.notes')}</Label>

@@ -2,6 +2,7 @@ import type {
   DepartureType,
   GrailPricingFields,
   SizeSystem,
+  SneakerAuthenticityFilter,
   SneakerCondition,
   SneakerPricingFields,
   SneakerStatus,
@@ -36,6 +37,10 @@ export type Sneaker = SneakerPricingFields & {
   description: string | null;
   /** The owner's own value in USD, shown in the edit form; the price in use is `currentMarketPrice`. */
   manualMarketValue: number | null;
+  /** A rep has no market value and cannot be sold or traded. */
+  isReplica: boolean;
+  /** The factory batch of a rep, for example `LJR`. */
+  replicaBatch: string | null;
   wearCount: number;
   /** Purchase price divided by wears. Null when unknown, never worn, or retired. */
   costPerWear: number | null;
@@ -157,6 +162,8 @@ export function sneakersQueryOptions(filters: {
   /** Active pairs by default. */
   status?: SneakerStatus;
   departureType?: DepartureType;
+  /** All pairs by default. */
+  authenticity?: SneakerAuthenticityFilter;
   sort?: string;
   order?: string;
 }) {
@@ -171,6 +178,7 @@ export function sneakersQueryOptions(filters: {
           condition: filters.condition,
           status: filters.status,
           departureType: filters.departureType,
+          authenticity: filters.authenticity,
           sort:
             (filters.sort as
               | 'created_at'

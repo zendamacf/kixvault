@@ -1,6 +1,7 @@
 import { Link } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { ManualPriceTag } from '@/components/sneakers/market-value';
+import { ReplicaBadge } from '@/components/sneakers/replica-badge';
 import { SneakerThumbnail } from '@/components/sneakers/sneaker-thumbnail';
 import { Skeleton } from '@/components/ui/skeleton';
 import type { Sneaker } from '@/lib/queries';
@@ -103,7 +104,10 @@ export function SneakerTable({ sneakers, sortField }: SneakerTableProps) {
                         <span className="font-normal text-muted-foreground">{sneaker.brand}</span>{' '}
                         {sneaker.model}
                       </span>
-                      <span className="block truncate text-muted-foreground">{subtitle}</span>
+                      <span className="flex min-w-0 items-center gap-2">
+                        <span className="truncate text-muted-foreground">{subtitle}</span>
+                        {sneaker.isReplica ? <ReplicaBadge /> : null}
+                      </span>
                     </span>
                   </Link>
                 </td>

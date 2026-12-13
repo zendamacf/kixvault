@@ -18,6 +18,8 @@ type RemoveFromVaultDialogProps = {
   sneakerId: string;
   /** Shown in the dialog text, for example "Nike Dunk Low". */
   name: string;
+  /** Passed to the retire form, which turns off selling and trading for a rep. */
+  isReplica?: boolean;
   onDelete: () => void;
   /** The button that opens the dialog. */
   children: ReactNode;
@@ -30,6 +32,7 @@ type RemoveFromVaultDialogProps = {
 export function RemoveFromVaultDialog({
   sneakerId,
   name,
+  isReplica = false,
   onDelete,
   children,
 }: RemoveFromVaultDialogProps) {
@@ -102,6 +105,7 @@ export function RemoveFromVaultDialog({
             <RetireForm
               sneakerId={sneakerId}
               label={name}
+              isReplica={isReplica}
               onBack={() => setStep('choose')}
               onRetired={() => setOpen(false)}
             />
