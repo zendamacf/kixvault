@@ -29,6 +29,8 @@ export const SNEAKER_EXPORT_COLUMNS = [
   'last_worn',
   'notes',
   'added_at',
+  'is_replica',
+  'replica_batch',
 ] as const;
 
 const EXPORT_BATCH_SIZE = 500;
@@ -60,6 +62,8 @@ export function formatSneakerExportRow(
     last_worn: extras.wearStats?.lastWornOn ?? null,
     notes: row.notes,
     added_at: row.createdAt.toISOString(),
+    is_replica: row.isReplica ? 'true' : 'false',
+    replica_batch: row.replicaBatch,
   });
 }
 

@@ -41,6 +41,7 @@ function renderMenu(pathname = '/wears') {
           wearRemindersEnabled: true,
           wearReminderDays: 90,
           monthlySummaryEnabled: true,
+          replicasEnabled: false,
         }}
         pathname={pathname}
       />

@@ -17,8 +17,11 @@ const {
   computePriceRange,
   extractVariantPrices,
   getMarketPriceForSneaker,
+  getMarketPricesForSneakers,
+  getPriceSnapshotsForSneaker,
   normalizeMarketPrice,
 } = await import('./pricing');
+const { loadSnapshotsForItems } = await import('./price-snapshots');
 
 const stockxProductWithPrices = {
   slug: 'air-jordan-1-chicago',
@@ -169,6 +172,43 @@ describe('getMarketPriceForSneaker', () => {
 
   test('does not use the price of the same size in another size system', () => {
     expect(getMarketPriceForSneaker({ ...pair, sizeSystem: 'womens' }, prices)).toBeNull();
+  });
+
+  test('returns null for a rep, even with a catalog price and a manual value', () => {
+    expect(
+      getMarketPriceForSneaker(
+        {
+          ...pair,
+          isReplica: true,
+          manualMarketValue: '170.00',
+          manualMarketValueSetAt: setAt,
+        },
+        prices,
+      ),
+    ).toBeNull();
+  });
+});
+
+describe('reps and price lookups', () => {
+  const rep = {
+    catalogSource: 'kicksdb:stockx',
+    sku: 'SKU-1',
+    size: '10',
+    sizeSystem: 'mens' as const,
+    isReplica: true,
+  };
+
+  // Each lookup returns before it reaches the database, so no database is needed here.
+  test('loads no market prices for reps', async () => {
+    expect(await getMarketPricesForSneakers([rep])).toEqual(new Map());
+  });
+
+  test('loads no price history for a rep', async () => {
+    expect(await getPriceSnapshotsForSneaker(rep)).toEqual([]);
+  });
+
+  test('loads no snapshots for reps', async () => {
+    expect(await loadSnapshotsForItems([rep])).toEqual([]);
   });
 });
 

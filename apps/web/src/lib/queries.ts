@@ -59,6 +59,7 @@ export type AuthUser = {
   wearRemindersEnabled: boolean;
   wearReminderDays: number;
   monthlySummaryEnabled: boolean;
+  replicasEnabled: boolean;
 };
 
 export type WishlistItem = {

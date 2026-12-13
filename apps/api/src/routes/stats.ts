@@ -27,6 +27,8 @@ export const statsRoutes = new Hono<ApiEnv>()
     );
     const marketPrices = await getMarketPricesForSneakers(rows);
     const marketStats = computeCollectionMarketStats(rows, marketPrices);
+    // Reps count toward pairs and spend, but never toward market value.
+    const replicaCount = user?.replicasEnabled ? rows.filter((row) => row.isReplica).length : null;
 
     return c.json({
       stats: {
@@ -34,11 +36,13 @@ export const statsRoutes = new Hono<ApiEnv>()
         totalSpend,
         avgSpend: count > 0 ? totalSpend / count : 0,
         ...marketStats,
+        replicaCount,
       },
     });
   })
   .get('/analytics', async (c) => {
-    const userId = c.get('user')?.id ?? '';
+    const user = c.get('user');
+    const userId = user?.id ?? '';
 
     const [rows, grailRows] = await Promise.all([
       db.select().from(sneakers).where(eq(sneakers.userId, userId)),
@@ -83,11 +87,13 @@ export const statsRoutes = new Hono<ApiEnv>()
         departureType: row.departureType,
         departedOn: row.departedOn ? row.departedOn.toISOString().slice(0, 10) : null,
         salePrice: row.salePrice,
+        isReplica: row.isReplica,
       })),
       grails: grailRows,
       snapshots,
       wears: wearRows,
       now: new Date(),
+      replicasEnabled: user?.replicasEnabled ?? false,
     });
 
     return c.json({ analytics });

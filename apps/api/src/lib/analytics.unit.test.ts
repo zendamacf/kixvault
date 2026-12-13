@@ -4,6 +4,7 @@ import {
   type AnalyticsSnapshot,
   type AnalyticsSneaker,
   buildAnalytics,
+  buildAuthenticityBreakdown,
   buildBrandBreakdown,
   buildConditionBreakdown,
   buildCostPerWear,
@@ -13,6 +14,7 @@ import {
   buildRealized,
   buildSizeBreakdown,
   buildWearsByMonth,
+  createPriceLookup,
 } from './analytics';
 
 function sneaker(overrides: Partial<AnalyticsSneaker> = {}): AnalyticsSneaker {
@@ -501,5 +503,63 @@ describe('retired pairs', () => {
     expect(analytics.portfolioValue).toEqual([{ date: '2026-07-01', value: 380, pairs: 2 }]);
     expect(analytics.wearsByMonth.at(-1)).toEqual({ month: '2026-07', count: 2 });
     expect(analytics.realized.totalGainLoss).toBe(50);
+  });
+});
+
+describe('reps', () => {
+  const rep = sneaker({ id: 's2', isReplica: true });
+  const snapshots = [snapshot('2026-07-01', '100.00')];
+  const now = new Date('2026-11-10T00:00:00Z');
+
+  test('leave reps out of the portfolio value, even with snapshots for their SKU', () => {
+    expect(buildPortfolioValue([sneaker(), rep], snapshots)).toEqual([
+      { date: '2026-07-01', value: 100, pairs: 1 },
+    ]);
+    expect(buildPortfolioValue([rep], snapshots)).toEqual([]);
+  });
+
+  test('give a rep no price in the monthly summary lookup', () => {
+    const priceOn = createPriceLookup(snapshots);
+
+    expect(priceOn(sneaker(), '2026-07-02')).toBe(100);
+    expect(priceOn(rep, '2026-07-02')).toBeNull();
+  });
+
+  test('count reps in total pairs but not in tracked pairs', () => {
+    const result = buildAnalytics({
+      sneakers: [sneaker(), rep],
+      grails: [],
+      snapshots,
+      wears: [],
+      now,
+    });
+
+    expect(result.trackedPairs).toBe(1);
+    expect(result.totalPairs).toBe(2);
+  });
+
+  test('count authentic pairs and reps', () => {
+    expect(buildAuthenticityBreakdown([sneaker(), rep, sneaker({ id: 's3' })])).toEqual({
+      authentic: 2,
+      replica: 1,
+    });
+    expect(buildAuthenticityBreakdown([])).toEqual({ authentic: 0, replica: 0 });
+  });
+
+  test('give the authenticity breakdown only when rep tracking is on, for pairs in the vault', () => {
+    const retiredRep = sneaker({
+      id: 's3',
+      isReplica: true,
+      departureType: 'gifted',
+      departedOn: '2026-08-01',
+    });
+    const input = { sneakers: [sneaker(), rep, retiredRep], grails: [], snapshots, wears: [], now };
+
+    expect(buildAnalytics(input).authenticity).toBeNull();
+    expect(buildAnalytics({ ...input, replicasEnabled: false }).authenticity).toBeNull();
+    expect(buildAnalytics({ ...input, replicasEnabled: true }).authenticity).toEqual({
+      authentic: 1,
+      replica: 1,
+    });
   });
 });

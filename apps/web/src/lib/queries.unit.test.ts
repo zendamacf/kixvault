@@ -14,6 +14,7 @@ describe('sessionQueryOptions', () => {
             wearRemindersEnabled: true,
             wearReminderDays: 90,
             monthlySummaryEnabled: true,
+            replicasEnabled: false,
           },
         }),
     });
@@ -31,6 +32,7 @@ describe('sessionQueryOptions', () => {
         wearRemindersEnabled: true,
         wearReminderDays: 90,
         monthlySummaryEnabled: true,
+        replicasEnabled: false,
       },
     });
   });
@@ -49,6 +51,7 @@ describe('statsQueryOptions', () => {
             totalGainLoss: 40,
             manualValueCount: 0,
             manualValueTotal: 0,
+            replicaCount: null,
           },
         }),
     });
@@ -67,6 +70,7 @@ describe('statsQueryOptions', () => {
         totalGainLoss: 40,
         manualValueCount: 0,
         manualValueTotal: 0,
+        replicaCount: null,
       },
     });
   });

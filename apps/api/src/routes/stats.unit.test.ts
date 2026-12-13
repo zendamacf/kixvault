@@ -113,6 +113,7 @@ describe('stats routes', () => {
         totalGainLoss: 50,
         manualValueCount: 0,
         manualValueTotal: 0,
+        replicaCount: null,
       },
     });
   });

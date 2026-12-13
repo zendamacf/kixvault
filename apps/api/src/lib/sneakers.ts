@@ -3,11 +3,12 @@ import type {
   CatalogSource,
   DepartureType,
   RetireSneakerInput,
+  SneakerAuthenticityFilter,
   SneakerStatus,
   UpdateSneakerInput,
 } from '@kixvault/shared';
 import { buildCatalogUrl, suggestCondition } from '@kixvault/shared';
-import { isNotNull, isNull, or, type SQL, sql } from 'drizzle-orm';
+import { eq, isNotNull, isNull, or, type SQL, sql } from 'drizzle-orm';
 import { computeCostPerWear } from './cost-per-wear';
 import {
   computeGainLoss,
@@ -130,6 +131,18 @@ export function changesSneakerPriceTarget(existing: SneakerRow, updated: Sneaker
   return existing.size !== updated.size || existing.sizeSystem !== updated.sizeSystem;
 }
 
+/**
+ * True when an update needs new market prices: the pair moved to another size or size system,
+ * or stopped being a rep. A rep itself never needs prices.
+ */
+export function needsSneakerPriceSeed(existing: SneakerRow, updated: SneakerRow): boolean {
+  if (updated.isReplica) {
+    return false;
+  }
+
+  return existing.isReplica || changesSneakerPriceTarget(existing, updated);
+}
+
 /** Loads the market price for a pair's new size or size system without waiting a week. */
 export function seedSneakerPrices(row: SneakerRow): Promise<void> {
   return seedCatalogPrices(row, [{ size: Number(row.size), sizeSystem: row.sizeSystem }]);
@@ -186,6 +199,19 @@ export function buildSneakerSearchCondition(search: string): SQL | undefined {
 }
 
 /** Active pairs have no departure type. Retired pairs have left the vault but keep their history. */
+/** Reps, pairs that are not reps, or every pair. */
+export function buildAuthenticityCondition(filter: SneakerAuthenticityFilter): SQL | undefined {
+  if (filter === 'replica') {
+    return eq(sneakersTable.isReplica, true);
+  }
+
+  if (filter === 'authentic') {
+    return eq(sneakersTable.isReplica, false);
+  }
+
+  return undefined;
+}
+
 export function buildStatusCondition(status: SneakerStatus): SQL | undefined {
   if (status === 'active') {
     return isNull(sneakersTable.departureType);
@@ -298,6 +324,8 @@ export function formatSneaker(
     catalogId: row.catalogId,
     releaseDate: formatPurchaseDate(row.releaseDate),
     description: row.description,
+    isReplica: row.isReplica,
+    replicaBatch: row.replicaBatch,
     catalogUrl:
       row.catalogSource && row.catalogId
         ? buildCatalogUrl(row.catalogSource as CatalogSource, row.catalogId)

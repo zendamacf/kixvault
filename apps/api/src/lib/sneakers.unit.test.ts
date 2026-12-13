@@ -16,11 +16,13 @@ const {
   buildRetireUpdate,
   buildSneakerSearchCondition,
   buildSneakerUpdate,
+  buildAuthenticityCondition,
   changesSneakerPriceTarget,
   computeRealizedGainLoss,
   formatSneaker,
   getCatalogLinkedModelFieldViolations,
   isRetired,
+  needsSneakerPriceSeed,
   parsePurchaseDate,
   parseSneakerId,
 } = await import('./sneakers');
@@ -54,6 +56,8 @@ function createSneakerRow(overrides: Partial<SneakerRow> = {}): SneakerRow {
     departureNotes: null,
     manualMarketValue: null,
     manualMarketValueSetAt: null,
+    isReplica: false,
+    replicaBatch: null,
     primaryImageId: null,
     searchVector: "'air':1 'max':2 'nike':3",
     createdAt: new Date('2024-01-01T00:00:00.000Z'),
@@ -123,6 +127,8 @@ describe('formatSneaker', () => {
       gallery360Images: [],
       catalogSource: 'kicksdb:stockx',
       catalogId: 'air-max-1',
+      isReplica: false,
+      replicaBatch: null,
       catalogUrl: 'https://stockx.com/air-max-1',
       releaseDate: '2015-04-25',
       description: 'The original Air Max with visible Air cushioning.',
@@ -302,6 +308,53 @@ describe('buildSneakerUpdate', () => {
     expect(buildSneakerUpdate(existing, { notes: 'Laces swapped' })).toEqual({
       notes: 'Laces swapped',
     });
+  });
+});
+
+describe('needsSneakerPriceSeed', () => {
+  test('is true when an authentic pair moves to another size', () => {
+    const existing = createSneakerRow();
+
+    expect(needsSneakerPriceSeed(existing, createSneakerRow({ size: '10.5' }))).toBe(true);
+    expect(needsSneakerPriceSeed(existing, createSneakerRow({ notes: 'Changed' }))).toBe(false);
+  });
+
+  test('is true when a rep becomes authentic, so its value shows without waiting a week', () => {
+    expect(needsSneakerPriceSeed(createSneakerRow({ isReplica: true }), createSneakerRow())).toBe(
+      true,
+    );
+  });
+
+  test('is false for a rep, even when its size changed', () => {
+    expect(
+      needsSneakerPriceSeed(
+        createSneakerRow({ isReplica: true }),
+        createSneakerRow({ isReplica: true, size: '11' }),
+      ),
+    ).toBe(false);
+    expect(needsSneakerPriceSeed(createSneakerRow(), createSneakerRow({ isReplica: true }))).toBe(
+      false,
+    );
+  });
+});
+
+describe('buildAuthenticityCondition', () => {
+  test('has no condition for all pairs', () => {
+    expect(buildAuthenticityCondition('all')).toBeUndefined();
+  });
+
+  test('builds a condition for reps and for authentic pairs', () => {
+    expect(buildAuthenticityCondition('replica')).toBeDefined();
+    expect(buildAuthenticityCondition('authentic')).toBeDefined();
+  });
+});
+
+describe('formatSneaker replica fields', () => {
+  test('exposes the rep flag and batch', () => {
+    const formatted = formatSneaker(createSneakerRow({ isReplica: true, replicaBatch: 'LJR' }));
+
+    expect(formatted.isReplica).toBe(true);
+    expect(formatted.replicaBatch).toBe('LJR');
   });
 });
 

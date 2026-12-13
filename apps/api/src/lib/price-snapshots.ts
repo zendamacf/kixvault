@@ -15,7 +15,7 @@ export async function loadSnapshotsForItems(items: PricedItem[]): Promise<Analyt
   const allSizeSkus = new Set<string>();
 
   for (const item of items) {
-    if (!item.catalogSource || !item.sku) {
+    if (item.isReplica || !item.catalogSource || !item.sku) {
       continue;
     }
 

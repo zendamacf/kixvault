@@ -167,6 +167,7 @@ async function loadUserData(userId: string) {
     purchaseDate: toDateString(row.purchaseDate),
     departureType: row.departureType,
     departedOn: toDateString(row.departedOn),
+    isReplica: row.isReplica,
     addedOn: row.createdAt.toISOString().slice(0, 10),
   }));
 
