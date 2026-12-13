@@ -53,22 +53,15 @@ export function manualMarketValuePayload(
 }
 
 /**
- * The rep fields to send: nothing when they are hidden, else the flag, with the batch only for a
- * rep. An empty batch is sent as null.
+ * Nothing is sent while the fields are hidden, so saving a pair with rep tracking off never
+ * touches its rep flag. The API trims the batch and drops it for a pair that is not a rep.
  */
 export function replicaPayload(
   shown: boolean,
   isReplica: boolean | undefined,
   replicaBatch: string | null | undefined,
 ): { isReplica?: boolean; replicaBatch?: string | null } {
-  if (!shown) {
-    return {};
-  }
-
-  return {
-    isReplica: Boolean(isReplica),
-    replicaBatch: isReplica ? replicaBatch?.trim() || null : null,
-  };
+  return shown ? { isReplica: Boolean(isReplica), replicaBatch } : {};
 }
 
 /** The values `SneakerCollectionFields` registers; each form casts its own form to these. */
@@ -90,7 +83,6 @@ type SneakerCollectionFieldsProps = {
   errors: FieldErrors<CollectionFieldValues>;
   /** Shows the owner's own market value, a fallback for pairs StockX has no price for. */
   showManualMarketValue?: boolean;
-  /** Shows the rep switch and batch. A rep has no market value, so it hides that field. */
   showReplicaFields?: boolean;
 };
 
@@ -104,7 +96,8 @@ export function SneakerCollectionFields({
 }: SneakerCollectionFieldsProps) {
   const { t } = useTranslation();
   const isReplica = useWatch({ control, name: 'isReplica' }) ?? false;
-  const showMarketValue = showManualMarketValue && !(showReplicaFields && isReplica);
+  // A rep has no market value, so the field would only collect a value the API refuses.
+  const showMarketValue = showManualMarketValue && !isReplica;
 
   return (
     <>

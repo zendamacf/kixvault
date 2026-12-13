@@ -37,9 +37,7 @@ export type Sneaker = SneakerPricingFields & {
   description: string | null;
   /** The owner's own value in USD, shown in the edit form; the price in use is `currentMarketPrice`. */
   manualMarketValue: number | null;
-  /** A rep has no market value and cannot be sold or traded. */
   isReplica: boolean;
-  /** The factory batch of a rep, for example `LJR`. */
   replicaBatch: string | null;
   wearCount: number;
   /** Purchase price divided by wears. Null when unknown, never worn, or retired. */

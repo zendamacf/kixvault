@@ -1,6 +1,7 @@
 import { priceSnapshots } from '@kixvault/db';
 import { and, inArray, or } from 'drizzle-orm';
 import type { AnalyticsSnapshot } from './analytics';
+import { isCatalogPriced } from './catalog-priced';
 import { db } from './db';
 import type { PricedItem } from './pricing';
 
@@ -15,7 +16,7 @@ export async function loadSnapshotsForItems(items: PricedItem[]): Promise<Analyt
   const allSizeSkus = new Set<string>();
 
   for (const item of items) {
-    if (item.isReplica || !item.catalogSource || !item.sku) {
+    if (!isCatalogPriced(item)) {
       continue;
     }
 

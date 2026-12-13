@@ -22,7 +22,7 @@ type RetireFormProps = {
   sneakerId: string;
   /** Used in the confirmation message. */
   label: string;
-  /** A rep cannot be sold or traded, so those options are shown but turned off. */
+  /** Sold and traded stay visible but turned off, so the owner sees why they are missing. */
   isReplica?: boolean;
   onBack: () => void;
   onRetired: () => void;
@@ -39,7 +39,7 @@ export function RetireForm({
   const { t } = useTranslation();
   const today = toIsoDate(new Date());
   const [values, setValues] = useState<RetireFormValues>({
-    // Start on an option the owner can pick.
+    // Sold is turned off for a rep, so start on an option the owner can pick.
     departureType: isReplica ? 'gifted' : 'sold',
     departedOn: today,
     salePrice: '',

@@ -24,6 +24,7 @@ import {
   fetchCatalogProduct,
   normalizeStockxProduct,
 } from './catalog';
+import { isCatalogPriced } from './catalog-priced';
 import { db } from './db';
 import { ensureKicksdbClient, isKicksdbConfigured } from './kicksdb';
 import { logger } from './logger';
@@ -434,7 +435,7 @@ export type PricedItem = {
   sizeSystem: SizeSystem;
   manualMarketValue?: string | null;
   manualMarketValueSetAt?: Date | null;
-  /** A rep never has a market price: not from the catalog and not from a manual value. */
+  /** A rep is never priced, so its value cannot be mistaken for the real pair's. */
   isReplica?: boolean;
 };
 
@@ -444,7 +445,7 @@ export function parseManualMarketValue(row: Pick<PricedItem, 'manualMarketValue'
 }
 
 function getMarketPriceKey(row: PricedItem): string | null {
-  if (row.isReplica || !row.catalogSource || !row.sku || row.size === null) {
+  if (!isCatalogPriced(row) || row.size === null) {
     return null;
   }
 
@@ -466,11 +467,10 @@ export async function getMarketPricesForSneakers(
   const keys = new Set<string>();
   const conditions = rows
     .map((row) => {
-      if (!row.catalogSource || !row.sku || row.size === null) {
+      if (!isCatalogPriced(row) || row.size === null) {
         return null;
       }
 
-      // Null for reps, so they are never looked up.
       const key = getMarketPriceKey(row);
 
       if (!key || keys.has(key)) {
@@ -522,6 +522,11 @@ export function getMarketPriceForSneaker(
   row: PricedItem,
   prices: Map<string, MarketPriceRecord>,
 ): MarketPriceRecord | null {
+  // Also covers the manual value, which the API clears when a pair becomes a rep.
+  if (row.isReplica) {
+    return null;
+  }
+
   const key = getMarketPriceKey(row);
   const catalogPrice = key ? prices.get(key) : undefined;
 
@@ -529,7 +534,7 @@ export function getMarketPriceForSneaker(
     return catalogPrice;
   }
 
-  const manualPrice = row.isReplica ? null : normalizeMarketPrice(parseManualMarketValue(row));
+  const manualPrice = normalizeMarketPrice(parseManualMarketValue(row));
 
   if (manualPrice === null || !row.manualMarketValueSetAt) {
     return null;
@@ -563,7 +568,7 @@ export type PriceSnapshotEntry = {
 };
 
 export async function getPriceSnapshotsForSneaker(row: PricedItem): Promise<PriceSnapshotEntry[]> {
-  if (row.isReplica || !row.catalogSource || !row.sku || row.size === null) {
+  if (!isCatalogPriced(row) || row.size === null) {
     return [];
   }
 

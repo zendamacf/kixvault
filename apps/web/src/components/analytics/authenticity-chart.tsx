@@ -2,7 +2,6 @@ import type { AuthenticityBreakdown } from '@kixvault/shared';
 import { useTranslation } from 'react-i18next';
 import { DonutChart } from './donut-chart';
 
-/** Share of authentic pairs and reps in the vault. */
 export function AuthenticityChart({ data }: { data: AuthenticityBreakdown }) {
   const { t } = useTranslation();
   const rows = [

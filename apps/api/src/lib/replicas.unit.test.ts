@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import { departureTypes } from '@kixvault/shared';
 import {
-  checkReplicaDeparture,
+  getReplicaDepartureError,
   REPLICA_DEPARTURE_ERROR,
   REPLICA_MARKET_VALUE_ERROR,
   REPLICAS_DISABLED_ERROR,
@@ -31,15 +31,16 @@ describe('resolveNewSneakerReplica', () => {
     });
   });
 
-  test('adds a rep with a trimmed batch when rep tracking is on', () => {
-    expect(resolveNewSneakerReplica({ isReplica: true, replicaBatch: ' PK ' }, true)).toEqual({
+  test('adds a rep with its batch when rep tracking is on', () => {
+    expect(resolveNewSneakerReplica({ isReplica: true, replicaBatch: 'PK' }, true)).toEqual({
       ok: true,
       value: { isReplica: true, replicaBatch: 'PK' },
     });
   });
 
   test('stores no batch for a rep with an empty or missing batch', () => {
-    expect(resolveNewSneakerReplica({ isReplica: true, replicaBatch: '  ' }, true)).toEqual({
+    // The schema has already trimmed a blank batch to ''.
+    expect(resolveNewSneakerReplica({ isReplica: true, replicaBatch: '' }, true)).toEqual({
       ok: true,
       value: { isReplica: true, replicaBatch: null },
     });
@@ -137,25 +138,22 @@ describe('resolveReplicaUpdate', () => {
   });
 });
 
-describe('checkReplicaDeparture', () => {
+describe('getReplicaDepartureError', () => {
   test('refuses sold and traded for a rep', () => {
     for (const departureType of ['sold', 'traded'] as const) {
-      expect(checkReplicaDeparture(rep, departureType)).toEqual({
-        ok: false,
-        error: REPLICA_DEPARTURE_ERROR,
-      });
+      expect(getReplicaDepartureError(rep, departureType)).toBe(REPLICA_DEPARTURE_ERROR);
     }
   });
 
   test('accepts other departures for a rep', () => {
     for (const departureType of ['donated', 'gifted', 'lost', 'other'] as const) {
-      expect(checkReplicaDeparture(rep, departureType)).toEqual({ ok: true, value: null });
+      expect(getReplicaDepartureError(rep, departureType)).toBeNull();
     }
   });
 
   test('accepts every departure for a pair that is not a rep', () => {
     for (const departureType of departureTypes) {
-      expect(checkReplicaDeparture(authentic, departureType).ok).toBe(true);
+      expect(getReplicaDepartureError(authentic, departureType)).toBeNull();
     }
   });
 });
