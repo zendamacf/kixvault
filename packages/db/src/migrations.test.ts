@@ -101,6 +101,7 @@ describe.skipIf(!databaseUrl)('migrations', () => {
       'departure_type',
       'description',
       'id',
+      'is_replica',
       'last_wear_reminder_at',
       'manual_market_value',
       'manual_market_value_set_at',
@@ -111,6 +112,7 @@ describe.skipIf(!databaseUrl)('migrations', () => {
       'purchase_date',
       'purchase_price',
       'release_date',
+      'replica_batch',
       'sale_price',
       'search_vector',
       'size',
@@ -269,6 +271,62 @@ describe.skipIf(!databaseUrl)('migrations', () => {
         AND column_name = 'monthly_summary_enabled'
     `;
     expect(column_default).toBe('true');
+  });
+
+  test('adds replica columns that default to off', async () => {
+    const columns = await client<
+      { table_name: string; column_name: string; column_default: string | null }[]
+    >`
+      SELECT table_name, column_name, column_default
+      FROM information_schema.columns
+      WHERE table_schema = 'public'
+        AND column_name IN ('is_replica', 'replica_batch', 'replicas_enabled')
+      ORDER BY table_name, column_name
+    `;
+
+    expect(columns.map((row) => [row.table_name, row.column_name, row.column_default])).toEqual([
+      ['sneakers', 'is_replica', 'false'],
+      ['sneakers', 'replica_batch', null],
+      ['users', 'replicas_enabled', 'false'],
+    ]);
+  });
+
+  test('keeps the search index and finds pairs by replica batch', async () => {
+    const indexes = await client<{ indexname: string }[]>`
+      SELECT indexname
+      FROM pg_indexes
+      WHERE schemaname = 'public'
+        AND tablename = 'sneakers'
+        AND indexname = 'sneakers_search_vector_idx'
+    `;
+    expect(indexes).toHaveLength(1);
+
+    const userId = 'replica-search-user';
+    await db.insert(users).values({
+      id: userId,
+      email: 'replica-search@example.com',
+      passwordHash: 'hash',
+    });
+    const [row] = await db
+      .insert(sneakers)
+      .values({
+        userId,
+        brand: 'Nike',
+        model: 'Air Jordan 4',
+        size: '10',
+        condition: 'deadstock',
+        isReplica: true,
+        replicaBatch: 'LJR',
+      })
+      .returning();
+
+    const matches = await db
+      .select({ id: sneakers.id })
+      .from(sneakers)
+      .where(sql`${sneakers.searchVector} @@ plainto_tsquery('simple', 'ljr')`);
+    expect(matches.some((match) => match.id === row.id)).toBe(true);
+
+    await db.delete(users).where(eq(users.id, userId));
   });
 
   test('adds the departure type enum and its index', async () => {

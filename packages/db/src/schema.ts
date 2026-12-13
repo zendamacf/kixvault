@@ -47,6 +47,8 @@ export const users = pgTable('users', {
   wearReminderDays: integer('wear_reminder_days').notNull().default(90),
   /** When true, a notification links to each new monthly summary. Summaries are saved either way. */
   monthlySummaryEnabled: boolean('monthly_summary_enabled').notNull().default(true),
+  /** When true, the owner can mark pairs as replicas (reps). Off by default. */
+  replicasEnabled: boolean('replicas_enabled').notNull().default(false),
   createdAt: timestamp('created_at', { withTimezone: true, mode: 'date' }).notNull().defaultNow(),
 });
 
@@ -124,6 +126,10 @@ export const sneakers = pgTable(
       withTimezone: true,
       mode: 'date',
     }),
+    /** True for a replica (rep). A rep never has a market value and cannot be sold or traded. */
+    isReplica: boolean('is_replica').notNull().default(false),
+    /** The factory batch of a rep, for example `LJR`. Only for reps. */
+    replicaBatch: text('replica_batch'),
     /** When the daily job last sent a wear reminder for this pair. */
     lastWearReminderAt: timestamp('last_wear_reminder_at', { withTimezone: true, mode: 'date' }),
     searchVector: tsvector('search_vector')
@@ -135,7 +141,8 @@ export const sneakers = pgTable(
               setweight(to_tsvector('english', coalesce(${sneakers.colorway}, '')), 'B') ||
               setweight(to_tsvector('english', coalesce(${sneakers.nickname}, '')), 'B') ||
               setweight(to_tsvector('simple', coalesce(${sneakers.sku}, '')), 'A') ||
-              setweight(to_tsvector('english', coalesce(${sneakers.notes}, '')), 'C')`,
+              setweight(to_tsvector('english', coalesce(${sneakers.notes}, '')), 'C') ||
+              setweight(to_tsvector('simple', coalesce(${sneakers.replicaBatch}, '')), 'C')`,
       ),
     primaryImageId: uuid('primary_image_id').references((): AnyPgColumn => sneakerImages.id, {
       onDelete: 'set null',
