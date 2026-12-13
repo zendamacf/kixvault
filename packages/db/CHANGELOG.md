@@ -1,5 +1,11 @@
 # @kixvault/db
 
+## 0.8.0
+
+### Minor Changes
+
+- bf2d998: Add fields to record a pair as a rep, with its factory batch, and a setting to turn rep tracking on.
+
 ## 0.7.0
 
 ### Minor Changes

@@ -1,5 +1,11 @@
 # @kixvault/api
 
+## 1.3.0
+
+### Minor Changes
+
+- 0d7eb58: Record reps when rep tracking is on. A rep never has a market value, is not counted in portfolio value, does not clear a grail, and cannot be sold or traded.
+
 ## 1.2.0
 
 ### Minor Changes

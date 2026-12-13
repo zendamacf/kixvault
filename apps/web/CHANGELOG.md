@@ -1,5 +1,11 @@
 # @kixvault/web
 
+## 0.12.0
+
+### Minor Changes
+
+- f8551ab: Add rep tracking. Turn it on in Settings to mark a pair as a rep when you add or edit it, with an optional batch.
+
 ## 0.11.0
 
 ### Minor Changes
