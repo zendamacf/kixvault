@@ -12,10 +12,15 @@ export type ClearedGrailSummary = {
   model: string;
 };
 
+/** Removes grails the new pair fulfills. A rep never fulfills a grail. */
 export async function clearMatchingWishlistItemsForSneaker(
   userId: string,
-  sneaker: SneakerGrailMatchInput,
+  sneaker: SneakerGrailMatchInput & { isReplica?: boolean },
 ): Promise<ClearedGrailSummary[]> {
+  if (sneaker.isReplica) {
+    return [];
+  }
+
   const rows = await db
     .select({
       id: wishlistItems.id,

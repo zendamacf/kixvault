@@ -46,6 +46,7 @@ describe('AppShell', () => {
         wearRemindersEnabled: true,
         wearReminderDays: 90,
         monthlySummaryEnabled: true,
+        replicasEnabled: false,
       },
     });
 
@@ -73,6 +74,7 @@ describe('AppShell', () => {
         wearRemindersEnabled: true,
         wearReminderDays: 90,
         monthlySummaryEnabled: true,
+        replicasEnabled: false,
       },
     });
 

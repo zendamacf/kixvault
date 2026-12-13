@@ -82,6 +82,11 @@ export const costPerWearSchema = z.object({
   worst: z.array(costPerWearEntrySchema),
 });
 
+export const authenticityBreakdownSchema = z.object({
+  authentic: z.number(),
+  replica: z.number(),
+});
+
 export const analyticsSchema = z.object({
   portfolioValue: z.array(portfolioValuePointSchema),
   /** Pairs that can appear in the portfolio chart (catalog-linked). */
@@ -98,6 +103,8 @@ export const analyticsSchema = z.object({
   sizes: z.array(sizeBreakdownEntrySchema),
   realized: realizedSchema,
   costPerWear: costPerWearSchema,
+  /** Pairs in the vault by authenticity. Null when the owner has rep tracking off. */
+  authenticity: authenticityBreakdownSchema.nullable(),
 });
 
 export type PortfolioValuePoint = z.infer<typeof portfolioValuePointSchema>;
@@ -111,4 +118,5 @@ export type RealizedSale = z.infer<typeof realizedSaleSchema>;
 export type RealizedSummary = z.infer<typeof realizedSchema>;
 export type CostPerWearEntry = z.infer<typeof costPerWearEntrySchema>;
 export type CostPerWearSummary = z.infer<typeof costPerWearSchema>;
+export type AuthenticityBreakdown = z.infer<typeof authenticityBreakdownSchema>;
 export type Analytics = z.infer<typeof analyticsSchema>;

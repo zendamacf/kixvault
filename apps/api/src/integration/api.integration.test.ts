@@ -2060,9 +2060,347 @@ describe.skipIf(!testDatabaseUrl)('API integration', () => {
     });
   });
 
+  describe('reps', () => {
+    type RepSneaker = {
+      id: string;
+      isReplica: boolean;
+      replicaBatch: string | null;
+      currentMarketPrice: number | null;
+      manualMarketValue: number | null;
+      gainLoss: number | null;
+    };
+
+    const json = (cookie: string) => ({ Cookie: cookie, 'Content-Type': 'application/json' });
+
+    async function signUp(replicasEnabled: boolean) {
+      const { cookie } = await registerTestUser(app, `reps-${crypto.randomUUID()}@example.com`);
+
+      if (replicasEnabled) {
+        const response = await app.request('/api/settings', {
+          method: 'PATCH',
+          headers: json(cookie),
+          body: JSON.stringify({ replicasEnabled: true }),
+        });
+        expect(response.status).toBe(200);
+      }
+
+      return cookie;
+    }
+
+    function createCustom(cookie: string, body: Record<string, unknown> = {}) {
+      return app.request('/api/sneakers/custom', {
+        method: 'POST',
+        headers: json(cookie),
+        body: JSON.stringify({
+          brand: 'Nike',
+          model: 'Air Jordan 4',
+          size: 10,
+          condition: 'deadstock',
+          purchasePrice: 90,
+          ...body,
+        }),
+      });
+    }
+
+    async function createRep(cookie: string, body: Record<string, unknown> = {}) {
+      const response = await createCustom(cookie, {
+        isReplica: true,
+        replicaBatch: 'LJR',
+        ...body,
+      });
+      expect(response.status).toBe(201);
+      return ((await response.json()) as { sneaker: RepSneaker }).sneaker;
+    }
+
+    function patch(cookie: string, id: string, body: Record<string, unknown>) {
+      return app.request(`/api/sneakers/${id}`, {
+        method: 'PATCH',
+        headers: json(cookie),
+        body: JSON.stringify(body),
+      });
+    }
+
+    function mockCatalogProduct() {
+      mockIsKicksdbConfigured.mockReturnValue(true);
+      mockGetStockxProduct.mockImplementation(() =>
+        Promise.resolve({
+          data: {
+            data: {
+              slug: 'aj4-military-black',
+              title: 'Jordan 4 Military Black',
+              brand: 'Jordan',
+              model: 'Jordan 4',
+              primary_title: 'Jordan 4',
+              secondary_title: 'Military Black',
+              sku: 'DH6927-111',
+              image: null,
+              gallery: [],
+              gallery_360: [],
+              traits: [],
+              variants: [
+                {
+                  id: 'variant-10',
+                  size: '10',
+                  size_type: 'us m',
+                  prices: [{ price: 300, type: 'standard' }],
+                },
+              ],
+            },
+          },
+          error: null,
+          response: { status: 200 },
+        }),
+      );
+    }
+
+    test('turns rep tracking on and off in settings and reports it in the session', async () => {
+      const cookie = await signUp(false);
+      const me = async () =>
+        (
+          (await (await app.request('/api/auth/me', { headers: { Cookie: cookie } })).json()) as {
+            user: { replicasEnabled: boolean };
+          }
+        ).user.replicasEnabled;
+
+      expect(await me()).toBe(false);
+
+      await app.request('/api/settings', {
+        method: 'PATCH',
+        headers: json(cookie),
+        body: JSON.stringify({ replicasEnabled: true }),
+      });
+      expect(await me()).toBe(true);
+    });
+
+    test('refuses a rep while rep tracking is off and adds one when it is on', async () => {
+      const off = await signUp(false);
+      const refused = await createCustom(off, { isReplica: true });
+      expect(refused.status).toBe(422);
+      expect(await refused.json()).toEqual({
+        error: 'Turn on rep tracking in settings to mark a pair as a rep',
+      });
+
+      const on = await signUp(true);
+      const rep = await createRep(on, { replicaBatch: ' LJR ' });
+      expect(rep).toMatchObject({ isReplica: true, replicaBatch: 'LJR', currentMarketPrice: null });
+    });
+
+    test('stores no batch for a pair that is not a rep', async () => {
+      const cookie = await signUp(true);
+      const response = await createCustom(cookie, { replicaBatch: 'LJR' });
+      const { sneaker } = (await response.json()) as { sneaker: RepSneaker };
+
+      expect(sneaker).toMatchObject({ isReplica: false, replicaBatch: null });
+    });
+
+    test('adds a rep from the catalog without a market price and keeps matching grails', async () => {
+      mockCatalogProduct();
+      const cookie = await signUp(true);
+      await app.request('/api/wishlist/custom', {
+        method: 'POST',
+        headers: json(cookie),
+        body: JSON.stringify({ brand: 'Jordan', model: 'Jordan 4', colorway: 'Military Black' }),
+      });
+
+      const response = await app.request('/api/sneakers/from-catalog', {
+        method: 'POST',
+        headers: json(cookie),
+        body: JSON.stringify({
+          catalogSource: 'kicksdb:stockx',
+          catalogId: 'aj4-military-black',
+          size: 10,
+          condition: 'deadstock',
+          isReplica: true,
+          replicaBatch: 'PK',
+        }),
+      });
+
+      expect(response.status).toBe(201);
+      const body = (await response.json()) as { sneaker: RepSneaker; clearedGrails?: unknown };
+      expect(body.sneaker).toMatchObject({
+        isReplica: true,
+        replicaBatch: 'PK',
+        currentMarketPrice: null,
+        gainLoss: null,
+      });
+      expect(body.clearedGrails).toBeUndefined();
+
+      const grails = (await (
+        await app.request('/api/wishlist', { headers: { Cookie: cookie } })
+      ).json()) as { items: unknown[] };
+      expect(grails.items).toHaveLength(1);
+
+      const history = (await (
+        await app.request(`/api/sneakers/${body.sneaker.id}/price-history`, {
+          headers: { Cookie: cookie },
+        })
+      ).json()) as { history: unknown[] };
+      expect(history.history).toEqual([]);
+    });
+
+    test('refuses a rep from the catalog while rep tracking is off', async () => {
+      mockCatalogProduct();
+      const cookie = await signUp(false);
+
+      const response = await app.request('/api/sneakers/from-catalog', {
+        method: 'POST',
+        headers: json(cookie),
+        body: JSON.stringify({
+          catalogSource: 'kicksdb:stockx',
+          catalogId: 'aj4-military-black',
+          size: 10,
+          condition: 'deadstock',
+          isReplica: true,
+        }),
+      });
+
+      expect(response.status).toBe(422);
+    });
+
+    test('makes a pair a rep, clears its manual value and refuses a new one', async () => {
+      const cookie = await signUp(true);
+      const created = (await (await createCustom(cookie)).json()) as { sneaker: RepSneaker };
+      await patch(cookie, created.sneaker.id, { manualMarketValue: 200 });
+
+      const madeRep = await patch(cookie, created.sneaker.id, {
+        isReplica: true,
+        replicaBatch: 'GX',
+      });
+      expect(madeRep.status).toBe(200);
+      expect(((await madeRep.json()) as { sneaker: RepSneaker }).sneaker).toMatchObject({
+        isReplica: true,
+        replicaBatch: 'GX',
+        manualMarketValue: null,
+        currentMarketPrice: null,
+      });
+
+      const refused = await patch(cookie, created.sneaker.id, { manualMarketValue: 150 });
+      expect(refused.status).toBe(422);
+      expect(await refused.json()).toEqual({ error: 'Reps have no market value' });
+
+      const audit = (await (
+        await app.request('/api/audit', { headers: { Cookie: cookie } })
+      ).json()) as { events: Array<{ action: string; metadata: Record<string, unknown> }> };
+      const flagged = audit.events.find(
+        (event) => event.action === 'sneaker.updated' && event.metadata.isReplica === true,
+      );
+      expect(flagged?.metadata).toEqual({ brand: 'Nike', model: 'Air Jordan 4', isReplica: true });
+    });
+
+    test('lets an owner with rep tracking off make a rep authentic but not the reverse', async () => {
+      const cookie = await signUp(true);
+      const rep = await createRep(cookie);
+      const other = (await (await createCustom(cookie)).json()) as { sneaker: RepSneaker };
+      await app.request('/api/settings', {
+        method: 'PATCH',
+        headers: json(cookie),
+        body: JSON.stringify({ replicasEnabled: false }),
+      });
+
+      expect((await patch(cookie, other.sneaker.id, { isReplica: true })).status).toBe(422);
+
+      const restored = await patch(cookie, rep.id, { isReplica: false });
+      expect(restored.status).toBe(200);
+      expect(((await restored.json()) as { sneaker: RepSneaker }).sneaker).toMatchObject({
+        isReplica: false,
+        replicaBatch: null,
+      });
+    });
+
+    test('refuses selling or trading a rep and allows other departures', async () => {
+      const cookie = await signUp(true);
+      const rep = await createRep(cookie);
+      const retire = (body: Record<string, unknown>) =>
+        app.request(`/api/sneakers/${rep.id}/retire`, {
+          method: 'POST',
+          headers: json(cookie),
+          body: JSON.stringify({ departedOn: '2025-03-01', ...body }),
+        });
+
+      const sold = await retire({ departureType: 'sold', salePrice: 50 });
+      expect(sold.status).toBe(422);
+      expect(await sold.json()).toEqual({ error: 'Reps cannot be sold or traded' });
+      expect((await retire({ departureType: 'traded' })).status).toBe(422);
+      expect((await retire({ departureType: 'gifted' })).status).toBe(200);
+    });
+
+    test('filters the list by authenticity', async () => {
+      const cookie = await signUp(true);
+      const rep = await createRep(cookie);
+      const authentic = (await (await createCustom(cookie)).json()) as { sneaker: RepSneaker };
+      const ids = async (query: string) =>
+        (
+          (await (
+            await app.request(`/api/sneakers${query}`, { headers: { Cookie: cookie } })
+          ).json()) as { sneakers: RepSneaker[] }
+        ).sneakers.map((sneaker) => sneaker.id);
+
+      expect((await ids('')).sort()).toEqual([rep.id, authentic.sneaker.id].sort());
+      expect(await ids('?authenticity=replica')).toEqual([rep.id]);
+      expect(await ids('?authenticity=authentic')).toEqual([authentic.sneaker.id]);
+      expect(await ids('?search=LJR')).toEqual([rep.id]);
+    });
+
+    test('counts reps in pairs and spend, not in market value', async () => {
+      const cookie = await signUp(true);
+      await createRep(cookie, { purchasePrice: 90 });
+      const authentic = (await (await createCustom(cookie, { purchasePrice: 200 })).json()) as {
+        sneaker: RepSneaker;
+      };
+      await patch(cookie, authentic.sneaker.id, { manualMarketValue: 250 });
+
+      const stats = (await (
+        await app.request('/api/stats', { headers: { Cookie: cookie } })
+      ).json()) as { stats: Record<string, unknown> };
+      expect(stats.stats).toMatchObject({
+        count: 2,
+        totalSpend: 290,
+        totalMarketValue: 250,
+        totalGainLoss: 50,
+        replicaCount: 1,
+      });
+
+      const analytics = (await (
+        await app.request('/api/stats/analytics', { headers: { Cookie: cookie } })
+      ).json()) as { analytics: { authenticity: unknown; totalPairs: number } };
+      expect(analytics.analytics.totalPairs).toBe(2);
+      expect(analytics.analytics.authenticity).toEqual({ authentic: 1, replica: 1 });
+    });
+
+    test('hides rep counts when rep tracking is off', async () => {
+      const cookie = await signUp(false);
+      await createCustom(cookie);
+
+      const stats = (await (
+        await app.request('/api/stats', { headers: { Cookie: cookie } })
+      ).json()) as { stats: { replicaCount: unknown } };
+      expect(stats.stats.replicaCount).toBeNull();
+
+      const analytics = (await (
+        await app.request('/api/stats/analytics', { headers: { Cookie: cookie } })
+      ).json()) as { analytics: { authenticity: unknown } };
+      expect(analytics.analytics.authenticity).toBeNull();
+    });
+
+    test('exports the rep flag and batch with no market value', async () => {
+      const cookie = await signUp(true);
+      await createRep(cookie);
+      await createCustom(cookie, { model: 'Dunk Low' });
+
+      const response = await app.request('/api/sneakers/export?format=csv', {
+        headers: { Cookie: cookie },
+      });
+      const lines = (await response.text()).split('\r\n');
+
+      expect(lines[1]).toStartWith('Nike,Air Jordan 4,,,,10,deadstock,90,,,,USD,0,,,');
+      expect(lines[1]).toEndWith(',true,LJR');
+      expect(lines[2]).toEndWith(',false,');
+    });
+  });
+
   describe('CSV export', () => {
     const HEADER =
-      'brand,model,colorway,nickname,sku,size,condition,purchase_price,purchase_date,release_date,market_value,market_value_currency,wear_count,last_worn,notes,added_at';
+      'brand,model,colorway,nickname,sku,size,condition,purchase_price,purchase_date,release_date,market_value,market_value_currency,wear_count,last_worn,notes,added_at,is_replica,replica_batch';
 
     function createSneaker(cookie: string, body: Record<string, unknown>) {
       return app.request('/api/sneakers/custom', {

@@ -434,6 +434,8 @@ export type PricedItem = {
   sizeSystem: SizeSystem;
   manualMarketValue?: string | null;
   manualMarketValueSetAt?: Date | null;
+  /** A rep never has a market price: not from the catalog and not from a manual value. */
+  isReplica?: boolean;
 };
 
 /** The stored manual market value (a `numeric` string) as a number, or null when unset. */
@@ -442,7 +444,7 @@ export function parseManualMarketValue(row: Pick<PricedItem, 'manualMarketValue'
 }
 
 function getMarketPriceKey(row: PricedItem): string | null {
-  if (!row.catalogSource || !row.sku || row.size === null) {
+  if (row.isReplica || !row.catalogSource || !row.sku || row.size === null) {
     return null;
   }
 
@@ -468,6 +470,7 @@ export async function getMarketPricesForSneakers(
         return null;
       }
 
+      // Null for reps, so they are never looked up.
       const key = getMarketPriceKey(row);
 
       if (!key || keys.has(key)) {
@@ -526,7 +529,7 @@ export function getMarketPriceForSneaker(
     return catalogPrice;
   }
 
-  const manualPrice = normalizeMarketPrice(parseManualMarketValue(row));
+  const manualPrice = row.isReplica ? null : normalizeMarketPrice(parseManualMarketValue(row));
 
   if (manualPrice === null || !row.manualMarketValueSetAt) {
     return null;
@@ -560,7 +563,7 @@ export type PriceSnapshotEntry = {
 };
 
 export async function getPriceSnapshotsForSneaker(row: PricedItem): Promise<PriceSnapshotEntry[]> {
-  if (!row.catalogSource || !row.sku || row.size === null) {
+  if (row.isReplica || !row.catalogSource || !row.sku || row.size === null) {
     return [];
   }
 

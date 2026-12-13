@@ -50,6 +50,8 @@ async function loadPriceableSneakers(): Promise<PriceableRow[]> {
         isNotNull(sneakers.catalogSource),
         isNotNull(sneakers.catalogId),
         isNotNull(sneakers.sku),
+        // Reps never show a market price, so their prices are not refreshed.
+        eq(sneakers.isReplica, false),
       ),
     );
 

@@ -24,11 +24,13 @@ The header names and their order are stable. **Changing, renaming, reordering or
 | `purchase_price` | Number in USD, no currency symbol |
 | `purchase_date` | `YYYY-MM-DD` |
 | `release_date` | `YYYY-MM-DD` |
-| `market_value` | Current market value in USD. Empty when unknown |
+| `market_value` | Current market value in USD. Empty when unknown. Always empty for a rep |
 | `market_value_currency` | Always `USD` |
 | `wear_count` | Number of wears logged |
 | `last_worn` | Latest wear, `YYYY-MM-DD`. Empty if never worn |
 | `notes` | Notes |
 | `added_at` | When the pair was added, ISO 8601 in UTC |
+| `is_replica` | `true` for a rep, else `false` |
+| `replica_batch` | Factory batch of a rep, for example `LJR`. Empty when unknown or not a rep |
 
 Amounts are always USD, whatever display currency you picked.

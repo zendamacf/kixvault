@@ -1,5 +1,6 @@
 import type {
   Analytics,
+  AuthenticityBreakdown,
   BrandBreakdownEntry,
   ConditionBreakdownEntry,
   CostPerWearEntry,
@@ -36,6 +37,8 @@ export type AnalyticsSneaker = {
   /** `YYYY-MM-DD` */
   departedOn?: string | null;
   salePrice?: string | null;
+  /** A rep has no market value, so it never counts toward value or tracked pairs. */
+  isReplica?: boolean;
 };
 
 export type AnalyticsSnapshot = {
@@ -72,7 +75,7 @@ function pairKey(source: string, sku: string, size: string, sizeSystem: SizeSyst
 }
 
 function sneakerKey(sneaker: AnalyticsSneaker): string | null {
-  if (!sneaker.catalogSource || !sneaker.sku) {
+  if (sneaker.isReplica || !sneaker.catalogSource || !sneaker.sku) {
     return null;
   }
 
@@ -489,14 +492,22 @@ export function buildRealized(sneakers: AnalyticsSneaker[]): RealizedSummary {
   return { totalGainLoss, soldCount: sales.length, sales };
 }
 
+/** Authentic and rep counts for pairs in the vault. */
+export function buildAuthenticityBreakdown(sneakers: AnalyticsSneaker[]): AuthenticityBreakdown {
+  const replica = sneakers.filter((sneaker) => sneaker.isReplica).length;
+  return { authentic: sneakers.length - replica, replica };
+}
+
 export function buildAnalytics(input: {
   sneakers: AnalyticsSneaker[];
   grails: AnalyticsGrail[];
   snapshots: AnalyticsSnapshot[];
   wears: AnalyticsWear[];
   now: Date;
+  /** The owner's rep tracking setting. The authenticity breakdown is null when it is off. */
+  replicasEnabled?: boolean;
 }): Analytics {
-  const { sneakers: allSneakers, grails, snapshots, wears, now } = input;
+  const { sneakers: allSneakers, grails, snapshots, wears, now, replicasEnabled = false } = input;
   // Retired pairs only shape the value history and the realized figures. Everything else
   // describes the collection as it is today.
   const sneakers = allSneakers.filter((sneaker) => !sneaker.departureType);
@@ -515,5 +526,6 @@ export function buildAnalytics(input: {
     sizes: buildSizeBreakdown(sneakers),
     realized: buildRealized(allSneakers),
     costPerWear: buildCostPerWear(wears, sneakers),
+    authenticity: replicasEnabled ? buildAuthenticityBreakdown(sneakers) : null,
   };
 }

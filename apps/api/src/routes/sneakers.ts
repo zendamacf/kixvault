@@ -28,20 +28,26 @@ import {
   getPriceSnapshotsForSneaker,
   storeProductPrices,
 } from '../lib/pricing';
+import {
+  checkReplicaDeparture,
+  resolveNewSneakerReplica,
+  resolveReplicaUpdate,
+} from '../lib/replicas';
 import { formatExportFilename, streamSneakerExport } from '../lib/sneaker-export';
 import { replaceSneakerGallery360Images } from '../lib/sneaker-gallery-360-images';
 import { getPrimaryImagesForSneakerIds, replaceSneakerPrimaryImage } from '../lib/sneaker-images';
 import {
+  buildAuthenticityCondition,
   buildRestoreUpdate,
   buildRetireUpdate,
   buildSneakerSearchCondition,
   buildSneakerUpdate,
   buildStatusCondition,
-  changesSneakerPriceTarget,
   formatSneakersWithPricing,
   formatSneakerWithPricing,
   getCatalogLinkedModelFieldViolations,
   isRetired,
+  needsSneakerPriceSeed,
   parsePurchaseDate,
   parseSneakerId,
   seedSneakerPrices,
@@ -79,6 +85,12 @@ export const sneakerRoutes = new Hono<ApiEnv>()
 
     if (query.departureType) {
       filters.push(eq(sneakers.departureType, query.departureType));
+    }
+
+    const authenticityCondition = buildAuthenticityCondition(query.authenticity);
+
+    if (authenticityCondition) {
+      filters.push(authenticityCondition);
     }
 
     const sortColumn = {
@@ -139,6 +151,11 @@ export const sneakerRoutes = new Hono<ApiEnv>()
 
       const user = c.get('user');
       const input = c.req.valid('json');
+      const replica = resolveNewSneakerReplica(input, user?.replicasEnabled ?? false);
+
+      if (!replica.ok) {
+        return c.json({ error: replica.error }, 422);
+      }
 
       try {
         const { product: catalogProduct, variantPrices } = await getCatalogProductWithPrices(
@@ -165,6 +182,7 @@ export const sneakerRoutes = new Hono<ApiEnv>()
             catalogId: catalogProduct.catalogId,
             releaseDate: parsePurchaseDate(catalogProduct.releaseDate),
             description: catalogProduct.description,
+            ...replica.value,
           })
           .returning();
 
@@ -192,12 +210,15 @@ export const sneakerRoutes = new Hono<ApiEnv>()
           enqueueImageFetches([imageFetch.id], { kind: imageFetch.kind });
         }
 
-        await storeProductPrices({
-          catalogSource: catalogProduct.catalogSource,
-          sku: catalogProduct.sku,
-          variantPrices,
-          sizes: [{ size: input.size, sizeSystem: row.sizeSystem }],
-        });
+        // A rep has no market price, so its prices are not stored.
+        if (!row.isReplica) {
+          await storeProductPrices({
+            catalogSource: catalogProduct.catalogSource,
+            sku: catalogProduct.sku,
+            variantPrices,
+            sizes: [{ size: input.size, sizeSystem: row.sizeSystem }],
+          });
+        }
 
         const clearedGrails = await clearMatchingWishlistItemsForSneaker(user?.id ?? '', row);
 
@@ -276,6 +297,11 @@ export const sneakerRoutes = new Hono<ApiEnv>()
   .post('/custom', zValidator('json', createSneakerSchema), async (c) => {
     const user = c.get('user');
     const input = c.req.valid('json');
+    const replica = resolveNewSneakerReplica(input, user?.replicasEnabled ?? false);
+
+    if (!replica.ok) {
+      return c.json({ error: replica.error }, 422);
+    }
 
     const [row] = await db
       .insert(sneakers)
@@ -296,6 +322,7 @@ export const sneakerRoutes = new Hono<ApiEnv>()
         catalogId: input.catalogId ?? null,
         releaseDate: parsePurchaseDate(input.releaseDate),
         description: input.description ?? null,
+        ...replica.value,
       })
       .returning();
 
@@ -356,7 +383,13 @@ export const sneakerRoutes = new Hono<ApiEnv>()
       );
     }
 
-    const updates = buildSneakerUpdate(existing, input);
+    const replicaUpdate = resolveReplicaUpdate(existing, input, user?.replicasEnabled ?? false);
+
+    if (!replicaUpdate.ok) {
+      return c.json({ error: replicaUpdate.error }, 422);
+    }
+
+    const updates = { ...buildSneakerUpdate(existing, input), ...replicaUpdate.value };
     const isCatalogLinked = Boolean(existing.sku);
     const shouldReplacePrimaryImage = !isCatalogLinked && input.primaryImage !== undefined;
 
@@ -369,7 +402,7 @@ export const sneakerRoutes = new Hono<ApiEnv>()
         ? await db.update(sneakers).set(updates).where(eq(sneakers.id, id)).returning()
         : [existing];
 
-    if (changesSneakerPriceTarget(existing, row)) {
+    if (needsSneakerPriceSeed(existing, row)) {
       await seedSneakerPrices(row);
     }
 
@@ -386,7 +419,11 @@ export const sneakerRoutes = new Hono<ApiEnv>()
       action: 'sneaker.updated',
       resourceType: 'sneaker',
       resourceId: row.id,
-      metadata: formatSneakerAuditMetadata(row),
+      // Only the rep flag itself, and only when it changed. The batch stays out of the log.
+      metadata: {
+        ...formatSneakerAuditMetadata(row),
+        ...(row.isReplica !== existing.isReplica ? { isReplica: row.isReplica } : {}),
+      },
       ip: getRequestClientIp(c),
     });
 
@@ -412,6 +449,12 @@ export const sneakerRoutes = new Hono<ApiEnv>()
 
     if (isRetired(existing)) {
       return c.json({ error: 'Sneaker is already retired' }, 409);
+    }
+
+    const departure = checkReplicaDeparture(existing, input.departureType);
+
+    if (!departure.ok) {
+      return c.json({ error: departure.error }, 422);
     }
 
     // The null check keeps two quick retire requests from both succeeding.
