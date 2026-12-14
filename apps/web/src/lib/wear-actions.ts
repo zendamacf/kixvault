@@ -2,6 +2,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { i18n } from '@/i18n';
 import { api, parseApiError } from '@/lib/api';
+import { celebrate } from '@/lib/celebrate';
 import { formatCondition } from '@/lib/utils';
 import { toIsoDate } from '@/lib/wears';
 
@@ -63,7 +64,7 @@ export function useRemoveWear(options: { quiet?: boolean } = {}) {
   });
 }
 
-/** Logs a wear and shows a toast with Undo. A pair's first wear can change its condition. */
+/** Logs a wear and shows confetti and a toast with Undo. A pair's first wear can change its condition. */
 export function useLogWear() {
   const invalidate = useInvalidateWearData();
   const removeWear = useRemoveWear({ quiet: true });
@@ -83,6 +84,11 @@ export function useLogWear() {
       return { ...(await response.json()), date };
     },
     onSuccess: async (result, variables) => {
+      // Celebrate before the refetch so the confetti is not delayed.
+      if (result.created) {
+        celebrate('small');
+      }
+
       await invalidate();
 
       if (!result.created) {
