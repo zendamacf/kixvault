@@ -1,8 +1,8 @@
 import { Link } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { ManualPriceTag } from '@/components/sneakers/market-value';
+import { PAIR_LINK_CLASS, PairTile } from '@/components/sneakers/pair-tile';
 import { ReplicaBadge } from '@/components/sneakers/replica-badge';
-import { SneakerThumbnail } from '@/components/sneakers/sneaker-thumbnail';
 import type { Sneaker } from '@/lib/queries';
 import { cn, formatCurrency, formatDate, formatGainLoss } from '@/lib/utils';
 
@@ -35,27 +35,15 @@ export function SneakerCard({ sneaker, sortField }: SneakerCardProps) {
           : null;
 
   return (
-    <Link
-      to="/sneakers/$sneakerId"
-      params={{ sneakerId: sneaker.id }}
-      className="group block rounded-2xl outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-4 focus-visible:ring-offset-background"
-    >
-      <div className="rounded-2xl bg-card ring-1 ring-border transition-shadow group-hover:ring-2 group-hover:ring-foreground/25">
-        <SneakerThumbnail
-          imageUrl={sneaker.primaryImage?.url ?? null}
-          alt={title}
-          className="aspect-[5/4] w-full rounded-none p-5"
-        />
-      </div>
-
-      <div className="mt-3 space-y-0.5 px-1">
-        <h2 className="truncate font-heading text-base leading-snug font-semibold">
-          <span className="font-normal text-muted-foreground">{sneaker.brand}</span> {sneaker.model}
-        </h2>
-        <div className="flex min-w-0 items-center gap-2">
-          <p className="truncate text-sm text-muted-foreground">{subtitle}</p>
-          {sneaker.isReplica ? <ReplicaBadge /> : null}
-        </div>
+    <Link to="/sneakers/$sneakerId" params={{ sneakerId: sneaker.id }} className={PAIR_LINK_CLASS}>
+      <PairTile
+        imageUrl={sneaker.primaryImage?.url ?? null}
+        alt={title}
+        brand={sneaker.brand}
+        model={sneaker.model}
+        subtitle={subtitle}
+        subtitleAddon={sneaker.isReplica ? <ReplicaBadge /> : null}
+      >
         <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 pt-2">
           {hasMarketPrice ? (
             <p className="flex items-baseline gap-2 whitespace-nowrap">
@@ -81,7 +69,7 @@ export function SneakerCard({ sneaker, sortField }: SneakerCardProps) {
           )}
           {extra ? <p className="min-w-0 truncate text-sm font-medium">{extra}</p> : null}
         </div>
-      </div>
+      </PairTile>
     </Link>
   );
 }

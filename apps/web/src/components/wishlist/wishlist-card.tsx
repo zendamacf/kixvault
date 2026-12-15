@@ -1,10 +1,11 @@
 import { Link } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
-import { SneakerThumbnail } from '@/components/sneakers/sneaker-thumbnail';
+import { PAIR_LINK_CLASS, PairTile } from '@/components/sneakers/pair-tile';
 import { WishlistPriorityBadge } from '@/components/wishlist/wishlist-priority-badge';
 import type { WishlistItem } from '@/lib/queries';
 import { formatSize } from '@/lib/sizes';
-import { formatCurrency } from '@/lib/utils';
+import { formatCurrency, formatDate } from '@/lib/utils';
+import { getUpcomingRelease } from '@/lib/wishlist';
 
 type WishlistCardProps = {
   item: WishlistItem;
@@ -12,36 +13,34 @@ type WishlistCardProps = {
 
 /**
  * Shoe tile for a grail, with its priority on the image, its market price (or the range across
- * all sizes when no size is set) and any notes underneath.
+ * all sizes when no size is set) and the release date when it has not dropped yet.
  */
 export function WishlistCard({ item }: WishlistCardProps) {
   const { t } = useTranslation();
   const title = `${item.brand} ${item.model}`;
   const subtitle = item.nickname ? `"${item.nickname}"` : item.colorway || t('common.noColorway');
+  const release = getUpcomingRelease(item.releaseDate);
 
   return (
-    <Link
-      to="/grails/$itemId/edit"
-      params={{ itemId: item.id }}
-      className="group block rounded-2xl outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-4 focus-visible:ring-offset-background"
-    >
-      <div className="relative rounded-2xl bg-card ring-1 ring-border transition-shadow group-hover:ring-2 group-hover:ring-foreground/25">
-        <SneakerThumbnail
-          imageUrl={item.imageUrl}
-          alt={title}
-          className="aspect-[5/4] w-full rounded-none p-5"
-        />
-        <WishlistPriorityBadge priority={item.priority} className="absolute top-3 left-3" />
-      </div>
-
-      <div className="mt-3 space-y-1 px-1">
-        <h2 className="line-clamp-2 font-heading text-base leading-snug font-semibold">
-          <span className="font-normal text-muted-foreground">{item.brand}</span> {item.model}
-        </h2>
-        <p className="truncate text-sm text-muted-foreground">{subtitle}</p>
+    <Link to="/grails/$itemId/edit" params={{ itemId: item.id }} className={PAIR_LINK_CLASS}>
+      <PairTile
+        imageUrl={item.imageUrl}
+        alt={title}
+        brand={item.brand}
+        model={item.model}
+        subtitle={subtitle}
+        wrapTitle
+        overlay={
+          <WishlistPriorityBadge priority={item.priority} className="absolute top-3 left-3" />
+        }
+      >
         <GrailPrice item={item} />
-        {item.notes ? <p className="line-clamp-2 pt-1 text-sm">{item.notes}</p> : null}
-      </div>
+        {release ? (
+          <p className="pt-1 text-sm font-medium">
+            {t('wishlist.card.releases', { date: formatDate(release) })}
+          </p>
+        ) : null}
+      </PairTile>
     </Link>
   );
 }

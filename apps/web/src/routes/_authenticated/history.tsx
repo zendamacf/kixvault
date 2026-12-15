@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next';
 import { EmptyState } from '@/components/collection/empty-state';
 import { HistoryRow } from '@/components/history/history-row';
 import { HistorySummary } from '@/components/history/history-summary';
+import { PageSummary } from '@/components/layout/page-header';
 import { Skeleton } from '@/components/ui/skeleton';
 import { departureTypes, formatDepartureType } from '@/lib/departure';
 import { type Sneaker, sneakersQueryOptions } from '@/lib/queries';
@@ -56,11 +57,7 @@ function HistoryPage() {
 
       {!isLoading && !error && retired.length > 0 ? <HistorySummary sneakers={retired} /> : null}
 
-      {isEmpty ? (
-        <p className="max-w-xl text-balance font-heading text-3xl leading-[1.15] tracking-tight text-muted-foreground sm:text-4xl">
-          {t('history.tagline')}
-        </p>
-      ) : null}
+      {isEmpty ? <PageSummary>{t('history.tagline')}</PageSummary> : null}
 
       {error ? (
         <p className="text-sm text-destructive" role="alert">
