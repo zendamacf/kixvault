@@ -4,6 +4,7 @@ import { createFileRoute, Outlet, redirect } from '@tanstack/react-router';
 import { useEffect } from 'react';
 import { setActiveCurrency } from '@/lib/currency';
 import { exchangeRatesQueryOptions, sessionQueryOptions } from '@/lib/queries';
+import { useMilestones } from '@/lib/use-milestones';
 
 export const Route = createFileRoute('/_authenticated')({
   beforeLoad: async ({ context, location }) => {
@@ -36,6 +37,8 @@ function AuthenticatedLayout() {
 
   const currency = session?.user?.currency ?? user.currency;
   const rate = rates?.rates[currency] ?? 1;
+
+  useMilestones(user.id);
 
   // Formatters are plain functions reading this module state, so set it before children render.
   setActiveCurrency(currency, rate);
