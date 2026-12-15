@@ -99,6 +99,7 @@ export function buildMonthlySummary(
   const inVaultAtEnd = pairs.filter(
     (pair) => pair.addedOn <= end && (!pair.departedOn || pair.departedOn > end),
   );
+  const stillInVault = new Set(inVaultAtEnd);
   const held = inVaultAtEnd.filter((pair) => pair.addedOn < start);
   const added = pairs.filter((pair) => pair.addedOn >= start && pair.addedOn <= end);
   const retired = pairs.filter(
@@ -149,14 +150,14 @@ export function buildMonthlySummary(
       heldChange,
       heldChangeFraction: heldChange !== null && heldStart > 0 ? heldChange / heldStart : null,
       addedValue: sumPrices(
-        added.filter((pair) => inVaultAtEnd.includes(pair)).map((pair) => priceOn(pair, end)),
+        added.filter((pair) => stillInVault.has(pair)).map((pair) => priceOn(pair, end)),
       ),
       retiredValue: sumPrices(
         retired.map((pair) => (pair.departedOn ? priceOn(pair, pair.departedOn) : null)),
       ),
       retiredStartValue: sumPrices(
         inVaultAtStart
-          .filter((pair) => !inVaultAtEnd.includes(pair))
+          .filter((pair) => !stillInVault.has(pair))
           .map((pair) => priceOn(pair, before)),
       ),
     },

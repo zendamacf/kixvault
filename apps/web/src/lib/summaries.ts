@@ -1,20 +1,30 @@
 import { getActiveLocale } from '@/i18n';
 
+/** The date of `day` in `month` (`YYYY-MM`), in local time. */
+function monthDate(month: string, day = 1): Date {
+  const [year, monthIndex] = month.split('-').map(Number);
+  return new Date(year, monthIndex - 1, day);
+}
+
 /** "November 2026" for `2026-11`, or "November" without the year. */
 export function formatSummaryMonth(month: string, options: { year?: boolean } = {}): string {
-  const [year, monthIndex] = month.split('-').map(Number);
   return new Intl.DateTimeFormat(getActiveLocale(), {
     month: 'long',
     ...(options.year === false ? {} : { year: 'numeric' }),
-  }).format(new Date(year, monthIndex - 1, 1));
+  }).format(monthDate(month));
 }
 
 /** "November 3" for `2026-11` and day 3. */
 export function formatSummaryDay(month: string, day: number): string {
-  const [year, monthIndex] = month.split('-').map(Number);
   return new Intl.DateTimeFormat(getActiveLocale(), { month: 'long', day: 'numeric' }).format(
-    new Date(year, monthIndex - 1, day),
+    monthDate(month, day),
   );
+}
+
+/** Text color for a price change: green up, red down, muted when flat or unknown. */
+export function gainLossClass(value: number | null) {
+  if (value == null || value === 0) return 'text-muted-foreground';
+  return value > 0 ? 'text-gain' : 'text-loss';
 }
 
 type SummaryMarketValue = {

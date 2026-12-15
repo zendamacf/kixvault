@@ -1,7 +1,5 @@
 import { Link } from '@tanstack/react-router';
-import type { ReactNode } from 'react';
 import { SneakerThumbnail } from '@/components/sneakers/sneaker-thumbnail';
-import { cn } from '@/lib/utils';
 
 export type RankedRow = {
   sneakerId: string;
@@ -23,25 +21,18 @@ type RankedListProps = {
   rows: RankedRow[];
   /** Which page the rows are on. Defaults to analytics. */
   source?: RankedListSource;
-  /** Tailwind class for the bar, so a list can take the color of what it counts. */
-  barClassName?: string;
 };
 
 /**
  * Pairs in rank order, each with its value at the end of the row and a thin bar under it.
  */
-export function RankedList({
-  rows,
-  source = { from: 'analytics' },
-  barClassName = 'bg-chart-1',
-}: RankedListProps) {
+export function RankedList({ rows, source = { from: 'analytics' } }: RankedListProps) {
   return (
     <ol className="space-y-3">
       {rows.map((row, index) => {
-        const rank = <span className="mr-2 text-muted-foreground tabular-nums">{index + 1}.</span>;
-        const name: ReactNode = (
+        const name = (
           <>
-            {rank}
+            <span className="mr-2 text-muted-foreground tabular-nums">{index + 1}.</span>
             {row.name}
           </>
         );
@@ -73,7 +64,7 @@ export function RankedList({
               </div>
               <div className="h-1.5 rounded-full bg-muted" aria-hidden>
                 <div
-                  className={cn('h-full rounded-full', barClassName)}
+                  className="h-full rounded-full bg-chart-1"
                   style={{ width: `${row.fraction * 100}%` }}
                 />
               </div>

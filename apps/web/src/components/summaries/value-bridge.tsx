@@ -1,20 +1,18 @@
 import type { MonthlySummaryResponse } from '@kixvault/shared';
 import { useTranslation } from 'react-i18next';
-import { valueBridge } from '@/lib/summaries';
+import { gainLossClass, valueBridge } from '@/lib/summaries';
 import { cn, formatCurrency, formatGainLoss } from '@/lib/utils';
-
-type Marker = 'gain' | 'loss' | null;
 
 function Row({
   label,
   value,
   emphasis = false,
-  tone = null,
+  valueClassName,
 }: {
   label: string;
   value: string;
   emphasis?: boolean;
-  tone?: Marker;
+  valueClassName?: string;
 }) {
   return (
     <div
@@ -24,13 +22,7 @@ function Row({
       )}
     >
       <dt className={emphasis ? undefined : 'text-muted-foreground'}>{label}</dt>
-      <dd
-        className={cn(
-          'font-heading text-lg font-semibold tabular-nums',
-          tone === 'gain' && 'text-gain',
-          tone === 'loss' && 'text-loss',
-        )}
-      >
+      <dd className={cn('font-heading text-lg font-semibold tabular-nums', valueClassName)}>
         {value}
       </dd>
     </div>
@@ -42,9 +34,13 @@ function Row({
  * you kept, pairs that came and pairs that left. Moves of the market are colored, moves of the
  * collection are not.
  */
-export function ValueBridge({ summary }: { summary: MonthlySummaryResponse['summary'] }) {
+export function ValueBridge({
+  marketValue,
+}: {
+  marketValue: MonthlySummaryResponse['summary']['marketValue'];
+}) {
   const { t } = useTranslation();
-  const bridge = valueBridge(summary.marketValue);
+  const bridge = valueBridge(marketValue);
 
   return (
     <dl>
@@ -53,20 +49,14 @@ export function ValueBridge({ summary }: { summary: MonthlySummaryResponse['summ
         <Row
           label={t('summaries.bridge.priceChange')}
           value={formatGainLoss(bridge.priceChange)}
-          tone={bridge.priceChange > 0 ? 'gain' : bridge.priceChange < 0 ? 'loss' : null}
+          valueClassName={gainLossClass(bridge.priceChange)}
         />
       ) : null}
       {bridge.added !== null ? (
-        <Row
-          label={t('summaries.added', { count: summary.added.length })}
-          value={formatGainLoss(bridge.added)}
-        />
+        <Row label={t('summaries.bridge.added')} value={formatGainLoss(bridge.added)} />
       ) : null}
       {bridge.retired !== null ? (
-        <Row
-          label={t('summaries.retired', { count: summary.retired.length })}
-          value={formatGainLoss(-bridge.retired)}
-        />
+        <Row label={t('summaries.bridge.retired')} value={formatGainLoss(-bridge.retired)} />
       ) : null}
       {bridge.other !== 0 ? (
         <Row label={t('summaries.bridge.other')} value={formatGainLoss(bridge.other)} />

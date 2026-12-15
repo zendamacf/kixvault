@@ -3,20 +3,15 @@ import { Link } from '@tanstack/react-router';
 import { ChevronLeft, ChevronRight, Minus, Plus } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { RankedList } from '@/components/analytics/ranked-list';
+import { MostWornList } from '@/components/analytics/most-worn-list';
 import { BackLink } from '@/components/layout/back-link';
 import { SneakerThumbnail } from '@/components/sneakers/sneaker-thumbnail';
 import { DailyWearsChart } from '@/components/summaries/daily-wears-chart';
 import { ValueBridge } from '@/components/summaries/value-bridge';
 import { ChartCard } from '@/components/ui/chart-card';
 import { StatTile } from '@/components/ui/stat-tile';
-import { formatSummaryMonth } from '@/lib/summaries';
+import { formatSummaryMonth, gainLossClass } from '@/lib/summaries';
 import { cn, formatCurrency, formatGainLoss, formatPercent } from '@/lib/utils';
-
-function gainLossClass(value: number | null) {
-  if (value == null || value === 0) return 'text-muted-foreground';
-  return value > 0 ? 'text-gain' : 'text-loss';
-}
 
 /** Links to the pair page, or plain content when the pair was deleted. */
 function PairLink({
@@ -125,11 +120,11 @@ export function MonthlySummaryView({ data }: { data: MonthlySummaryResponse }) {
   const { t } = useTranslation();
   const { summary } = data;
   const { marketValue } = summary;
-  const maxWears = Math.max(...summary.mostWorn.map((pair) => pair.count), 1);
   const hasMoves = summary.added.length > 0 || summary.retired.length > 0;
   // Summaries saved before the bridge and the daily wears were stored have neither, until the
   // job rebuilds them.
   const hasDetails = summary.dailyWears.length > 0;
+  const hasValue = marketValue.start !== null || marketValue.end !== null;
   const { heldChangeFraction } = marketValue;
 
   return (
@@ -191,30 +186,28 @@ export function MonthlySummaryView({ data }: { data: MonthlySummaryResponse }) {
       </div>
 
       <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
-        {hasDetails ? (
+        {hasDetails && hasValue ? (
           <ChartCard
             title={t('summaries.bridge.title')}
             description={t('summaries.bridge.description')}
           >
-            <ValueBridge summary={summary} />
+            <ValueBridge marketValue={marketValue} />
           </ChartCard>
         ) : null}
 
         <ChartCard
-          className={hasDetails ? undefined : 'lg:col-span-2'}
+          className={hasDetails && hasValue ? undefined : 'lg:col-span-2'}
           title={t('summaries.mostWorn.title')}
           description={t('summaries.mostWorn.description')}
           emptyMessage={t('summaries.mostWorn.empty')}
           isEmpty={summary.mostWorn.length === 0}
         >
-          <RankedList
+          <MostWornList
             source={{ from: 'summaries', month: data.month }}
-            barClassName="bg-chart-5"
-            rows={summary.mostWorn.map((pair) => ({
+            entries={summary.mostWorn.map((pair) => ({
               sneakerId: pair.sneakerId,
               name: pair.label,
-              value: t('common.wearCount', { count: pair.count }),
-              fraction: pair.count / maxWears,
+              count: pair.count,
               imageUrl: pair.imageUrl,
               available: pair.available,
             }))}

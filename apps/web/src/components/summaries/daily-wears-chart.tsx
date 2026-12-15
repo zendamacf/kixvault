@@ -18,7 +18,7 @@ function weekTicks(days: number) {
 export function DailyWearsChart({ month, counts }: { month: string; counts: number[] }) {
   const { t } = useTranslation();
   const chartConfig = {
-    count: { label: t('charts.wears'), color: 'var(--chart-5)' },
+    count: { label: t('charts.wears'), color: 'var(--chart-1)' },
   } satisfies ChartConfig;
   const data = counts.map((count, index) => ({ day: index + 1, count }));
   const caption = t('charts.wearsPerDay');

@@ -124,7 +124,7 @@ describe('MonthlySummaryView', () => {
     expect(rows).toEqual([
       ['Start of month', '$990'],
       ['Price change', '-$40'],
-      ['1 pair added', '+$300'],
+      ['Pairs added', '+$300'],
       ['End of month', '$1,250'],
     ]);
   });

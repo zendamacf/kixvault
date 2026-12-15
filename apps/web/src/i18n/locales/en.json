@@ -880,6 +880,8 @@
       "description": "From the start of the month to the end. Price change counts pairs you had all month.",
       "start": "Start of month",
       "priceChange": "Price change",
+      "added": "Pairs added",
+      "retired": "Pairs retired",
       "other": "Other changes",
       "end": "End of month"
     },
