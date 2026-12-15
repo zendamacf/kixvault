@@ -83,3 +83,16 @@ export function getCatalogSourceLabel(catalogSource: string | null | undefined) 
 
   return null;
 }
+
+/** One-letter month for a `YYYY-MM` value, in the active locale ("J", "F", "M"…). */
+export function formatMonthInitial(month: string): string {
+  const [year, monthNumber] = month.split('-').map(Number);
+
+  if (!year || !monthNumber) {
+    return '';
+  }
+
+  return new Intl.DateTimeFormat(getActiveLocale(), { month: 'narrow', timeZone: 'UTC' }).format(
+    new Date(Date.UTC(year, monthNumber - 1, 1)),
+  );
+}

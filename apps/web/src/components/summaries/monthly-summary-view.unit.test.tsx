@@ -71,6 +71,36 @@ const data: MonthlySummaryResponse = {
 };
 
 describe('MonthlySummaryView', () => {
+  test('counts the headline value and the price change up, then settles on the real figures', async () => {
+    const original = window.matchMedia;
+
+    window.matchMedia = ((query: string) => ({
+      matches: query.includes('no-preference'),
+    })) as unknown as typeof window.matchMedia;
+
+    try {
+      render(<MonthlySummaryView data={data} />);
+
+      // Starts from zero, then lands on the saved values.
+      expect(screen.getAllByText('$0')).toHaveLength(2);
+      expect(await screen.findByText('$1,250')).toBeTruthy();
+      expect(await screen.findByText('-$40')).toBeTruthy();
+    } finally {
+      window.matchMedia = original;
+    }
+  });
+
+  test('keeps a dash, not a zero, for a price change it does not have', () => {
+    const noChange = {
+      ...data,
+      summary: { ...data.summary, marketValue: { ...data.summary.marketValue, heldChange: null } },
+    } as MonthlySummaryResponse;
+
+    render(<MonthlySummaryView data={noChange} />);
+
+    expect(screen.getAllByText('—').length).toBeGreaterThan(0);
+  });
+
   test('shows the month, its figures and a link to the nearest earlier month', () => {
     render(<MonthlySummaryView data={data} />);
 

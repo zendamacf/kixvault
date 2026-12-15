@@ -49,3 +49,26 @@ export function colorwayRepeatsNickname(
 
   return normalize(nickname) !== '' && normalize(nickname) === normalize(colorway);
 }
+
+/**
+ * For a pair label the API already joined as "Brand Model" ("Nike Nike Air Max 1/97"): drops the
+ * first copy when the label opens with the same words twice. Works for multi-word brands too
+ * ("Just Don Just Don Tennis Courtside").
+ */
+export function collapseRepeatedBrand(label: string): string {
+  const words = label.trim().split(/\s+/);
+
+  for (let size = 1; size * 2 < words.length + 1 && size <= 3; size++) {
+    const first = words.slice(0, size).join(' ').toLowerCase();
+    const second = words
+      .slice(size, size * 2)
+      .join(' ')
+      .toLowerCase();
+
+    if (words.length > size && first === second) {
+      return words.slice(size).join(' ');
+    }
+  }
+
+  return label;
+}

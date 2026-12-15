@@ -5,7 +5,13 @@ import { MiniBars, Sparkline } from '@/components/ui/sparkline';
 import { StatTile } from '@/components/ui/stat-tile';
 import { valueChange } from '@/lib/analytics';
 import { useCountUp } from '@/lib/use-count-up';
-import { formatCurrency, formatCurrencyPrecise, formatGainLoss, formatPercent } from '@/lib/utils';
+import {
+  formatCurrency,
+  formatCurrencyPrecise,
+  formatGainLoss,
+  formatMonthInitial,
+  formatPercent,
+} from '@/lib/utils';
 
 /** The few numbers to read first: what the collection is worth now, and a month of context. */
 export function KpiRow({ analytics }: { analytics: Analytics }) {
@@ -16,7 +22,9 @@ export function KpiRow({ analytics }: { analytics: Analytics }) {
   const lastMonth = analytics.wearsByMonth.at(-2);
   const average = analytics.costPerWear.average;
   const emptyValue = t('common.emptyValue');
-  const recentWears = analytics.wearsByMonth.slice(-6).map((month) => month.count);
+  const recentMonths = analytics.wearsByMonth.slice(-6);
+  const recentWears = recentMonths.map((month) => month.count);
+  const bestValue = analytics.costPerWear.best[0];
   const topBrand = [...analytics.brands].sort((a, b) => b.count - a.count)[0];
   const value = useCountUp(latest?.value ?? 0, 'kpi-value');
 
@@ -93,7 +101,11 @@ export function KpiRow({ analytics }: { analytics: Analytics }) {
         value={thisMonth ? String(thisMonth.count) : emptyValue}
         visual={
           recentWears.filter((count) => count > 0).length >= 2 ? (
-            <MiniBars values={recentWears} className="text-chart-1" />
+            <MiniBars
+              values={recentWears}
+              labels={recentMonths.map((month) => formatMonthInitial(month.month))}
+              className="text-chart-1"
+            />
           ) : null
         }
       >
@@ -106,6 +118,14 @@ export function KpiRow({ analytics }: { analytics: Analytics }) {
         value={average !== null ? formatCurrencyPrecise(average) : emptyValue}
       >
         {average !== null ? <p>{t('analytics.kpi.costPerWearNote')}</p> : null}
+        {bestValue ? (
+          <p>
+            {t('analytics.kpi.costPerWearBest', {
+              name: bestValue.name,
+              value: formatCurrencyPrecise(bestValue.costPerWear),
+            })}
+          </p>
+        ) : null}
       </StatTile>
     </div>
   );
