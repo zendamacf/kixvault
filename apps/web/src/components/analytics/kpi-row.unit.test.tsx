@@ -26,7 +26,11 @@ const analytics = {
     { month: '2026-11', count: 6 },
     { month: '2026-12', count: 2 },
   ],
-  costPerWear: { average: 42.5, best: [], worst: [] },
+  costPerWear: {
+    average: 42.5,
+    best: [{ sneakerId: 'a', name: 'Bred 4', wearCount: 8, purchasePrice: 120, costPerWear: 15 }],
+    worst: [],
+  },
 } as unknown as Analytics;
 
 describe('KpiRow', () => {
@@ -66,6 +70,27 @@ describe('KpiRow', () => {
     rerender(<KpiRow analytics={{ ...analytics, trackedPairs: 5 }} />);
 
     expect(screen.queryByText(/^Catalog prices for/)).toBeNull();
+  });
+
+  test('names the pair with the lowest cost per wear', () => {
+    render(<KpiRow analytics={analytics} />);
+
+    expect(screen.getByText('Best value: Bred 4, $15.00 a wear')).toBeTruthy();
+  });
+
+  test('leaves out the best value line when no pair has one', () => {
+    render(
+      <KpiRow analytics={{ ...analytics, costPerWear: { average: 42.5, best: [], worst: [] } }} />,
+    );
+
+    expect(screen.queryByText(/^Best value:/)).toBeNull();
+  });
+
+  test('labels the wears bars with month initials', () => {
+    render(<KpiRow analytics={analytics} />);
+
+    expect(screen.getByText('N')).toBeTruthy();
+    expect(screen.getByText('D')).toBeTruthy();
   });
 
   test('names the brand with the most pairs next to the brand mix', () => {

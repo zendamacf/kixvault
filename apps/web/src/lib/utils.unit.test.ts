@@ -5,6 +5,7 @@ import {
   formatCurrency,
   formatCurrencyPrecise,
   formatDate,
+  formatMonthInitial,
   formatPercent,
   getCatalogSourceLabel,
 } from './utils';
@@ -75,5 +76,16 @@ describe('formatPercent', () => {
     expect(formatPercent(-0.208, { maximumFractionDigits: 1, signDisplay: 'exceptZero' })).toBe(
       '-20.8%',
     );
+  });
+});
+
+describe('formatMonthInitial', () => {
+  test('gives the one-letter month for a YYYY-MM value', () => {
+    expect(formatMonthInitial('2026-01')).toBe('J');
+    expect(formatMonthInitial('2026-12')).toBe('D');
+  });
+
+  test('is empty for a value it cannot read', () => {
+    expect(formatMonthInitial('soon')).toBe('');
   });
 });

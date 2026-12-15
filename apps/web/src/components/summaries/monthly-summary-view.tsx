@@ -5,12 +5,14 @@ import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { MostWornList } from '@/components/analytics/most-worn-list';
 import { BackLink } from '@/components/layout/back-link';
+import { collapseRepeatedBrand } from '@/components/sneakers/sneaker-name';
 import { SneakerThumbnail } from '@/components/sneakers/sneaker-thumbnail';
 import { DailyWearsChart } from '@/components/summaries/daily-wears-chart';
 import { ValueBridge } from '@/components/summaries/value-bridge';
 import { ChartCard } from '@/components/ui/chart-card';
 import { StatTile } from '@/components/ui/stat-tile';
 import { formatSummaryMonth, gainLossClass } from '@/lib/summaries';
+import { useCountUp } from '@/lib/use-count-up';
 import { cn, formatCurrency, formatGainLoss, formatPercent } from '@/lib/utils';
 
 /** Links to the pair page, or plain content when the pair was deleted. */
@@ -106,7 +108,9 @@ function PairGrid({
                 alt=""
                 className="aspect-[4/3] w-full rounded-lg bg-background p-2"
               />
-              <span className="line-clamp-2 text-sm font-medium">{pair.label}</span>
+              <span className="line-clamp-2 text-sm font-medium">
+                {collapseRepeatedBrand(pair.label)}
+              </span>
             </PairLink>
           </li>
         ))}
@@ -126,6 +130,12 @@ export function MonthlySummaryView({ data }: { data: MonthlySummaryResponse }) {
   const hasDetails = summary.dailyWears.length > 0;
   const hasValue = marketValue.start !== null || marketValue.end !== null;
   const { heldChangeFraction } = marketValue;
+  // Each month counts up the first time it is opened in a session, like the other page totals.
+  const valueFigure = useCountUp(marketValue.end ?? 0, `summary-value:${data.month}`);
+  const changeFigure = useCountUp(
+    Math.abs(marketValue.heldChange ?? 0),
+    `summary-change:${data.month}`,
+  );
 
   return (
     <div className="mx-auto max-w-5xl space-y-6">
@@ -153,13 +163,17 @@ export function MonthlySummaryView({ data }: { data: MonthlySummaryResponse }) {
           hero
           className="col-span-2 lg:col-span-1"
           label={t('summaries.stats.value')}
-          value={formatCurrency(marketValue.end)}
+          value={marketValue.end === null ? formatCurrency(null) : formatCurrency(valueFigure)}
         >
           <p>{t('summaries.stats.valueNote')}</p>
         </StatTile>
         <StatTile
           label={t('summaries.stats.priceChange')}
-          value={formatGainLoss(marketValue.heldChange)}
+          value={
+            marketValue.heldChange === null
+              ? formatGainLoss(null)
+              : formatGainLoss(Math.sign(marketValue.heldChange) * changeFigure)
+          }
           valueClassName={gainLossClass(marketValue.heldChange)}
         >
           <p>
@@ -206,7 +220,7 @@ export function MonthlySummaryView({ data }: { data: MonthlySummaryResponse }) {
             source={{ from: 'summaries', month: data.month }}
             entries={summary.mostWorn.map((pair) => ({
               sneakerId: pair.sneakerId,
-              name: pair.label,
+              name: collapseRepeatedBrand(pair.label),
               count: pair.count,
               imageUrl: pair.imageUrl,
               available: pair.available,

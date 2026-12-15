@@ -5,6 +5,8 @@ import { formatWishlistPriority } from '@/lib/wishlist';
 type WishlistPriorityBadgeProps = {
   priority: WishlistPriority;
   className?: string;
+  /** On phones, show only the bars and keep the label for assistive tech. For narrow table cells. */
+  compactOnPhone?: boolean;
 };
 
 const LEVEL: Record<WishlistPriority, number> = { low: 1, medium: 2, high: 3 };
@@ -20,7 +22,11 @@ const TONE: Record<WishlistPriority, string> = {
  * Priority pill: three bars that fill up with urgency, so the level reads from the shape and
  * not only the color, plus the label. High priority takes the accent.
  */
-export function WishlistPriorityBadge({ priority, className }: WishlistPriorityBadgeProps) {
+export function WishlistPriorityBadge({
+  priority,
+  className,
+  compactOnPhone = false,
+}: WishlistPriorityBadgeProps) {
   const level = LEVEL[priority] ?? LEVEL.medium;
 
   return (
@@ -28,6 +34,7 @@ export function WishlistPriorityBadge({ priority, className }: WishlistPriorityB
       className={cn(
         'inline-flex shrink-0 items-center gap-1.5 rounded-full py-1 pr-2.5 pl-2 text-xs font-medium',
         TONE[priority] ?? TONE.medium,
+        compactOnPhone && 'max-sm:gap-0 max-sm:px-2',
         className,
       )}
     >
@@ -40,7 +47,9 @@ export function WishlistPriorityBadge({ priority, className }: WishlistPriorityB
           />
         ))}
       </span>
-      {formatWishlistPriority(priority)}
+      <span className={compactOnPhone ? 'max-sm:sr-only' : undefined}>
+        {formatWishlistPriority(priority)}
+      </span>
     </span>
   );
 }

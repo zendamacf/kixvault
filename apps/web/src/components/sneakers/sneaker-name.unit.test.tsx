@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it } from 'bun:test';
 import { cleanup, render } from '@testing-library/react';
 import {
+  collapseRepeatedBrand,
   colorwayRepeatsNickname,
   SneakerName,
   sneakerTitle,
@@ -50,5 +51,22 @@ describe('colorwayRepeatsNickname', () => {
     expect(colorwayRepeatsNickname('Patta', 'Anniversary Red')).toBe(false);
     expect(colorwayRepeatsNickname(null, 'Bred')).toBe(false);
     expect(colorwayRepeatsNickname('', '')).toBe(false);
+  });
+});
+
+describe('collapseRepeatedBrand', () => {
+  it('drops a brand that opens the label twice', () => {
+    expect(collapseRepeatedBrand('Nike Nike Air Max 1/97')).toBe('Nike Air Max 1/97');
+    expect(collapseRepeatedBrand('Jordan Jordan 4 Retro')).toBe('Jordan 4 Retro');
+    expect(collapseRepeatedBrand('Just Don Just Don Tennis Courtside')).toBe(
+      'Just Don Tennis Courtside',
+    );
+  });
+
+  it('leaves normal labels alone', () => {
+    expect(collapseRepeatedBrand('Nike Dunk Low')).toBe('Nike Dunk Low');
+    expect(collapseRepeatedBrand('Adidas Samba')).toBe('Adidas Samba');
+    expect(collapseRepeatedBrand('Nike')).toBe('Nike');
+    expect(collapseRepeatedBrand('')).toBe('');
   });
 });

@@ -514,6 +514,7 @@
       "wearsLastMonth": "{{count}} last month",
       "costPerWear": "Average cost per wear",
       "costPerWearNote": "Across pairs with a price",
+      "costPerWearBest": "Best value: {{name}}, {{value}} a wear",
       "pairsAdded_one": "{{count}} pair added",
       "pairsAdded_other": "{{count}} pairs added",
       "pairsLeft_one": "{{count}} pair left",

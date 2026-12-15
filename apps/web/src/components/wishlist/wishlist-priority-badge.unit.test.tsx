@@ -33,4 +33,11 @@ describe('WishlistPriorityBadge', () => {
     const medium = render(<WishlistPriorityBadge priority="medium" />);
     expect(medium.container.firstElementChild?.className).not.toContain('bg-primary');
   });
+
+  test('keeps the label for assistive tech when compact on phones', () => {
+    const { container } = render(<WishlistPriorityBadge priority="high" compactOnPhone />);
+
+    expect(screen.getByText('High priority').className).toContain('max-sm:sr-only');
+    expect(container.textContent).toContain('High priority');
+  });
 });

@@ -40,8 +40,20 @@ export function Sparkline({ values, className }: { values: number[]; className?:
   );
 }
 
-/** A handful of bars scaled to the largest value, with the last one in full color. Decorative. */
-export function MiniBars({ values, className }: { values: number[]; className?: string }) {
+/**
+ * A handful of bars scaled to the largest value, with the last one in full color. Decorative.
+ * Optional `labels` (one per bar, such as month initials) sit underneath, so a short bar reads
+ * as a quiet period and not a rendering glitch.
+ */
+export function MiniBars({
+  values,
+  labels,
+  className,
+}: {
+  values: number[];
+  labels?: string[];
+  className?: string;
+}) {
   if (values.length === 0) {
     return null;
   }
@@ -49,19 +61,31 @@ export function MiniBars({ values, className }: { values: number[]; className?: 
   const max = Math.max(...values) || 1;
 
   return (
-    <div aria-hidden className={cn('flex h-10 items-end gap-1', className)}>
-      {values.map((value, index) => (
-        <div
-          // Bars are positional and never reorder.
-          // biome-ignore lint/suspicious/noArrayIndexKey: fixed positions
-          key={index}
-          className={cn(
-            'flex-1 rounded-sm bg-current',
-            index === values.length - 1 ? 'opacity-100' : 'opacity-25',
-          )}
-          style={{ height: `${Math.max(8, (value / max) * 100)}%` }}
-        />
-      ))}
+    <div aria-hidden className={className}>
+      <div className="flex h-10 items-end gap-1">
+        {values.map((value, index) => (
+          <div
+            // Bars are positional and never reorder.
+            // biome-ignore lint/suspicious/noArrayIndexKey: fixed positions
+            key={index}
+            className={cn(
+              'flex-1 rounded-sm bg-current',
+              index === values.length - 1 ? 'opacity-100' : 'opacity-25',
+            )}
+            style={{ height: `${Math.max(8, (value / max) * 100)}%` }}
+          />
+        ))}
+      </div>
+      {labels ? (
+        <div className="mt-1 flex gap-1 text-xs text-muted-foreground">
+          {labels.map((label, index) => (
+            // biome-ignore lint/suspicious/noArrayIndexKey: fixed positions
+            <span key={index} className="flex-1 text-center">
+              {label}
+            </span>
+          ))}
+        </div>
+      ) : null}
     </div>
   );
 }
