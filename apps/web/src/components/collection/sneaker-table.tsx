@@ -2,6 +2,7 @@ import { Link } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { ManualPriceTag } from '@/components/sneakers/market-value';
 import { ReplicaBadge } from '@/components/sneakers/replica-badge';
+import { SneakerName } from '@/components/sneakers/sneaker-name';
 import { SneakerThumbnail } from '@/components/sneakers/sneaker-thumbnail';
 import { Skeleton } from '@/components/ui/skeleton';
 import type { Sneaker } from '@/lib/queries';
@@ -101,8 +102,7 @@ export function SneakerTable({ sneakers, sortField }: SneakerTableProps) {
                     />
                     <span className="min-w-0">
                       <span className="block truncate font-heading text-base font-semibold">
-                        <span className="font-normal text-muted-foreground">{sneaker.brand}</span>{' '}
-                        {sneaker.model}
+                        <SneakerName brand={sneaker.brand} model={sneaker.model} />
                       </span>
                       <span className="flex min-w-0 items-center gap-2">
                         <span className="truncate text-muted-foreground">{subtitle}</span>

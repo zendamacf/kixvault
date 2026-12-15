@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { ManualPriceTag } from '@/components/sneakers/market-value';
 import { PAIR_LINK_CLASS, PairTile } from '@/components/sneakers/pair-tile';
 import { ReplicaBadge } from '@/components/sneakers/replica-badge';
+import { sneakerTitle } from '@/components/sneakers/sneaker-name';
 import type { Sneaker } from '@/lib/queries';
 import { cn, formatCurrency, formatDate, formatGainLoss } from '@/lib/utils';
 
@@ -15,12 +16,16 @@ type SneakerCardProps = {
 /** Shoe tile with a caption underneath, linking to the sneaker's detail page. */
 export function SneakerCard({ sneaker, sortField }: SneakerCardProps) {
   const { t } = useTranslation();
-  const title = `${sneaker.brand} ${sneaker.model}`;
+  const title = sneakerTitle(sneaker.brand, sneaker.model);
   const subtitle = sneaker.nickname
     ? `"${sneaker.nickname}"`
     : sneaker.colorway || t('common.noColorway');
   const hasMarketPrice = sneaker.currentMarketPrice != null;
-  const paid = t('sneakerCard.paid', { value: formatCurrency(sneaker.purchasePrice) });
+  // No purchase price means there is nothing to say, so no "Paid —" placeholder.
+  const paid =
+    sneaker.purchasePrice != null
+      ? t('sneakerCard.paid', { value: formatCurrency(sneaker.purchasePrice) })
+      : null;
   // One secondary detail on the right: the value the list is sorted by, else the wear count.
   // Without a market price "Paid" already fills the left side, so it is not repeated.
   const extra =
@@ -64,10 +69,10 @@ export function SneakerCard({ sneaker, sortField }: SneakerCardProps) {
                 </span>
               ) : null}
             </p>
-          ) : (
+          ) : paid ? (
             <p className="text-sm font-medium whitespace-nowrap">{paid}</p>
-          )}
-          {extra ? <p className="min-w-0 truncate text-sm font-medium">{extra}</p> : null}
+          ) : null}
+          {extra ? <p className="min-w-0 truncate text-sm text-muted-foreground">{extra}</p> : null}
         </div>
       </PairTile>
     </Link>

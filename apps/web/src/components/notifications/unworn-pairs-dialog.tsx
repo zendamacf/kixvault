@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
+import { SneakerName } from '@/components/sneakers/sneaker-name';
 import { SneakerThumbnail } from '@/components/sneakers/sneaker-thumbnail';
 import {
   Dialog,
@@ -78,8 +79,7 @@ export function UnwornPairsDialog({ open, onOpenChange, sneakerIds }: UnwornPair
                   />
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm font-medium">
-                      <span className="font-normal text-muted-foreground">{pair.brand}</span>{' '}
-                      {pair.model}
+                      <SneakerName brand={pair.brand} model={pair.model} />
                     </p>
                     <p className="truncate text-xs text-muted-foreground">
                       {pair.nickname

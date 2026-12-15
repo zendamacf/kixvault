@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Search } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { SneakerName, sneakerTitle } from '@/components/sneakers/sneaker-name';
 import { SneakerThumbnail } from '@/components/sneakers/sneaker-thumbnail';
 import {
   Dialog,
@@ -66,7 +67,7 @@ export function QuickLogDialog({ open, onOpenChange, date }: QuickLogDialogProps
     logWear.mutate({
       sneakerId: sneaker.id,
       wornOn: targetDate,
-      label: `${sneaker.brand} ${sneaker.model}`,
+      label: sneakerTitle(sneaker.brand, sneaker.model),
     });
     onOpenChange(false);
   }
@@ -179,8 +180,7 @@ export function QuickLogDialog({ open, onOpenChange, date }: QuickLogDialogProps
               />
               <div className="min-w-0 flex-1">
                 <p className="truncate text-sm font-medium">
-                  <span className="font-normal text-muted-foreground">{sneaker.brand}</span>{' '}
-                  {sneaker.model}
+                  <SneakerName brand={sneaker.brand} model={sneaker.model} />
                 </p>
                 <p className="truncate text-xs text-muted-foreground">
                   {sneaker.nickname

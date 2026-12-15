@@ -77,6 +77,18 @@ describe('SneakerCard', () => {
     expect(screen.queryByText('Size 10')).toBeNull();
   });
 
+  test('says nothing about the price when none was recorded', () => {
+    render(<SneakerCard sneaker={{ ...sneaker, purchasePrice: null }} />);
+
+    expect(screen.queryByText(/^Paid/)).toBeNull();
+  });
+
+  test('does not repeat the brand when the model already starts with it', () => {
+    render(<SneakerCard sneaker={{ ...sneaker, brand: 'Jordan', model: 'Jordan 4 Retro' }} />);
+
+    expect(screen.getByRole('heading').textContent).toBe('Jordan 4 Retro');
+  });
+
   test('shows the value the list is sorted by', () => {
     const priced = { ...sneaker, currentMarketPrice: 220, gainLoss: 40, wearCount: 3 };
     const { rerender } = render(<SneakerCard sneaker={priced} sortField="wear_count" />);

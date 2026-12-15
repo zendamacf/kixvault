@@ -9,6 +9,7 @@ import { BackLink } from '@/components/layout/back-link';
 import { PriceHistory } from '@/components/sneakers/price-history';
 import { RemoveFromVaultDialog } from '@/components/sneakers/remove-from-vault-dialog';
 import { ReplicaBadge } from '@/components/sneakers/replica-badge';
+import { sneakerTitle } from '@/components/sneakers/sneaker-name';
 import { SneakerThumbnail } from '@/components/sneakers/sneaker-thumbnail';
 import {
   AlertDialog,
@@ -146,7 +147,7 @@ function SneakerDetailPage() {
   }
 
   const sneaker = data.sneaker;
-  const title = `${sneaker.brand} ${sneaker.model}`;
+  const title = sneakerTitle(sneaker.brand, sneaker.model);
   const catalogSourceLabel = getCatalogSourceLabel(sneaker.catalogSource);
   const hasMarketPrice = sneaker.currentMarketPrice != null;
   const isManualMarketPrice = sneaker.marketPriceSource === 'manual';

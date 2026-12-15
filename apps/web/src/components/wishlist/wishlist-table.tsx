@@ -1,5 +1,6 @@
 import { Link } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
+import { SneakerName } from '@/components/sneakers/sneaker-name';
 import { SneakerThumbnail } from '@/components/sneakers/sneaker-thumbnail';
 import { WishlistPriorityBadge } from '@/components/wishlist/wishlist-priority-badge';
 import { i18n } from '@/i18n';
@@ -77,8 +78,7 @@ export function WishlistTable({ items }: { items: WishlistItem[] }) {
                     />
                     <span className="min-w-0">
                       <span className="block truncate font-heading text-base font-semibold">
-                        <span className="font-normal text-muted-foreground">{item.brand}</span>{' '}
-                        {item.model}
+                        <SneakerName brand={item.brand} model={item.model} />
                       </span>
                       <span className="block truncate text-muted-foreground">{subtitle}</span>
                     </span>

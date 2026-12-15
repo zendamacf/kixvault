@@ -28,3 +28,14 @@ if (!Element.prototype.releasePointerCapture) {
 if (!HTMLElement.prototype.scrollIntoView) {
   HTMLElement.prototype.scrollIntoView = () => {};
 }
+
+// Tests assert final values, so report "prefers reduced motion" and skip count-up animations.
+// Tests that exercise motion override `window.matchMedia` themselves.
+const matchMedia = window.matchMedia?.bind(window);
+
+if (matchMedia) {
+  window.matchMedia = (query: string) =>
+    query.includes('prefers-reduced-motion: no-preference')
+      ? ({ ...matchMedia(query), matches: false } as MediaQueryList)
+      : matchMedia(query);
+}

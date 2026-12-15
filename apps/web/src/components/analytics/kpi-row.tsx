@@ -2,6 +2,7 @@ import type { Analytics } from '@kixvault/shared';
 import { useTranslation } from 'react-i18next';
 import { StatTile } from '@/components/ui/stat-tile';
 import { valueChange } from '@/lib/analytics';
+import { useCountUp } from '@/lib/use-count-up';
 import { formatCurrency, formatCurrencyPrecise, formatGainLoss, formatPercent } from '@/lib/utils';
 
 /** The few numbers to read first: what the collection is worth now, and a month of context. */
@@ -13,6 +14,7 @@ export function KpiRow({ analytics }: { analytics: Analytics }) {
   const lastMonth = analytics.wearsByMonth.at(-2);
   const average = analytics.costPerWear.average;
   const emptyValue = t('common.emptyValue');
+  const value = useCountUp(latest?.value ?? 0, 'kpi-value');
 
   return (
     <div className="grid grid-cols-2 gap-4 lg:grid-cols-[2fr_1fr_1fr_1fr]">
@@ -20,7 +22,7 @@ export function KpiRow({ analytics }: { analytics: Analytics }) {
         hero
         className="col-span-2 lg:col-span-1"
         label={t('analytics.kpi.value')}
-        value={latest ? formatCurrency(latest.value) : emptyValue}
+        value={latest ? formatCurrency(value) : emptyValue}
       >
         {change ? (
           <>

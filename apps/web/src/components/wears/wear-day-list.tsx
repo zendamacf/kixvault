@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next';
+import { SneakerName } from '@/components/sneakers/sneaker-name';
 import { SneakerThumbnail } from '@/components/sneakers/sneaker-thumbnail';
 import { cn } from '@/lib/utils';
 import { type CalendarWear, formatWearDay, toIsoDate } from '@/lib/wears';
@@ -81,8 +82,7 @@ export function WearDayList({ year, month, wearsByDay, onSelectDay }: WearDayLis
                   </span>
                   <span className="min-w-0 flex-1 text-sm">
                     <span className="block truncate font-medium">
-                      <span className="font-normal text-muted-foreground">{first.brand}</span>{' '}
-                      {first.model}
+                      <SneakerName brand={first.brand} model={first.model} />
                     </span>
                     <span className="block truncate text-xs text-muted-foreground">
                       {wears.length > 1

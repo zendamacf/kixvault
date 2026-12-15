@@ -1,6 +1,7 @@
 import { Link } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { PAIR_LINK_CLASS, PairTile } from '@/components/sneakers/pair-tile';
+import { sneakerTitle } from '@/components/sneakers/sneaker-name';
 import { WishlistPriorityBadge } from '@/components/wishlist/wishlist-priority-badge';
 import type { WishlistItem } from '@/lib/queries';
 import { formatSize } from '@/lib/sizes';
@@ -17,7 +18,7 @@ type WishlistCardProps = {
  */
 export function WishlistCard({ item }: WishlistCardProps) {
   const { t } = useTranslation();
-  const title = `${item.brand} ${item.model}`;
+  const title = sneakerTitle(item.brand, item.model);
   const subtitle = item.nickname ? `"${item.nickname}"` : item.colorway || t('common.noColorway');
   const release = getUpcomingRelease(item.releaseDate);
 
