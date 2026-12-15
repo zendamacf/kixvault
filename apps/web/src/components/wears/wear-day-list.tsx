@@ -1,7 +1,7 @@
-import { useTranslation } from 'react-i18next';
 import { SneakerThumbnail } from '@/components/sneakers/sneaker-thumbnail';
 import { cn } from '@/lib/utils';
 import { type CalendarWear, toIsoDate, wasWearJustLogged } from '@/lib/wears';
+import { useTranslation } from 'react-i18next';
 
 type WearDayListProps = {
   year: number;
@@ -60,7 +60,7 @@ export function WearDayList({ year, month, wearsByDay, onSelectDay }: WearDayLis
               className={cn(
                 'flex w-full items-center gap-3 rounded-xl p-2 text-left outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring',
                 worn
-                  ? 'bg-gradient-to-t from-primary/15 to-card to-60% bg-card ring-1 ring-border'
+                  ? 'bg-linear-to-t from-primary/15 to-card to-70% bg-card ring-1 ring-border'
                   : 'bg-muted/40 py-1.5 text-muted-foreground',
                 iso === today && 'ring-2 ring-primary',
               )}
@@ -88,7 +88,7 @@ export function WearDayList({ year, month, wearsByDay, onSelectDay }: WearDayLis
                         imageUrl={wear.primaryImage?.url ?? null}
                         alt=""
                         className={cn(
-                          'size-14 bg-transparent p-0 text-[10px] leading-tight',
+                          'size-14 bg-transparent p-0 text-[10px] leading-tight mix-blend-multiply dark:mix-blend-normal',
                           wasWearJustLogged(wear) && 'wear-settle',
                         )}
                       />

@@ -1,7 +1,3 @@
-import { Link } from '@tanstack/react-router';
-import { ChevronLeft, ChevronRight, Plus, Trash2 } from 'lucide-react';
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { useTranslation } from 'react-i18next';
 import { SneakerThumbnail } from '@/components/sneakers/sneaker-thumbnail';
 import { Button } from '@/components/ui/button';
 import {
@@ -23,6 +19,10 @@ import {
   toIsoDate,
   wasWearJustLogged,
 } from '@/lib/wears';
+import { Link } from '@tanstack/react-router';
+import { ChevronLeft, ChevronRight, Plus, Trash2 } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { WearDayList } from './wear-day-list';
 
 // Wearing two pairs in one day is rare, so the cell is built around one large sneaker.
@@ -185,7 +185,7 @@ export function WearCalendar({ year, month, wears, onMonthChange, onAddWear }: W
                   className={cn(
                     'relative flex min-h-16 flex-col rounded-xl p-0.5 text-left outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring sm:min-h-28 sm:p-1.5',
                     worn
-                      ? 'bg-gradient-to-t from-primary/15 to-card to-60% bg-card ring-1 ring-border hover:ring-foreground/40'
+                      ? 'bg-linear-to-t from-primary/15 to-card to-70% bg-card ring-1 ring-border hover:ring-foreground/40'
                       : 'bg-muted/40 hover:bg-muted/70',
                     isFuture &&
                       'cursor-default border border-dashed border-border bg-transparent hover:bg-transparent',
@@ -197,6 +197,7 @@ export function WearCalendar({ year, month, wears, onMonthChange, onAddWear }: W
                     className={cn(
                       'absolute top-0.5 left-0.5 z-10 inline-flex size-4 items-center justify-center rounded-full text-[10px] font-medium sm:top-1.5 sm:left-1.5 sm:size-6 sm:text-xs',
                       !worn && 'text-muted-foreground',
+                      worn && 'dark:bg-card',
                       isToday && 'bg-primary text-primary-foreground',
                     )}
                   >
@@ -210,7 +211,7 @@ export function WearCalendar({ year, month, wears, onMonthChange, onAddWear }: W
                           imageUrl={wear.primaryImage?.url ?? null}
                           alt=""
                           className={cn(
-                            'min-h-0 w-full flex-1 basis-0 bg-transparent p-0 text-[10px] leading-tight',
+                            'min-h-0 w-full flex-1 basis-0 bg-transparent p-0 text-[10px] leading-tight mix-blend-multiply dark:mix-blend-normal',
                             wasWearJustLogged(wear) && 'wear-settle',
                           )}
                         />
