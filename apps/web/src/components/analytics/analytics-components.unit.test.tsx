@@ -7,6 +7,7 @@ import { GrailListCostChart } from './grail-list-cost-chart';
 import { MostWornList } from './most-worn-list';
 import { attachEvents, PortfolioValueChart } from './portfolio-value-chart';
 import { SizeChart } from './size-chart';
+import { WearsChart } from './wears-chart';
 
 afterEach(() => {
   cleanup();
@@ -257,5 +258,26 @@ describe('AuthenticityChart', () => {
     expect(points[0]?.added).toEqual([]);
     expect(points[1]?.added).toEqual([{ model: 'Zoom', colorway: 'Bred' }]);
     expect(points[1]?.removed).toEqual([{ model: 'Air Max', colorway: null }]);
+  });
+});
+
+describe('WearsChart', () => {
+  const months = (counts: number[]) =>
+    counts.map((count, index) => ({ month: `2026-${String(index + 1).padStart(2, '0')}`, count }));
+
+  test('shows the total instead of a chart when wears fall in fewer than three months', () => {
+    render(<WearsChart data={months([0, 0, 1, 0, 2, 0])} />);
+
+    expect(screen.getByText('3')).toBeTruthy();
+    expect(screen.getByText('wears logged')).toBeTruthy();
+    expect(screen.queryByRole('img')).toBeNull();
+    expect(screen.queryByRole('radio')).toBeNull();
+  });
+
+  test('shows the chart, with its table toggle, once wears span three months', () => {
+    render(<WearsChart data={months([1, 0, 2, 0, 1, 0])} />);
+
+    expect(screen.getByRole('img', { name: 'Wears per month' })).toBeTruthy();
+    expect(screen.getByRole('radio', { name: 'Table' })).toBeTruthy();
   });
 });

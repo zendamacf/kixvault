@@ -30,6 +30,9 @@ function RootComponent() {
       enableSystem={false}
       enableColorScheme={false}
       storageKey="kixvault-colorway"
+      // This app renders on the client only, where the script ThemeProvider adds never runs, so mark
+      // it as data to stop React warning about a script tag in a component.
+      scriptProps={{ type: 'application/json' }}
     >
       <ModeProvider>
         <ThemeFavicon />

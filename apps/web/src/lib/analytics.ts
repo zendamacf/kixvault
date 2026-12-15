@@ -18,6 +18,32 @@ export function formatMonth(value: string | null | undefined, style: 'short' | '
   });
 }
 
+/** The month's short name with no year, for axis labels that carry the year separately. */
+export function formatMonthName(value: string): string {
+  const [year, month] = value.split('-').map(Number);
+  if (!year || !month) return value;
+  return new Date(Date.UTC(year, month - 1, 1)).toLocaleDateString(undefined, {
+    month: 'short',
+    timeZone: 'UTC',
+  });
+}
+
+/**
+ * Round-number y ticks from zero that just cover `max`, with at most five steps, so the top of
+ * the plot sits close to the data instead of at the next round number Recharts would pick.
+ */
+export function niceTicks(max: number): number[] | undefined {
+  if (!(max > 0)) return undefined;
+  for (let power = 0; power <= 9; power += 1) {
+    for (const multiplier of [1, 2, 2.5, 5]) {
+      const step = multiplier * 10 ** power;
+      const count = Math.ceil(max / step);
+      if (count <= 5) return Array.from({ length: count + 1 }, (_, index) => index * step);
+    }
+  }
+  return undefined;
+}
+
 export const ANALYTICS_RANGES = ['30d', '90d', '1y', 'all'] as const;
 export type AnalyticsRange = (typeof ANALYTICS_RANGES)[number];
 

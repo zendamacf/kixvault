@@ -1,5 +1,13 @@
 import { describe, expect, test } from 'bun:test';
-import { formatMonth, inRange, monthsInRange, rangeStart, valueChange } from './analytics';
+import {
+  formatMonth,
+  formatMonthName,
+  inRange,
+  monthsInRange,
+  niceTicks,
+  rangeStart,
+  valueChange,
+} from './analytics';
 
 describe('formatMonth', () => {
   test('formats short and long labels', () => {
@@ -69,5 +77,24 @@ describe('valueChange', () => {
   test('is null when the history is too short or empty', () => {
     expect(valueChange(points, events, 90)).toBeNull();
     expect(valueChange([], [])).toBeNull();
+  });
+});
+
+describe('formatMonthName', () => {
+  test('gives the short month with no year, January included', () => {
+    expect(formatMonthName('2026-01')).toBe('Jan');
+    expect(formatMonthName('2026-11')).toBe('Nov');
+  });
+});
+
+describe('niceTicks', () => {
+  test('stops at the first round step that covers the data in five steps or fewer', () => {
+    expect(niceTicks(4200)).toEqual([0, 1000, 2000, 3000, 4000, 5000]);
+    expect(niceTicks(780)).toEqual([0, 200, 400, 600, 800]);
+    expect(niceTicks(3)).toEqual([0, 1, 2, 3]);
+  });
+
+  test('has no ticks to give for nothing to plot', () => {
+    expect(niceTicks(0)).toBeUndefined();
   });
 });

@@ -136,75 +136,83 @@ function AnalyticsPage() {
             </ChartCard>
           </div>
 
-          <ChartCard
-            title={t('analytics.wearsPerMonth.title')}
-            description={t(
-              range === 'all'
-                ? 'analytics.wearsPerMonth.description'
-                : 'analytics.wearsPerMonth.descriptionRange',
-            )}
-            emptyMessage={t('analytics.wearsPerMonth.empty')}
-            isEmpty={wearsByMonth.every((point) => point.count === 0)}
-          >
-            <WearsChart data={wearsByMonth} />
-          </ChartCard>
+          {/* Two columns of different heights rather than rows, so a short card never sits beside a
+              tall one with empty space under it. Left: wears and condition. Right: counts. */}
+          <div className="grid gap-4 lg:col-span-2 lg:grid-cols-2 lg:items-start">
+            <div className="min-w-0 space-y-4">
+              <ChartCard
+                title={t('analytics.wearsPerMonth.title')}
+                description={t(
+                  range === 'all'
+                    ? 'analytics.wearsPerMonth.description'
+                    : 'analytics.wearsPerMonth.descriptionRange',
+                )}
+                emptyMessage={t('analytics.wearsPerMonth.empty')}
+                isEmpty={wearsByMonth.every((point) => point.count === 0)}
+              >
+                <WearsChart data={wearsByMonth} />
+              </ChartCard>
 
-          <ChartCard
-            title={t('analytics.mostWorn.title')}
-            description={t('analytics.mostWorn.description')}
-            emptyMessage={t('analytics.mostWorn.empty')}
-            isEmpty={analytics.mostWorn.length === 0}
-          >
-            <MostWornList entries={analytics.mostWorn} />
-          </ChartCard>
+              <ChartCard
+                title={t('analytics.mostWorn.title')}
+                description={t('analytics.mostWorn.description')}
+                emptyMessage={t('analytics.mostWorn.empty')}
+                isEmpty={analytics.mostWorn.length === 0}
+              >
+                <MostWornList entries={analytics.mostWorn} />
+              </ChartCard>
 
-          <ChartCard
-            title={t('analytics.costPerWear.title')}
-            description={t('analytics.costPerWear.description')}
-            emptyMessage={t('analytics.costPerWear.empty')}
-            isEmpty={analytics.costPerWear.best.length === 0}
-          >
-            <CostPerWearCard summary={analytics.costPerWear} />
-          </ChartCard>
+              <ChartCard
+                title={t('analytics.costPerWear.title')}
+                description={t('analytics.costPerWear.description')}
+                emptyMessage={t('analytics.costPerWear.empty')}
+                isEmpty={analytics.costPerWear.best.length === 0}
+              >
+                <CostPerWearCard summary={analytics.costPerWear} />
+              </ChartCard>
 
-          <ChartCard
-            title={t('analytics.byBrand.title')}
-            description={t('analytics.byBrand.description')}
-            emptyMessage={t('analytics.byBrand.empty')}
-            isEmpty={analytics.brands.length === 0}
-          >
-            <BrandChart data={analytics.brands} />
-          </ChartCard>
+              <ChartCard
+                title={t('analytics.byCondition.title')}
+                description={t('analytics.byCondition.description')}
+                emptyMessage={t('analytics.byCondition.empty')}
+                isEmpty={analytics.conditions.length === 0}
+              >
+                <ConditionChart data={analytics.conditions} />
+              </ChartCard>
+            </div>
 
-          <ChartCard
-            title={t('analytics.byCondition.title')}
-            description={t('analytics.byCondition.description')}
-            emptyMessage={t('analytics.byCondition.empty')}
-            isEmpty={analytics.conditions.length === 0}
-          >
-            <ConditionChart data={analytics.conditions} />
-          </ChartCard>
+            <div className="min-w-0 space-y-4">
+              <ChartCard
+                title={t('analytics.byBrand.title')}
+                description={t('analytics.byBrand.description')}
+                emptyMessage={t('analytics.byBrand.empty')}
+                isEmpty={analytics.brands.length === 0}
+              >
+                <BrandChart data={analytics.brands} />
+              </ChartCard>
 
-          <ChartCard
-            title={t('analytics.bySize.title')}
-            description={t('analytics.bySize.description')}
-            emptyMessage={t('analytics.bySize.empty')}
-            isEmpty={analytics.sizes.length === 0}
-          >
-            <SizeChart data={analytics.sizes} />
-          </ChartCard>
+              <ChartCard
+                title={t('analytics.bySize.title')}
+                description={t('analytics.bySize.description')}
+                emptyMessage={t('analytics.bySize.empty')}
+                isEmpty={analytics.sizes.length === 0}
+              >
+                <SizeChart data={analytics.sizes} />
+              </ChartCard>
 
-          {/* Only with rep tracking on (the API sends null otherwise) and at least one rep. */}
-          {analytics.authenticity && analytics.authenticity.replica > 0 ? (
-            <ChartCard
-              title={t('analytics.byAuthenticity.title')}
-              description={t('analytics.byAuthenticity.description')}
-              emptyMessage={t('analytics.byAuthenticity.empty')}
-              isEmpty={false}
-            >
-              <AuthenticityChart data={analytics.authenticity} />
-            </ChartCard>
-          ) : null}
+              {/* Only with rep tracking on (the API sends null otherwise) and at least one rep. */}
+              {analytics.authenticity && analytics.authenticity.replica > 0 ? (
+                <ChartCard
+                  title={t('analytics.byAuthenticity.title')}
+                  description={t('analytics.byAuthenticity.description')}
+                  emptyMessage={t('analytics.byAuthenticity.empty')}
+                  isEmpty={false}
+                >
+                  <AuthenticityChart data={analytics.authenticity} />
+                </ChartCard>
+              ) : null}
+            </div>
+          </div>
         </div>
       ) : null}
     </div>

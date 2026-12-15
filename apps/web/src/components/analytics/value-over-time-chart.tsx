@@ -6,6 +6,7 @@ import {
   ChartTooltip,
   ChartTooltipContent,
 } from '@/components/ui/chart';
+import { niceTicks } from '@/lib/analytics';
 import { formatCurrency, formatDate } from '@/lib/utils';
 
 const DAY_MS = 86_400_000;
@@ -30,6 +31,8 @@ function timeTicks(times: number[]) {
 type ValueOverTimeChartProps<Point extends { date: string }> = {
   data: Point[];
   config: ChartConfig;
+  /** The largest value plotted, so the y-axis can stop just above it. */
+  yMax: number;
   /** Accessible description of the whole chart. */
   ariaLabel: string;
   /** Tooltip rows for a point: a label on the left and a formatted amount on the right. */
@@ -47,6 +50,7 @@ type ValueOverTimeChartProps<Point extends { date: string }> = {
 export function ValueOverTimeChart<Point extends { date: string }>({
   data,
   config,
+  yMax,
   ariaLabel,
   tooltipRows,
   tooltipExtra,
@@ -54,6 +58,7 @@ export function ValueOverTimeChart<Point extends { date: string }>({
 }: ValueOverTimeChartProps<Point>) {
   // A time scale, not one slot per point: points are weekly plus one per event, so a category
   // axis would stretch short gaps and squeeze long ones.
+  const yTicks = niceTicks(yMax);
   const points = data.map((point) => ({ ...point, time: toTime(point.date) }));
 
   return (
@@ -76,7 +81,8 @@ export function ValueOverTimeChart<Point extends { date: string }>({
           width={64}
           tickLine={false}
           axisLine={false}
-          domain={['auto', 'auto']}
+          domain={yTicks ? [0, yTicks[yTicks.length - 1] ?? 0] : [0, 'auto']}
+          ticks={yTicks}
           tickFormatter={(value: number) => formatCurrency(value)}
         />
         <ChartTooltip

@@ -53,7 +53,7 @@ function EventList({
         aria-hidden="true"
         className={cn(
           'w-4 text-center text-base font-bold leading-none',
-          sign === 'added' ? 'text-gain' : 'text-loss',
+          sign === 'added' ? 'text-gain' : 'text-muted-foreground',
         )}
       >
         {sign === 'added' ? '+' : '−'}
@@ -88,8 +88,8 @@ function describeChanges(point: ChartPoint, labels: { added: string; removed: st
 const DOT_RADIUS = 7;
 
 /**
- * A dot on the value line where pairs joined or left: green with a plus for added, red with a
- * minus for removed, side by side when a date has both. The sign inside is what tells them apart
+ * A dot on the value line where pairs joined or left: green with a plus for added, neutral with a
+ * minus for removed (a pair can leave by sale, which is not a loss), side by side when a date has both. The sign inside is what tells them apart
  * for readers who cannot see the colors, and the same green and red name them in the tooltip.
  */
 function EventDot({
@@ -115,7 +115,7 @@ function EventDot({
               cx={x}
               cy={cy}
               r={DOT_RADIUS}
-              fill={sign === 'added' ? 'var(--gain)' : 'var(--loss)'}
+              fill={sign === 'added' ? 'var(--gain)' : 'var(--muted-foreground)'}
               stroke="var(--card)"
               strokeWidth={2}
             />
@@ -156,6 +156,7 @@ export function PortfolioValueChart({
     <ValueOverTimeChart
       data={points}
       config={config}
+      yMax={Math.max(...points.map((point) => point.value))}
       ariaLabel={t('charts.valueOverTime')}
       tooltipRows={(point) => [
         { label: t('charts.marketValue'), value: formatCurrency(point.value) },

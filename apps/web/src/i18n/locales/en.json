@@ -391,7 +391,10 @@
       "title": "Wears per month",
       "description": "The last 12 months.",
       "empty": "Log a wear to start tracking.",
-      "descriptionRange": "Wears each month in this range."
+      "descriptionRange": "Wears each month in this range.",
+      "total_one": "wear logged",
+      "total_other": "wears logged",
+      "chartHint": "A monthly chart appears once you have worn pairs in {{count}} different months."
     },
     "mostWorn": {
       "title": "Most worn",

@@ -49,6 +49,7 @@ export function GrailListCostChart({ data }: { data: GrailListCostPoint[] }) {
     <ValueOverTimeChart
       data={withRange(data)}
       config={config}
+      yMax={Math.max(...data.map((point) => point.high))}
       ariaLabel={t('charts.grailListCostOverTime')}
       tooltipRows={(point) => [
         ...(point.confirmed !== null
