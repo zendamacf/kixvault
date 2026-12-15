@@ -704,7 +704,9 @@
     "pairsWorn_one": "{{count}} pair worn.",
     "pairsWorn_other": "{{count}} pairs worn.",
     "removeLabel": "Remove {{name}} from this day",
-    "addPair": "Add a pair"
+    "addPair": "Add a pair",
+    "emptyMonth": "Nothing logged this month. Select a day to add a pair.",
+    "mostWorn": "Most worn: {{name}} ({{count}}×)"
   },
   "wearSuggestion": {
     "label": "Condition suggestion",

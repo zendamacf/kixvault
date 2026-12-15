@@ -72,6 +72,57 @@ export function groupWearsByDay(wears: CalendarWear[]): Map<string, CalendarWear
   return groups;
 }
 
+export type MonthSummary = {
+  wearCount: number;
+  pairCount: number;
+  /** Most worn pair in the month. Ties go to the pair worn most recently. */
+  top: { brand: string; model: string; count: number } | null;
+};
+
+/** Totals for the wears that fall inside the given month (the grid also shows neighbouring days). */
+export function summarizeMonth(wears: CalendarWear[], year: number, month: number): MonthSummary {
+  const prefix = `${year}-${pad(month + 1)}-`;
+  const counts = new Map<string, { brand: string; model: string; count: number; last: string }>();
+  let wearCount = 0;
+
+  for (const wear of wears) {
+    if (!wear.wornOn.startsWith(prefix)) {
+      continue;
+    }
+
+    wearCount++;
+    const entry = counts.get(wear.sneakerId);
+
+    if (entry) {
+      entry.count++;
+      if (wear.wornOn > entry.last) {
+        entry.last = wear.wornOn;
+      }
+    } else {
+      counts.set(wear.sneakerId, {
+        brand: wear.brand,
+        model: wear.model,
+        count: 1,
+        last: wear.wornOn,
+      });
+    }
+  }
+
+  let top: { brand: string; model: string; count: number; last: string } | null = null;
+
+  for (const entry of counts.values()) {
+    if (!top || entry.count > top.count || (entry.count === top.count && entry.last > top.last)) {
+      top = entry;
+    }
+  }
+
+  return {
+    wearCount,
+    pairCount: counts.size,
+    top: top ? { brand: top.brand, model: top.model, count: top.count } : null,
+  };
+}
+
 /** Case-insensitive match on brand, model, nickname, and colorway. */
 export function matchesSneakerSearch(
   sneaker: { brand: string; model: string; nickname: string | null; colorway: string | null },

@@ -18,6 +18,7 @@ import {
   type CalendarWear,
   groupWearsByDay,
   parseIsoDate,
+  summarizeMonth,
   toIsoDate,
 } from '@/lib/wears';
 
@@ -45,6 +46,8 @@ export function WearCalendar({ year, month, wears, onMonthChange, onAddWear }: W
   const weeks = useMemo(() => buildMonthGrid(year, month), [year, month]);
   const wearsByDay = useMemo(() => groupWearsByDay(wears), [wears]);
 
+  const summary = useMemo(() => summarizeMonth(wears, year, month), [wears, year, month]);
+
   const today = toIsoDate(new Date());
   const monthLabel = new Date(year, month, 1).toLocaleDateString(undefined, {
     month: 'long',
@@ -61,21 +64,14 @@ export function WearCalendar({ year, month, wears, onMonthChange, onAddWear }: W
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between gap-3">
-        <h2 className="font-heading text-2xl font-semibold tracking-tight" aria-live="polite">
-          {monthLabel}
-        </h2>
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
         <div className="flex items-center gap-1">
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => {
-              const now = new Date();
-              onMonthChange(now.getFullYear(), now.getMonth());
-            }}
+          <h2
+            className="mr-2 font-heading text-3xl font-semibold tracking-tight"
+            aria-live="polite"
           >
-            {t('wearCalendar.today')}
-          </Button>
+            {monthLabel}
+          </h2>
           <Button
             variant="outline"
             size="icon"
@@ -93,18 +89,47 @@ export function WearCalendar({ year, month, wears, onMonthChange, onAddWear }: W
             <ChevronRight aria-hidden />
           </Button>
         </div>
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={() => {
+            const now = new Date();
+            onMonthChange(now.getFullYear(), now.getMonth());
+          }}
+        >
+          {t('wearCalendar.today')}
+        </Button>
       </div>
 
-      <div className="overflow-hidden rounded-2xl bg-card ring-1 ring-border">
-        <div className="grid grid-cols-7 border-b border-border bg-muted/50 text-center text-xs font-medium text-muted-foreground">
+      {summary.wearCount > 0 ? (
+        <p className="flex flex-wrap items-baseline gap-x-5 gap-y-1 font-heading text-lg">
+          <span className="font-semibold">
+            {t('common.wearCount', { count: summary.wearCount })}
+          </span>
+          <span className="font-semibold">
+            {t('common.pairCount', { count: summary.pairCount })}
+          </span>
+          {summary.top && summary.top.count > 1 ? (
+            <span className="text-base text-muted-foreground">
+              {t('wearCalendar.mostWorn', {
+                name: `${summary.top.brand} ${summary.top.model}`,
+                count: summary.top.count,
+              })}
+            </span>
+          ) : null}
+        </p>
+      ) : (
+        <p className="text-muted-foreground">{t('wearCalendar.emptyMonth')}</p>
+      )}
+
+      <div>
+        <div className="grid grid-cols-7 gap-1 pb-1.5 text-center text-xs font-medium text-muted-foreground sm:gap-2">
           {weekdays.map((weekday) => (
-            <div key={weekday} className="py-2">
-              {weekday}
-            </div>
+            <div key={weekday}>{weekday}</div>
           ))}
         </div>
 
-        <div className="grid grid-cols-7">
+        <div className="grid grid-cols-7 gap-1 sm:gap-2">
           {weeks.flat().map((day) => {
             const iso = toIsoDate(day);
             const dayWears = wearsByDay.get(iso) ?? [];
@@ -113,6 +138,7 @@ export function WearCalendar({ year, month, wears, onMonthChange, onAddWear }: W
             const isFuture = iso > today;
             const visible = dayWears.slice(0, MAX_THUMBNAILS);
             const extra = dayWears.length - visible.length;
+            const worn = dayWears.length > 0;
 
             return (
               <button
@@ -129,27 +155,33 @@ export function WearCalendar({ year, month, wears, onMonthChange, onAddWear }: W
                   wears: t('common.wearCount', { count: dayWears.length }),
                 })}
                 className={cn(
-                  'relative flex min-h-20 flex-col border-r border-b border-border p-1 text-left outline-none transition-colors last:border-r-0 focus-visible:z-10 focus-visible:ring-2 focus-visible:ring-ring sm:min-h-28 sm:p-1.5',
-                  'hover:bg-muted/60 disabled:cursor-default disabled:opacity-40 disabled:hover:bg-transparent',
-                  !inMonth && 'bg-muted/30 text-muted-foreground',
+                  'relative flex min-h-16 flex-col rounded-xl p-0.5 text-left outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring sm:min-h-28 sm:p-1.5',
+                  worn
+                    ? 'bg-gradient-to-t from-primary/15 to-card to-60% bg-card ring-1 ring-border hover:ring-foreground/40'
+                    : 'bg-muted/40 hover:bg-muted/70',
+                  isFuture &&
+                    'cursor-default border border-dashed border-border bg-transparent hover:bg-transparent',
+                  !inMonth && 'opacity-50',
+                  isToday && 'ring-2 ring-primary hover:ring-primary',
                 )}
               >
                 <span
                   className={cn(
-                    'relative z-10 inline-flex size-5 items-center justify-center rounded-full text-xs font-medium sm:size-6',
+                    'absolute top-0.5 left-0.5 z-10 inline-flex size-4 items-center justify-center rounded-full text-[10px] font-medium sm:top-1.5 sm:left-1.5 sm:size-6 sm:text-xs',
+                    !worn && 'text-muted-foreground',
                     isToday && 'bg-primary text-primary-foreground',
                   )}
                 >
                   {day.getDate()}
                 </span>
-                {dayWears.length > 0 ? (
-                  <span className="-mt-1 flex min-h-0 flex-1 items-center justify-center gap-0.5">
+                {worn ? (
+                  <span className="flex min-h-0 flex-1 flex-col items-center justify-center">
                     {visible.map((wear) => (
                       <SneakerThumbnail
                         key={wear.id}
                         imageUrl={wear.primaryImage?.url ?? null}
                         alt=""
-                        className="min-w-0 flex-1 basis-0 self-stretch bg-transparent p-0 text-[10px] leading-tight"
+                        className="min-h-0 w-full flex-1 basis-0 bg-transparent p-0 text-[10px] leading-tight"
                       />
                     ))}
                     {extra > 0 ? (
