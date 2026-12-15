@@ -1,3 +1,4 @@
+import { colorwayRepeatsNickname } from '@/components/sneakers/sneaker-name';
 import { SneakerThumbnail } from '@/components/sneakers/sneaker-thumbnail';
 
 export type CatalogSneakerSummaryData = {
@@ -30,7 +31,7 @@ export function CatalogSneakerSummary({ sneaker }: CatalogSneakerSummaryProps) {
         {sneaker.nickname ? (
           <p className="text-sm text-foreground">{`"${sneaker.nickname}"`}</p>
         ) : null}
-        {sneaker.colorway ? (
+        {sneaker.colorway && !colorwayRepeatsNickname(sneaker.nickname, sneaker.colorway) ? (
           <p className="text-sm text-muted-foreground">{sneaker.colorway}</p>
         ) : null}
         {sneaker.sku ? <p className="text-sm text-muted-foreground">{sneaker.sku}</p> : null}

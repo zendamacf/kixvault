@@ -1,6 +1,10 @@
 import { afterEach, describe, expect, it } from 'bun:test';
 import { cleanup, render } from '@testing-library/react';
-import { SneakerName, sneakerTitle } from '@/components/sneakers/sneaker-name';
+import {
+  colorwayRepeatsNickname,
+  SneakerName,
+  sneakerTitle,
+} from '@/components/sneakers/sneaker-name';
 
 afterEach(cleanup);
 
@@ -31,5 +35,20 @@ describe('SneakerName', () => {
     const { container } = render(<SneakerName brand="Nike" model="Dunk Low" />);
 
     expect(container.textContent).toBe('Nike Dunk Low');
+  });
+});
+
+describe('colorwayRepeatsNickname', () => {
+  it('is true when the colorway is the nickname, ignoring case and spacing', () => {
+    expect(colorwayRepeatsNickname('PSG Paris Saint-Germain', 'PSG Paris Saint-Germain')).toBe(
+      true,
+    );
+    expect(colorwayRepeatsNickname(' Military  Blue ', 'military blue')).toBe(true);
+  });
+
+  it('is false when they differ or there is no nickname', () => {
+    expect(colorwayRepeatsNickname('Patta', 'Anniversary Red')).toBe(false);
+    expect(colorwayRepeatsNickname(null, 'Bred')).toBe(false);
+    expect(colorwayRepeatsNickname('', '')).toBe(false);
   });
 });
