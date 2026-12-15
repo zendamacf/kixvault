@@ -6,11 +6,32 @@ import {
   ChartTooltip,
   ChartTooltipContent,
 } from '@/components/ui/chart';
+import { DAY_MS, niceTicks } from '@/lib/analytics';
 import { formatCurrency, formatDate } from '@/lib/utils';
+
+const TICK_COUNT = 6;
+
+/** The x position of a `YYYY-MM-DD` date on the chart's time axis. */
+export function toTime(date: string) {
+  return Date.parse(date);
+}
+
+/** Evenly spaced whole-day ticks, so the labels show real time gaps. */
+function timeTicks(times: number[]) {
+  const min = Math.min(...times);
+  const max = Math.max(...times);
+  if (min === max) return [min];
+  return Array.from(
+    { length: TICK_COUNT },
+    (_, index) => Math.round((min + ((max - min) * index) / (TICK_COUNT - 1)) / DAY_MS) * DAY_MS,
+  );
+}
 
 type ValueOverTimeChartProps<Point extends { date: string }> = {
   data: Point[];
   config: ChartConfig;
+  /** The largest value plotted, so the y-axis can stop just above it. */
+  yMax: number;
   /** Accessible description of the whole chart. */
   ariaLabel: string;
   /** Tooltip rows for a point: a label on the left and a formatted amount on the right. */
@@ -28,28 +49,39 @@ type ValueOverTimeChartProps<Point extends { date: string }> = {
 export function ValueOverTimeChart<Point extends { date: string }>({
   data,
   config,
+  yMax,
   ariaLabel,
   tooltipRows,
   tooltipExtra,
   children,
 }: ValueOverTimeChartProps<Point>) {
+  const yTicks = niceTicks(yMax);
+  const points = data.map((point) => ({ ...point, time: toTime(point.date) }));
+
   return (
     <ChartContainer config={config} className="h-64 w-full" role="img" aria-label={ariaLabel}>
-      <ComposedChart data={data} margin={{ top: 8, right: 8, bottom: 0, left: 0 }}>
+      <ComposedChart data={points} margin={{ top: 20, right: 8, bottom: 0, left: 0 }}>
         <CartesianGrid vertical={false} />
+        {/* A time scale, not one slot per point: points are weekly plus one per event, so a
+            category axis would stretch short gaps and squeeze long ones. */}
         <XAxis
-          dataKey="date"
+          dataKey="time"
+          type="number"
+          scale="time"
+          domain={['dataMin', 'dataMax']}
+          ticks={points.length > 0 ? timeTicks(points.map((point) => point.time)) : undefined}
           tickLine={false}
           axisLine={false}
           tickMargin={8}
           minTickGap={32}
-          tickFormatter={(value: string) => formatDate(value)}
+          tickFormatter={(value: number) => formatDate(new Date(value))}
         />
         <YAxis
           width={64}
           tickLine={false}
           axisLine={false}
-          domain={['auto', 'auto']}
+          domain={yTicks ? [0, yTicks[yTicks.length - 1] ?? 0] : [0, 'auto']}
+          ticks={yTicks}
           tickFormatter={(value: number) => formatCurrency(value)}
         />
         <ChartTooltip

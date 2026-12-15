@@ -14,6 +14,8 @@ type SegmentedControlProps<T extends string> = {
   value: T;
   options: SegmentedControlOption<T>[];
   onChange: (value: T) => void;
+  /** `sm` is a compact pill for toggles that sit in a card header. */
+  size?: 'default' | 'sm';
   className?: string;
 };
 
@@ -26,6 +28,7 @@ export function SegmentedControl<T extends string>({
   value,
   options,
   onChange,
+  size = 'default',
   className,
 }: SegmentedControlProps<T>) {
   return (
@@ -39,7 +42,11 @@ export function SegmentedControl<T extends string>({
           onChange(next as T);
         }
       }}
-      className={cn('inline-flex w-full rounded-full bg-muted p-1 sm:w-fit', className)}
+      className={cn(
+        'inline-flex w-full rounded-full bg-muted sm:w-fit',
+        size === 'sm' ? 'p-0.5' : 'p-1',
+        className,
+      )}
     >
       {options.map((option) => (
         <ToggleGroup.Item
@@ -48,8 +55,10 @@ export function SegmentedControl<T extends string>({
           aria-label={option.icon ? option.label : undefined}
           title={option.icon ? option.label : undefined}
           className={cn(
-            'h-9 flex-1 rounded-full text-sm font-medium text-muted-foreground transition-colors outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 data-[state=on]:bg-foreground data-[state=on]:text-background sm:flex-none',
-            option.icon ? 'flex items-center justify-center px-3' : 'px-4',
+            'flex-1 rounded-full font-medium text-muted-foreground transition-colors outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 data-[state=on]:bg-foreground data-[state=on]:text-background sm:flex-none',
+            size === 'sm' ? 'h-6 text-xs' : 'h-9 text-sm',
+            option.icon && 'flex items-center justify-center',
+            option.icon ? 'px-3' : size === 'sm' ? 'px-2.5' : 'px-4',
           )}
         >
           {option.icon ?? option.label}

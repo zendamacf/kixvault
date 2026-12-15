@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test } from 'bun:test';
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { AuthenticityChart } from './authenticity-chart';
 import { ChartCard } from './chart-card';
 import { ConditionChart } from './condition-chart';
@@ -7,6 +7,7 @@ import { GrailListCostChart } from './grail-list-cost-chart';
 import { MostWornList } from './most-worn-list';
 import { attachEvents, PortfolioValueChart } from './portfolio-value-chart';
 import { SizeChart } from './size-chart';
+import { WearsChart } from './wears-chart';
 
 afterEach(() => {
   cleanup();
@@ -52,7 +53,7 @@ describe('ChartCard', () => {
 });
 
 describe('value over time charts', () => {
-  test('renders the grail list cost chart with a legend for the confirmed and range lines', () => {
+  test('renders the grail list cost chart with its label and no legend', () => {
     render(
       <GrailListCostChart
         data={[
@@ -63,23 +64,90 @@ describe('value over time charts', () => {
     );
 
     expect(screen.getByRole('img', { name: 'Grail list cost over time' })).toBeTruthy();
-    expect(screen.getByText('Grails with a size')).toBeTruthy();
-    expect(screen.getByText(/All grails, from cheapest to priciest/)).toBeTruthy();
+    expect(screen.queryByRole('list')).toBeNull();
   });
 
-  test('leaves out the legend when every grail has a size', () => {
+  test('puts the grail numbers in a table under the chart', () => {
     render(
-      <GrailListCostChart data={[{ date: '2026-07-01', confirmed: 190, low: 190, high: 190 }]} />,
+      <GrailListCostChart
+        data={[
+          { date: '2026-07-01', confirmed: 190, low: 300, high: 420 },
+          { date: '2026-07-08', confirmed: null, low: 320, high: 450 },
+        ]}
+      />,
     );
 
-    expect(screen.getByRole('img', { name: 'Grail list cost over time' })).toBeTruthy();
-    expect(screen.queryByText('Grails with a size')).toBeNull();
+    expect(screen.queryByRole('table')).toBeNull();
+    fireEvent.click(screen.getByRole('radio', { name: 'Table' }));
+    expect(screen.queryByRole('img', { name: 'Grail list cost over time' })).toBeNull();
+
+    const table = screen.getByRole('table', { name: 'Grail list cost over time' });
+    expect(within(table).getAllByRole('row')).toHaveLength(3);
+    expect(within(table).getByText('$190')).toBeTruthy();
   });
 
   test('renders the collection value chart with its label', () => {
     render(<PortfolioValueChart data={[{ date: '2026-07-01', value: 300, pairs: 2 }]} />);
 
     expect(screen.getByRole('img', { name: 'Collection market value over time' })).toBeTruthy();
+  });
+
+  test('switches the collection value chart to a table and back', () => {
+    render(
+      <PortfolioValueChart
+        data={[
+          { date: '2026-07-01', value: 300, pairs: 1 },
+          { date: '2026-07-08', value: 700, pairs: 2 },
+        ]}
+        events={[
+          { date: '2026-07-08', type: 'added', pairs: [{ model: 'Air Max 1', colorway: 'Red' }] },
+        ]}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole('radio', { name: 'Table' }));
+    expect(screen.getByRole('table', { name: 'Collection market value over time' })).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('radio', { name: 'Chart' }));
+    expect(screen.getByRole('img', { name: 'Collection market value over time' })).toBeTruthy();
+    expect(screen.queryByRole('table')).toBeNull();
+  });
+
+  test('lists the pairs added and removed in the table', () => {
+    render(
+      <PortfolioValueChart
+        data={[
+          { date: '2026-07-01', value: 300, pairs: 1 },
+          { date: '2026-07-08', value: 700, pairs: 2 },
+          { date: '2026-07-15', value: 400, pairs: 1 },
+        ]}
+        events={[
+          { date: '2026-07-08', type: 'added', pairs: [{ model: 'Air Max 1', colorway: 'Red' }] },
+          { date: '2026-07-15', type: 'removed', pairs: [{ model: 'Dunk Low', colorway: null }] },
+        ]}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole('radio', { name: 'Table' }));
+    const table = within(screen.getByRole('table'));
+    expect(table.getByText('Added to collection: Air Max 1 (Red)')).toBeTruthy();
+    expect(table.getByText('Left collection: Dunk Low')).toBeTruthy();
+  });
+
+  test('puts the toggle in the card header, beside the title', () => {
+    render(
+      <ChartCard title="Value" description="desc" emptyMessage="Nothing." isEmpty={false}>
+        <PortfolioValueChart data={[{ date: '2026-07-01', value: 300, pairs: 2 }]} />
+      </ChartCard>,
+    );
+
+    const header = screen.getByRole('heading', { name: 'Value' }).parentElement?.parentElement;
+    expect(header).toBeTruthy();
+    expect(
+      within(header as HTMLElement).getByRole('radiogroup', {
+        name: 'Collection market value over time: chart or table',
+      }),
+    ).toBeTruthy();
   });
 });
 
@@ -97,6 +165,25 @@ describe('ConditionChart', () => {
     expect(screen.getByText('Deadstock')).toBeTruthy();
     expect(screen.getByText('3')).toBeTruthy();
     expect(screen.getByText('Lightly worn')).toBeTruthy();
+  });
+});
+
+describe('SegmentedBar legend', () => {
+  test('lists conditions best first, each with its count and share', () => {
+    render(
+      <ConditionChart
+        data={[
+          { condition: 'lightly_worn', count: 1 },
+          { condition: 'deadstock', count: 3 },
+        ]}
+      />,
+    );
+
+    // Best condition first, whatever order the API sends.
+    expect(screen.getAllByRole('listitem').map((item) => item.textContent)).toEqual([
+      'Deadstock3' + '75%',
+      'Lightly worn1' + '25%',
+    ]);
   });
 });
 
@@ -130,9 +217,12 @@ describe('SizeChart', () => {
     );
 
     expect(screen.getByRole('img', { name: 'Pairs per size' })).toBeTruthy();
-    expect(screen.getByText('10')).toBeTruthy();
-    expect(screen.getByText('8W')).toBeTruthy();
-    expect(screen.getByText('Other sizes')).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('radio', { name: 'Table' }));
+    const table = within(screen.getByRole('table', { name: 'Pairs per size' }));
+    expect(table.getByText('10')).toBeTruthy();
+    expect(table.getByText('8W')).toBeTruthy();
+    expect(table.getByText('Other sizes')).toBeTruthy();
   });
 });
 
@@ -168,5 +258,26 @@ describe('AuthenticityChart', () => {
     expect(points[0]?.added).toEqual([]);
     expect(points[1]?.added).toEqual([{ model: 'Zoom', colorway: 'Bred' }]);
     expect(points[1]?.removed).toEqual([{ model: 'Air Max', colorway: null }]);
+  });
+});
+
+describe('WearsChart', () => {
+  const months = (counts: number[]) =>
+    counts.map((count, index) => ({ month: `2026-${String(index + 1).padStart(2, '0')}`, count }));
+
+  test('shows the total instead of a chart when wears fall in fewer than three months', () => {
+    render(<WearsChart data={months([0, 0, 1, 0, 2, 0])} />);
+
+    expect(screen.getByText('3')).toBeTruthy();
+    expect(screen.getByText('wears logged')).toBeTruthy();
+    expect(screen.queryByRole('img')).toBeNull();
+    expect(screen.queryByRole('radio')).toBeNull();
+  });
+
+  test('shows the chart, with its table toggle, once wears span three months', () => {
+    render(<WearsChart data={months([1, 0, 2, 0, 1, 0])} />);
+
+    expect(screen.getByRole('img', { name: 'Wears per month' })).toBeTruthy();
+    expect(screen.getByRole('radio', { name: 'Table' })).toBeTruthy();
   });
 });

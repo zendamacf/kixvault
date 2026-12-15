@@ -45,7 +45,8 @@ describe('RealizedGains', () => {
   test('shows the total in the gain color and one row per sale', () => {
     render(<RealizedGains realized={realized} />);
 
-    expect(screen.getByText('Up $20').className).toContain('text-gain');
+    expect(screen.getByText('+$20').className).toContain('text-gain');
+    expect(screen.getByText('from 2 sold pairs with a purchase price')).toBeTruthy();
     expect(screen.getByText('+$70').className).toContain('text-gain');
     expect(screen.getByText('-$50').className).toContain('text-loss');
     expect(screen.getByText('Sold May 1, 2025 for $150, paid $200')).toBeTruthy();
@@ -55,7 +56,7 @@ describe('RealizedGains', () => {
   test('shows a net loss in the loss color', () => {
     render(<RealizedGains realized={{ ...realized, totalGainLoss: -35 }} />);
 
-    expect(screen.getByText('Down $35').className).toContain('text-loss');
+    expect(screen.getByText('-$35').className).toContain('text-loss');
   });
 
   test('lists a sale with no purchase price but explains it has no gain', () => {
@@ -78,8 +79,11 @@ describe('RealizedGains', () => {
       />,
     );
 
-    expect(screen.getByText('Paid price unknown')).toBeTruthy();
+    // With no gain to show, the sale total is the figure, and the missing price is a link to fix.
+    expect(screen.getByText('$250').className).toContain('text-4xl');
+    expect(screen.getByText('Sold 1 pair for')).toBeTruthy();
     expect(screen.getByText('Sold Mar 1, 2025 for $250')).toBeTruthy();
-    expect(screen.getByText(/no purchase price to compare/)).toBeTruthy();
+    expect(screen.getByText(/has no purchase price/)).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Add purchase price' })).toBeTruthy();
   });
 });

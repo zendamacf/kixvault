@@ -1,6 +1,6 @@
 import type { RealizedSummary } from '@kixvault/shared';
 import { Link } from '@tanstack/react-router';
-import { Trans, useTranslation } from 'react-i18next';
+import { useTranslation } from 'react-i18next';
 import { formatDepartureDate } from '@/lib/departure';
 import { cn, formatCurrency, formatGainLoss } from '@/lib/utils';
 
@@ -8,43 +8,37 @@ import { cn, formatCurrency, formatGainLoss } from '@/lib/utils';
 export function RealizedGains({ realized }: { realized: RealizedSummary }) {
   const { t } = useTranslation();
   const { totalGainLoss, soldCount, sales } = realized;
+  const pricedCount = sales.filter((sale) => sale.gainLoss != null).length;
+  const unpricedCount = soldCount - pricedCount;
+  const soldTotal = sales.reduce((sum, sale) => sum + sale.salePrice, 0);
 
   return (
     <div className="space-y-4">
-      <p className="font-heading text-2xl leading-[1.2] tracking-tight text-muted-foreground">
-        {totalGainLoss != null ? (
-          <Trans
-            i18nKey="analytics.realized.total"
-            count={soldCount}
-            values={{
-              change:
-                totalGainLoss === 0
-                  ? t('analytics.realized.breakEven')
-                  : t(totalGainLoss > 0 ? 'analytics.realized.up' : 'analytics.realized.down', {
-                      amount: formatCurrency(Math.abs(totalGainLoss)),
-                    }),
-            }}
-            components={{
-              tone: (
-                <span
-                  className={cn(
-                    'font-semibold',
-                    totalGainLoss > 0 && 'text-gain',
-                    totalGainLoss < 0 && 'text-loss',
-                  )}
-                />
-              ),
-              strong: <strong className="font-semibold text-foreground" />,
-            }}
-          />
-        ) : (
-          <Trans
-            i18nKey="analytics.realized.totalUnknown"
-            count={soldCount}
-            components={{ strong: <strong className="font-semibold text-foreground" /> }}
-          />
-        )}
-      </p>
+      <div className="space-y-1">
+        <p
+          className={cn(
+            'font-heading text-4xl font-semibold tracking-tight',
+            totalGainLoss != null && totalGainLoss > 0 && 'text-gain',
+            totalGainLoss != null && totalGainLoss < 0 && 'text-loss',
+          )}
+        >
+          {totalGainLoss == null
+            ? formatCurrency(soldTotal)
+            : totalGainLoss === 0
+              ? t('analytics.realized.breakEven')
+              : formatGainLoss(totalGainLoss)}
+        </p>
+        <p className="text-sm text-muted-foreground">
+          {totalGainLoss == null
+            ? t('analytics.realized.soldFor', { count: soldCount })
+            : t('analytics.realized.gainFrom', { count: pricedCount })}
+        </p>
+        {unpricedCount > 0 ? (
+          <p className="text-sm text-muted-foreground">
+            {t('analytics.realized.noCostNote', { count: unpricedCount })}
+          </p>
+        ) : null}
+      </div>
 
       <ul aria-label={t('analytics.realized.listLabel')} className="divide-y divide-border">
         {sales.map((sale) => (
@@ -74,18 +68,26 @@ export function RealizedGains({ realized }: { realized: RealizedSummary }) {
                     })}
               </p>
             </div>
-            <span
-              className={cn(
-                'shrink-0 text-sm font-medium tabular-nums',
-                sale.gainLoss != null && sale.gainLoss > 0 && 'text-gain',
-                sale.gainLoss != null && sale.gainLoss < 0 && 'text-loss',
-                (sale.gainLoss == null || sale.gainLoss === 0) && 'text-muted-foreground',
-              )}
-            >
-              {sale.gainLoss != null
-                ? formatGainLoss(sale.gainLoss)
-                : t('analytics.realized.noCost')}
-            </span>
+            {sale.gainLoss != null ? (
+              <span
+                className={cn(
+                  'shrink-0 text-sm font-medium tabular-nums',
+                  sale.gainLoss > 0 && 'text-gain',
+                  sale.gainLoss < 0 && 'text-loss',
+                  sale.gainLoss === 0 && 'text-muted-foreground',
+                )}
+              >
+                {formatGainLoss(sale.gainLoss)}
+              </span>
+            ) : (
+              <Link
+                to="/sneakers/$sneakerId/edit"
+                params={{ sneakerId: sale.sneakerId }}
+                className="shrink-0 rounded-sm text-sm font-medium underline underline-offset-4 outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                {t('analytics.realized.addPrice')}
+              </Link>
+            )}
           </li>
         ))}
       </ul>
