@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test } from 'bun:test';
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { AuthenticityChart } from './authenticity-chart';
 import { ChartCard } from './chart-card';
 import { ConditionChart } from './condition-chart';
@@ -63,8 +63,9 @@ describe('value over time charts', () => {
     );
 
     expect(screen.getByRole('img', { name: 'Grail list cost over time' })).toBeTruthy();
-    expect(screen.getByText('Grails with a size')).toBeTruthy();
-    expect(screen.getByText(/All grails, from cheapest to priciest/)).toBeTruthy();
+    const legend = within(screen.getByRole('list'));
+    expect(legend.getByText('Grails with a size')).toBeTruthy();
+    expect(legend.getByText(/All grails, from cheapest to priciest/)).toBeTruthy();
   });
 
   test('leaves out the legend when every grail has a size', () => {
@@ -73,13 +74,69 @@ describe('value over time charts', () => {
     );
 
     expect(screen.getByRole('img', { name: 'Grail list cost over time' })).toBeTruthy();
-    expect(screen.queryByText('Grails with a size')).toBeNull();
+    expect(screen.queryByRole('list')).toBeNull();
+  });
+
+  test('puts the grail numbers in a table under the chart', () => {
+    render(
+      <GrailListCostChart
+        data={[
+          { date: '2026-07-01', confirmed: 190, low: 300, high: 420 },
+          { date: '2026-07-08', confirmed: null, low: 320, high: 450 },
+        ]}
+      />,
+    );
+
+    expect(screen.queryByRole('table')).toBeNull();
+    fireEvent.click(screen.getByRole('radio', { name: 'Table' }));
+    expect(screen.queryByRole('img', { name: 'Grail list cost over time' })).toBeNull();
+
+    const table = screen.getByRole('table', { name: 'Grail list cost over time' });
+    expect(within(table).getAllByRole('row')).toHaveLength(3);
+    expect(within(table).getByText('$190')).toBeTruthy();
   });
 
   test('renders the collection value chart with its label', () => {
     render(<PortfolioValueChart data={[{ date: '2026-07-01', value: 300, pairs: 2 }]} />);
 
     expect(screen.getByRole('img', { name: 'Collection market value over time' })).toBeTruthy();
+  });
+
+  test('switches the collection value chart to a table and back', () => {
+    render(
+      <PortfolioValueChart
+        data={[
+          { date: '2026-07-01', value: 300, pairs: 1 },
+          { date: '2026-07-08', value: 700, pairs: 2 },
+        ]}
+        events={[
+          { date: '2026-07-08', type: 'added', pairs: [{ model: 'Air Max 1', colorway: 'Red' }] },
+        ]}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole('radio', { name: 'Table' }));
+    expect(screen.getByRole('table', { name: 'Collection market value over time' })).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('radio', { name: 'Chart' }));
+    expect(screen.getByRole('img', { name: 'Collection market value over time' })).toBeTruthy();
+    expect(screen.queryByRole('table')).toBeNull();
+  });
+
+  test('puts the toggle in the card header, beside the title', () => {
+    render(
+      <ChartCard title="Value" description="desc" emptyMessage="Nothing." isEmpty={false}>
+        <PortfolioValueChart data={[{ date: '2026-07-01', value: 300, pairs: 2 }]} />
+      </ChartCard>,
+    );
+
+    const header = screen.getByRole('heading', { name: 'Value' }).parentElement?.parentElement;
+    expect(header).toBeTruthy();
+    expect(
+      within(header as HTMLElement).getByRole('radiogroup', {
+        name: 'Collection market value over time: chart or table',
+      }),
+    ).toBeTruthy();
   });
 });
 
@@ -97,6 +154,25 @@ describe('ConditionChart', () => {
     expect(screen.getByText('Deadstock')).toBeTruthy();
     expect(screen.getByText('3')).toBeTruthy();
     expect(screen.getByText('Lightly worn')).toBeTruthy();
+  });
+});
+
+describe('DonutChart legend', () => {
+  test('colors each swatch from the chart palette, in row order', () => {
+    const { container } = render(
+      <ConditionChart
+        data={[
+          { condition: 'deadstock', count: 3 },
+          { condition: 'lightly_worn', count: 1 },
+        ]}
+      />,
+    );
+
+    const swatches = [...container.querySelectorAll<HTMLElement>('li > span > span[aria-hidden]')];
+    expect(swatches.map((swatch) => swatch.style.backgroundColor)).toEqual([
+      'var(--chart-1)',
+      'var(--chart-2)',
+    ]);
   });
 });
 

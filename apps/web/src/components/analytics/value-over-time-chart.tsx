@@ -8,6 +8,25 @@ import {
 } from '@/components/ui/chart';
 import { formatCurrency, formatDate } from '@/lib/utils';
 
+const DAY_MS = 86_400_000;
+const TICK_COUNT = 6;
+
+/** The x position of a `YYYY-MM-DD` date on the chart's time axis. */
+export function toTime(date: string) {
+  return Date.parse(date);
+}
+
+/** Evenly spaced whole-day ticks, so the labels show real time gaps. */
+function timeTicks(times: number[]) {
+  const min = Math.min(...times);
+  const max = Math.max(...times);
+  if (min === max) return [min];
+  return Array.from(
+    { length: TICK_COUNT },
+    (_, index) => Math.round((min + ((max - min) * index) / (TICK_COUNT - 1)) / DAY_MS) * DAY_MS,
+  );
+}
+
 type ValueOverTimeChartProps<Point extends { date: string }> = {
   data: Point[];
   config: ChartConfig;
@@ -33,17 +52,25 @@ export function ValueOverTimeChart<Point extends { date: string }>({
   tooltipExtra,
   children,
 }: ValueOverTimeChartProps<Point>) {
+  // A time scale, not one slot per point: points are weekly plus one per event, so a category
+  // axis would stretch short gaps and squeeze long ones.
+  const points = data.map((point) => ({ ...point, time: toTime(point.date) }));
+
   return (
     <ChartContainer config={config} className="h-64 w-full" role="img" aria-label={ariaLabel}>
-      <ComposedChart data={data} margin={{ top: 8, right: 8, bottom: 0, left: 0 }}>
+      <ComposedChart data={points} margin={{ top: 20, right: 8, bottom: 0, left: 0 }}>
         <CartesianGrid vertical={false} />
         <XAxis
-          dataKey="date"
+          dataKey="time"
+          type="number"
+          scale="time"
+          domain={['dataMin', 'dataMax']}
+          ticks={points.length > 0 ? timeTicks(points.map((point) => point.time)) : undefined}
           tickLine={false}
           axisLine={false}
           tickMargin={8}
           minTickGap={32}
-          tickFormatter={(value: string) => formatDate(value)}
+          tickFormatter={(value: number) => formatDate(new Date(value).toISOString().slice(0, 10))}
         />
         <YAxis
           width={64}

@@ -8,6 +8,7 @@ import {
   ChartTooltipContent,
 } from '@/components/ui/chart';
 import { formatMonth } from '@/lib/analytics';
+import { ChartViews } from './chart-views';
 
 /** Wears per month over the last year. */
 export function WearsChart({ data }: { data: WearsByMonthPoint[] }) {
@@ -16,7 +17,7 @@ export function WearsChart({ data }: { data: WearsByMonthPoint[] }) {
     count: { label: t('charts.wears'), color: 'var(--chart-2)' },
   } satisfies ChartConfig;
 
-  return (
+  const chart = (
     <ChartContainer
       config={chartConfig}
       className="h-56 w-full"
@@ -43,5 +44,14 @@ export function WearsChart({ data }: { data: WearsByMonthPoint[] }) {
         <Bar dataKey="count" fill="var(--color-count)" radius={4} isAnimationActive={false} />
       </BarChart>
     </ChartContainer>
+  );
+
+  return (
+    <ChartViews
+      chart={chart}
+      caption={t('charts.wearsPerMonth')}
+      columns={[t('charts.month'), t('charts.wears')]}
+      rows={data.map((point) => [formatMonth(point.month, 'long'), String(point.count)])}
+    />
   );
 }

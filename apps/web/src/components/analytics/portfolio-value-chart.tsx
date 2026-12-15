@@ -2,8 +2,9 @@ import type { PortfolioEvent, PortfolioEventPair, PortfolioValuePoint } from '@k
 import { useTranslation } from 'react-i18next';
 import { Area, ReferenceLine } from 'recharts';
 import type { ChartConfig } from '@/components/ui/chart';
-import { cn, formatCurrency } from '@/lib/utils';
-import { ValueOverTimeChart } from './value-over-time-chart';
+import { cn, formatCurrency, formatDate } from '@/lib/utils';
+import { ChartViews } from './chart-views';
+import { toTime, ValueOverTimeChart } from './value-over-time-chart';
 
 // Neutral colors, so the markers stand apart from the value line in every colorway.
 const ADDED_COLOR = 'var(--foreground)';
@@ -72,6 +73,33 @@ function EventList({
   ));
 }
 
+/**
+ * The signs at the top of a marker line, in the same green and red as the tooltip: a plus for
+ * pairs added, a minus for pairs removed, both when a date has each.
+ */
+function MarkerSigns({
+  viewBox,
+  added,
+  removed,
+}: {
+  viewBox?: { x?: number; y?: number };
+  added: boolean;
+  removed: boolean;
+}) {
+  return (
+    <text
+      x={viewBox?.x}
+      y={(viewBox?.y ?? 0) - 6}
+      textAnchor="middle"
+      fontSize={14}
+      fontWeight={700}
+    >
+      {added ? <tspan fill="var(--gain)">+</tspan> : null}
+      {removed ? <tspan fill="var(--loss)">−</tspan> : null}
+    </text>
+  );
+}
+
 /** Total market value of the collection over time, with markers where pairs came or went. */
 export function PortfolioValueChart({
   data,
@@ -87,7 +115,7 @@ export function PortfolioValueChart({
   const points = attachEvents(data, events);
   const markers = points.filter((point) => point.added.length > 0 || point.removed.length > 0);
 
-  return (
+  const chart = (
     <ValueOverTimeChart
       data={points}
       config={config}
@@ -105,28 +133,18 @@ export function PortfolioValueChart({
         ) : null
       }
     >
-      {markers.flatMap((point) => [
-        point.removed.length > 0 ? (
-          <ReferenceLine
-            key={`${point.date}:removed`}
-            x={point.date}
-            stroke={REMOVED_COLOR}
-            strokeDasharray="4 4"
-            strokeDashoffset={4}
-            ifOverflow="hidden"
-          />
-        ) : null,
-        point.added.length > 0 ? (
-          <ReferenceLine
-            key={`${point.date}:added`}
-            x={point.date}
-            stroke={ADDED_COLOR}
-            strokeDasharray="4 4"
-            strokeOpacity={0.8}
-            ifOverflow="hidden"
-          />
-        ) : null,
-      ])}
+      {markers.map((point) => (
+        <ReferenceLine
+          key={point.date}
+          x={toTime(point.date)}
+          stroke={point.added.length > 0 ? ADDED_COLOR : REMOVED_COLOR}
+          strokeDasharray={point.added.length > 0 ? '4 4' : '1 4'}
+          strokeLinecap="round"
+          strokeOpacity={0.8}
+          ifOverflow="hidden"
+          label={<MarkerSigns added={point.added.length > 0} removed={point.removed.length > 0} />}
+        />
+      ))}
       <Area
         dataKey="value"
         type="monotone"
@@ -137,5 +155,18 @@ export function PortfolioValueChart({
         isAnimationActive={false}
       />
     </ValueOverTimeChart>
+  );
+
+  return (
+    <ChartViews
+      chart={chart}
+      caption={t('charts.valueOverTime')}
+      columns={[t('charts.date'), t('charts.marketValue'), t('charts.pairsOwned')]}
+      rows={points.map((point) => [
+        formatDate(point.date),
+        formatCurrency(point.value),
+        String(point.pairs),
+      ])}
+    />
   );
 }

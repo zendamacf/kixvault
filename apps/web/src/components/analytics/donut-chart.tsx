@@ -10,7 +10,8 @@ export type DonutRow = { key: string; label: string; count: number };
 
 /**
  * A donut of `rows` with a legend beside it. The legend doubles as the chart's text alternative.
- * Rows take the chart palette in order, so keep them to five or fewer.
+ * Rows take the chart palette in order, so keep them to five or fewer. The legend swatches use
+ * the palette directly: the chart's `--color-<key>` variables only exist inside the container.
  */
 export function DonutChart({ rows, ariaLabel }: { rows: DonutRow[]; ariaLabel: string }) {
   const chartConfig: ChartConfig = Object.fromEntries(
@@ -45,12 +46,12 @@ export function DonutChart({ rows, ariaLabel }: { rows: DonutRow[]; ariaLabel: s
         </PieChart>
       </ChartContainer>
       <ul className="w-full space-y-2 text-sm">
-        {rows.map((row) => (
+        {rows.map((row, index) => (
           <li key={row.key} className="flex items-center justify-between gap-4">
             <span className="flex items-center gap-2">
               <span
                 className="size-3 rounded-sm"
-                style={{ backgroundColor: `var(--color-${row.key})` }}
+                style={{ backgroundColor: `var(--chart-${(index % 5) + 1})` }}
                 aria-hidden="true"
               />
               {row.label}

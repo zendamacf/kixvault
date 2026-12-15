@@ -579,7 +579,13 @@
     "valueOverTime": "Collection market value over time",
     "grailListCost": "Grail list cost",
     "grailListCostOverTime": "Grail list cost over time",
-    "wearsPerMonth": "Wears per month"
+    "wearsPerMonth": "Wears per month",
+    "viewLabel": "{{chart}}: chart or table",
+    "chart": "Chart",
+    "table": "Table",
+    "date": "Date",
+    "month": "Month",
+    "brand": "Brand"
   },
   "forms": {
     "sizeRequired": "Size is required"

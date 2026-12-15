@@ -3,7 +3,8 @@ import { useTranslation } from 'react-i18next';
 import { Line } from 'recharts';
 import type { ChartConfig } from '@/components/ui/chart';
 import { RANGE_LINE_DASH } from '@/lib/pricing';
-import { formatCurrency } from '@/lib/utils';
+import { formatCurrency, formatDate } from '@/lib/utils';
+import { ChartViews } from './chart-views';
 import { rangeBandSeries, withRange } from './range-band';
 import { ValueOverTimeChart } from './value-over-time-chart';
 
@@ -20,7 +21,7 @@ export function GrailListCostChart({ data }: { data: GrailListCostPoint[] }) {
     range: { label: t('charts.grailListCost'), color: 'var(--chart-2)' },
   } satisfies ChartConfig;
 
-  return (
+  const chart = (
     <div className="space-y-3">
       <ValueOverTimeChart
         data={withRange(data)}
@@ -68,6 +69,32 @@ export function GrailListCostChart({ data }: { data: GrailListCostPoint[] }) {
         </ul>
       ) : null}
     </div>
+  );
+
+  return (
+    <ChartViews
+      caption={t('charts.grailListCostOverTime')}
+      columns={[
+        t('charts.date'),
+        ...(hasConfirmed ? [t('analytics.grailCost.confirmed')] : []),
+        ...(hasRange ? [t('analytics.grailCost.range')] : []),
+      ]}
+      rows={data.map((point) => [
+        formatDate(point.date),
+        ...(hasConfirmed
+          ? [point.confirmed === null ? t('common.emptyValue') : formatCurrency(point.confirmed)]
+          : []),
+        ...(hasRange
+          ? [
+              t('wishlist.card.priceRange', {
+                low: formatCurrency(point.low),
+                high: formatCurrency(point.high),
+              }),
+            ]
+          : []),
+      ])}
+      chart={chart}
+    />
   );
 }
 

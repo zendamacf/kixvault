@@ -7,6 +7,7 @@ import {
   ChartTooltip,
   ChartTooltipContent,
 } from '@/components/ui/chart';
+import { ChartViews } from './chart-views';
 
 /** Pairs owned per brand. */
 export function BrandChart({ data }: { data: BrandBreakdownEntry[] }) {
@@ -15,7 +16,7 @@ export function BrandChart({ data }: { data: BrandBreakdownEntry[] }) {
     count: { label: t('charts.pairs'), color: 'var(--chart-3)' },
   } satisfies ChartConfig;
 
-  return (
+  const chart = (
     <ChartContainer
       config={chartConfig}
       className="w-full"
@@ -38,5 +39,14 @@ export function BrandChart({ data }: { data: BrandBreakdownEntry[] }) {
         <Bar dataKey="count" fill="var(--color-count)" radius={4} isAnimationActive={false} />
       </BarChart>
     </ChartContainer>
+  );
+
+  return (
+    <ChartViews
+      chart={chart}
+      caption={t('charts.pairsPerBrand')}
+      columns={[t('charts.brand'), t('charts.pairs')]}
+      rows={data.map((entry) => [entry.label, String(entry.count)])}
+    />
   );
 }
