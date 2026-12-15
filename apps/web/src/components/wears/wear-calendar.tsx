@@ -92,7 +92,7 @@ export function WearCalendar({ year, month, wears, onMonthChange, onAddWear }: W
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
         <div className="flex items-center gap-1">
           <h2
-            className="mr-2 font-heading text-3xl font-semibold tracking-tight"
+            className="mr-2 font-heading text-2xl font-semibold tracking-tight"
             aria-live="polite"
           >
             {monthLabel}
