@@ -492,6 +492,7 @@
     "kpi": {
       "value": "Collection value",
       "change30": "in 30 days, with pairs coming and going",
+      "valueBasis": "Catalog prices for {{tracked}} of {{total}} pairs. Values you entered yourself are not included.",
       "pairs": "Pairs",
       "pairsPriced": "{{tracked}} with market prices",
       "topBrand": "Most pairs: {{brand}} ({{count}})",
