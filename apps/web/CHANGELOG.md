@@ -1,5 +1,11 @@
 # @kixvault/web
 
+## 0.13.0
+
+### Minor Changes
+
+- 0623f22: Show confetti when you log a wear.
+
 ## 0.12.0
 
 ### Minor Changes
