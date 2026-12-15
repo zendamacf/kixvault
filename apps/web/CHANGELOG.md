@@ -1,5 +1,21 @@
 # @kixvault/web
 
+## 0.15.0
+
+### Minor Changes
+
+- 940ea61: Add the best-value pair to the Analytics cost-per-wear tile and month initials under the wears bars, count up the monthly summary's collection value and price change like the other pages, show grail priority as bars alone in the phone grail table so it no longer runs off the edge, and stop monthly summary pair names from repeating the brand ("Nike Nike Air Max").
+- a666484: Let the colorway show up on large surfaces: a faint accent wash behind app pages, an accent underline on the active nav link, and an accent-tinted headline tile on Analytics. The accent stays off small text.
+- daf9140: Give the first-run empty states a ghost shelf of pairs that rise into place, and add a three-step "how it works" list to the empty collection. Grail priority is now a three-bar chip that reads from its shape, with the accent reserved for high priority.
+- b77663f: Make the collection feel livelier: pair tiles rise in and lift on hover, headline values count up, and card captions no longer repeat a brand the model name already starts with (for example "Jordan Jordan 4 Retro") or show "Paid —" when there is no price.
+- a4e2dc5: Celebrate collection milestones with confetti and a toast: pair counts of 10, 25, 50, 100, 250 and 500, and collection values of $1k, $2.5k, $5k, $10k, $25k, $50k and $100k. Each fires once, remembered in the browser, and a collection that was already past a milestone is learned silently.
+- 573a1d7: Tighten the page headers and enrich the analytics tiles: the collection toolbar fits on one row on wide screens, the summary notes share a line, the collection value tile gets a sparkline and a change pill, the pairs tile shows the brand mix, wears this month gets mini bars, and the History header counts up and sits closer to its list.
+
+### Patch Changes
+
+- bb32c03: Nudge the accent in the Chicago and Bred dark colorways so white text on it meets 4.5:1 (it was 4.48), and add a test that checks the accent and its foreground in every colorway and mode.
+- b60d148: Stop the sneaker detail and grail edit headings from repeating a brand the model name already starts with (for example "Jordan Jordan 4 Retro"), and stop the detail page and catalog summary from printing the colorway again when it is the same as the nickname.
+
 ## 0.14.0
 
 ### Minor Changes
