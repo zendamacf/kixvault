@@ -8,6 +8,21 @@ export const portfolioValuePointSchema = z.object({
   pairs: z.number(),
 });
 
+export const portfolioEventPairSchema = z.object({
+  model: z.string(),
+  /** The colorway or nickname that tells pairs of one model apart. */
+  colorway: z.string().nullable(),
+});
+
+export const portfolioEventSchema = z.object({
+  /** `YYYY-MM-DD` */
+  date: z.string(),
+  /** `added` when pairs entered the collection, `removed` when they left it. */
+  type: z.enum(['added', 'removed']),
+  /** The pairs behind a step in the value line. */
+  pairs: z.array(portfolioEventPairSchema),
+});
+
 export const grailListCostPointSchema = z.object({
   date: z.string(),
   /** Total for grails with a size, whose price is known, in USD. Null when none has a price. */
@@ -89,6 +104,8 @@ export const authenticityBreakdownSchema = z.object({
 
 export const analyticsSchema = z.object({
   portfolioValue: z.array(portfolioValuePointSchema),
+  /** Pairs added to or removed from the value line, by date. */
+  portfolioEvents: z.array(portfolioEventSchema),
   /** Pairs that can appear in the portfolio chart (catalog-linked). */
   trackedPairs: z.number(),
   totalPairs: z.number(),
@@ -108,6 +125,8 @@ export const analyticsSchema = z.object({
 });
 
 export type PortfolioValuePoint = z.infer<typeof portfolioValuePointSchema>;
+export type PortfolioEventPair = z.infer<typeof portfolioEventPairSchema>;
+export type PortfolioEvent = z.infer<typeof portfolioEventSchema>;
 export type GrailListCostPoint = z.infer<typeof grailListCostPointSchema>;
 export type WearsByMonthPoint = z.infer<typeof wearsByMonthPointSchema>;
 export type MostWornEntry = z.infer<typeof mostWornEntrySchema>;

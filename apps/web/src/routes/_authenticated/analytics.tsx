@@ -64,7 +64,10 @@ function AnalyticsPage() {
                   : undefined
               }
             >
-              <PortfolioValueChart data={analytics.portfolioValue} />
+              <PortfolioValueChart
+                data={analytics.portfolioValue}
+                events={analytics.portfolioEvents}
+              />
             </ChartCard>
           </div>
 

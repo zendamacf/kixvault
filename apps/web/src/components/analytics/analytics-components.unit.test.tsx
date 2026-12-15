@@ -5,7 +5,7 @@ import { ChartCard } from './chart-card';
 import { ConditionChart } from './condition-chart';
 import { GrailListCostChart } from './grail-list-cost-chart';
 import { MostWornList } from './most-worn-list';
-import { PortfolioValueChart } from './portfolio-value-chart';
+import { attachEvents, PortfolioValueChart } from './portfolio-value-chart';
 import { SizeChart } from './size-chart';
 
 afterEach(() => {
@@ -152,5 +152,21 @@ describe('AuthenticityChart', () => {
 
     expect(screen.queryByText('Authentic')).toBeNull();
     expect(screen.getByText('Reps')).toBeTruthy();
+  });
+
+  test('attaches events to the chart point on their date', () => {
+    const data = [
+      { date: '2026-07-01', value: 100, pairs: 1 },
+      { date: '2026-07-05', value: 300, pairs: 2 },
+    ];
+    const points = attachEvents(data, [
+      { date: '2026-07-05', type: 'added', pairs: [{ model: 'Zoom', colorway: 'Bred' }] },
+      { date: '2026-07-05', type: 'removed', pairs: [{ model: 'Air Max', colorway: null }] },
+      { date: '2026-07-09', type: 'removed', pairs: [{ model: 'Late', colorway: null }] },
+    ]);
+
+    expect(points[0]?.added).toEqual([]);
+    expect(points[1]?.added).toEqual([{ model: 'Zoom', colorway: 'Bred' }]);
+    expect(points[1]?.removed).toEqual([{ model: 'Air Max', colorway: null }]);
   });
 });

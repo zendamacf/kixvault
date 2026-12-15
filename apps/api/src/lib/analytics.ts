@@ -8,6 +8,8 @@ import type {
   DepartureType,
   GrailListCostPoint,
   MostWornEntry,
+  PortfolioEvent,
+  PortfolioEventPair,
   PortfolioValuePoint,
   RealizedSale,
   RealizedSummary,
@@ -118,7 +120,7 @@ type TrackedHistory = {
   history: PriceHistory;
   /** `YYYY-MM-DD`; the item only counts from this date when set. */
   from?: string | null;
-  /** `YYYY-MM-DD`; the item stops counting after this date when set. */
+  /** `YYYY-MM-DD`; the item stops counting on this date when set. */
   until?: string | null;
 };
 
@@ -141,7 +143,7 @@ function sumPricesByDate(
     let count = 0;
 
     for (const item of tracked) {
-      if ((item.from && item.from > date) || (item.until && item.until < date)) {
+      if ((item.from && item.from > date) || (item.until && item.until <= date)) {
         continue;
       }
 
@@ -178,7 +180,7 @@ export function createPriceLookup(
  *
  * Each pair uses its most recent snapshot on or before the date (so a missed snapshot does not
  * drop the pair out of the total), and only counts from its purchase date when one is set.
- * A retired pair stops counting after its departure date, so earlier points keep its value.
+ * A retired pair stops counting on its departure date, so earlier points keep its value.
  * Pairs without a catalog link, or without any snapshot yet, are skipped.
  */
 export function buildPortfolioValue(
@@ -195,7 +197,80 @@ export function buildPortfolioValue(
       : [];
   });
 
-  return sumPricesByDate(tracked).map(({ date, value, count }) => ({ date, value, pairs: count }));
+  // Purchase and departure dates get their own points, so a step in value lands on the day it
+  // happened and not on the next snapshot. Dates outside the price history are left out.
+  const snapshotDates = historyDates(tracked.map((item) => item.history));
+  const eventDates = tracked
+    .flatMap((item) => [item.from, item.until])
+    .filter((date): date is string => isWithin(date, snapshotDates));
+  const dates = [...new Set([...snapshotDates, ...eventDates])].sort();
+
+  return sumPricesByDate(tracked, dates).map(({ date, value, count }) => ({
+    date,
+    value,
+    pairs: count,
+  }));
+}
+
+/** Whether `date` falls between the first and last of the sorted `dates`. */
+function isWithin(date: string | null | undefined, dates: string[]): date is string {
+  const first = dates[0];
+  const last = dates[dates.length - 1];
+  return (
+    typeof date === 'string' &&
+    first !== undefined &&
+    last !== undefined &&
+    date >= first &&
+    date <= last
+  );
+}
+
+/**
+ * When pairs joined or left the value line: a purchase date adds a pair and a departure date
+ * removes it. Only pairs with price history are listed, as in `buildPortfolioValue`, and only
+ * dates inside that history, so every event lines up with a point on the value line. Pairs
+ * without those dates are skipped. Oldest first; added before removed on the same date.
+ */
+export function buildPortfolioEvents(
+  sneakers: AnalyticsSneaker[],
+  snapshots: AnalyticsSnapshot[],
+): PortfolioEvent[] {
+  const byPair = groupSnapshotsByPair(snapshots);
+  const tracked = sneakers.filter((sneaker) => {
+    const key = sneakerKey(sneaker);
+    return key !== null && byPair.has(key);
+  });
+  const dates = historyDates(tracked.map((sneaker) => byPair.get(sneakerKey(sneaker) ?? '') ?? []));
+
+  const events = new Map<string, PortfolioEvent>();
+
+  const record = (
+    date: string | null | undefined,
+    type: PortfolioEvent['type'],
+    pair: PortfolioEventPair,
+  ) => {
+    if (!isWithin(date, dates)) return;
+    const key = `${date}:${type}`;
+    const event = events.get(key) ?? { date, type, pairs: [] };
+    event.pairs.push(pair);
+    events.set(key, event);
+  };
+
+  for (const sneaker of tracked) {
+    const pair = { model: sneaker.model, colorway: sneaker.nickname?.trim() || null };
+    record(sneaker.purchaseDate, 'added', pair);
+    record(sneaker.departedOn, 'removed', pair);
+  }
+
+  return [...events.values()]
+    .map((event) => ({
+      ...event,
+      pairs: event.pairs.sort(
+        (a, b) =>
+          a.model.localeCompare(b.model) || (a.colorway ?? '').localeCompare(b.colorway ?? ''),
+      ),
+    }))
+    .sort((a, b) => a.date.localeCompare(b.date) || a.type.localeCompare(b.type));
 }
 
 function isTrackedGrail(grail: AnalyticsGrail): boolean {
@@ -513,6 +588,7 @@ export function buildAnalytics(input: {
 
   return {
     portfolioValue: buildPortfolioValue(allSneakers, snapshots),
+    portfolioEvents: buildPortfolioEvents(allSneakers, snapshots),
     trackedPairs: sneakers.filter((sneaker) => sneakerKey(sneaker) !== null).length,
     totalPairs: sneakers.length,
     grailListCost: buildGrailListCost(grails, snapshots),
