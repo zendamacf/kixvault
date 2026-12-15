@@ -65,6 +65,14 @@ export function KpiRow({ analytics }: { analytics: Analytics }) {
             ) : null}
           </>
         ) : null}
+        {analytics.trackedPairs < analytics.totalPairs ? (
+          <p className="text-xs">
+            {t('analytics.kpi.valueBasis', {
+              tracked: analytics.trackedPairs,
+              total: analytics.totalPairs,
+            })}
+          </p>
+        ) : null}
       </StatTile>
 
       <StatTile

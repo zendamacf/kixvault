@@ -54,6 +54,20 @@ describe('KpiRow', () => {
     expect(screen.getByText('$42.50')).toBeTruthy();
   });
 
+  test('says the value covers catalog prices only when some pairs are not tracked', () => {
+    const { rerender } = render(<KpiRow analytics={analytics} />);
+
+    expect(
+      screen.getByText(
+        'Catalog prices for 4 of 5 pairs. Values you entered yourself are not included.',
+      ),
+    ).toBeTruthy();
+
+    rerender(<KpiRow analytics={{ ...analytics, trackedPairs: 5 }} />);
+
+    expect(screen.queryByText(/^Catalog prices for/)).toBeNull();
+  });
+
   test('names the brand with the most pairs next to the brand mix', () => {
     render(<KpiRow analytics={analytics} />);
 
