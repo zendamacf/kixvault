@@ -217,6 +217,20 @@
       "youth": "{{size}} (Youth)"
     }
   },
+  "milestones": {
+    "pairs": {
+      "title": "{{count}} pairs in the vault",
+      "line10": "Double digits. The vault is officially a collection.",
+      "line25": "A quarter hundred. That is a lot of laces.",
+      "line50": "Fifty pairs. Time to think about shelving.",
+      "line100": "One hundred pairs. Legendary.",
+      "lineDefault": "The vault keeps growing."
+    },
+    "value": {
+      "title": "Your collection hit a new milestone",
+      "description": "It is now worth {{value}}."
+    }
+  },
   "priority": {
     "low": "Low priority",
     "medium": "Medium priority",
