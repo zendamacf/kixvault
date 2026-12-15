@@ -17,17 +17,6 @@ export function formatWishlistPriority(priority: WishlistPriority): string {
   }
 }
 
-export function getWishlistPriorityDotClassName(priority: WishlistPriority): string {
-  switch (priority) {
-    case 'low':
-      return 'border border-muted-foreground bg-transparent';
-    case 'high':
-      return 'bg-primary';
-    default:
-      return 'bg-muted-foreground';
-  }
-}
-
 export function formatGrailClearedMessage(clearedGrails: ClearedGrailSummary[]): string {
   return i18n.t('grails.cleared', { count: clearedGrails.length });
 }

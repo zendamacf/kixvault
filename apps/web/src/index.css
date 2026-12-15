@@ -1132,3 +1132,10 @@
     animation-delay: 280ms;
   }
 }
+
+/* Rises into place after `--rise-delay`, for hero illustrations that arrive as a group. */
+@media (prefers-reduced-motion: no-preference) {
+  .rise-in {
+    animation: pair-rise 0.6s cubic-bezier(0.22, 1, 0.36, 1) var(--rise-delay, 0ms) backwards;
+  }
+}
