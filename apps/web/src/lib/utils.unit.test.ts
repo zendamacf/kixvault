@@ -5,6 +5,7 @@ import {
   formatCurrency,
   formatCurrencyPrecise,
   formatDate,
+  formatPercent,
   getCatalogSourceLabel,
 } from './utils';
 
@@ -65,5 +66,14 @@ describe('getCatalogSourceLabel', () => {
   test('maps catalog sources to marketplace labels', () => {
     expect(getCatalogSourceLabel('kicksdb:stockx')).toBe('StockX');
     expect(getCatalogSourceLabel(null)).toBeNull();
+  });
+});
+
+describe('formatPercent', () => {
+  test('formats a fraction, with options for decimals and an explicit sign', () => {
+    expect(formatPercent(0.89)).toBe('89%');
+    expect(formatPercent(-0.208, { maximumFractionDigits: 1, signDisplay: 'exceptZero' })).toBe(
+      '-20.8%',
+    );
   });
 });

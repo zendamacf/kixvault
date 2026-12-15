@@ -55,8 +55,6 @@ export function ValueOverTimeChart<Point extends { date: string }>({
   tooltipExtra,
   children,
 }: ValueOverTimeChartProps<Point>) {
-  // A time scale, not one slot per point: points are weekly plus one per event, so a category
-  // axis would stretch short gaps and squeeze long ones.
   const yTicks = niceTicks(yMax);
   const points = data.map((point) => ({ ...point, time: toTime(point.date) }));
 
@@ -64,6 +62,8 @@ export function ValueOverTimeChart<Point extends { date: string }>({
     <ChartContainer config={config} className="h-64 w-full" role="img" aria-label={ariaLabel}>
       <ComposedChart data={points} margin={{ top: 20, right: 8, bottom: 0, left: 0 }}>
         <CartesianGrid vertical={false} />
+        {/* A time scale, not one slot per point: points are weekly plus one per event, so a
+            category axis would stretch short gaps and squeeze long ones. */}
         <XAxis
           dataKey="time"
           type="number"
@@ -74,7 +74,7 @@ export function ValueOverTimeChart<Point extends { date: string }>({
           axisLine={false}
           tickMargin={8}
           minTickGap={32}
-          tickFormatter={(value: number) => formatDate(new Date(value).toISOString().slice(0, 10))}
+          tickFormatter={(value: number) => formatDate(new Date(value))}
         />
         <YAxis
           width={64}

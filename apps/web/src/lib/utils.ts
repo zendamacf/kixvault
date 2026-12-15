@@ -52,6 +52,13 @@ export function formatGainLoss(value: number | null | undefined) {
   return formatted;
 }
 
+/** A fraction (0.25) as a percentage in the active locale. */
+export function formatPercent(fraction: number, options?: Intl.NumberFormatOptions) {
+  return new Intl.NumberFormat(getActiveLocale(), { style: 'percent', ...options }).format(
+    fraction,
+  );
+}
+
 export function formatCondition(condition: SneakerCondition) {
   return i18n.t(`condition.${condition}`);
 }

@@ -15,33 +15,24 @@ export function RealizedGains({ realized }: { realized: RealizedSummary }) {
   return (
     <div className="space-y-4">
       <div className="space-y-1">
-        {totalGainLoss != null ? (
-          <>
-            <p
-              className={cn(
-                'font-heading text-4xl font-semibold tracking-tight',
-                totalGainLoss > 0 && 'text-gain',
-                totalGainLoss < 0 && 'text-loss',
-              )}
-            >
-              {totalGainLoss === 0
-                ? t('analytics.realized.breakEven')
-                : formatGainLoss(totalGainLoss)}
-            </p>
-            <p className="text-sm text-muted-foreground">
-              {t('analytics.realized.gainFrom', { count: pricedCount })}
-            </p>
-          </>
-        ) : (
-          <>
-            <p className="font-heading text-4xl font-semibold tracking-tight">
-              {formatCurrency(soldTotal)}
-            </p>
-            <p className="text-sm text-muted-foreground">
-              {t('analytics.realized.soldFor', { count: soldCount })}
-            </p>
-          </>
-        )}
+        <p
+          className={cn(
+            'font-heading text-4xl font-semibold tracking-tight',
+            totalGainLoss != null && totalGainLoss > 0 && 'text-gain',
+            totalGainLoss != null && totalGainLoss < 0 && 'text-loss',
+          )}
+        >
+          {totalGainLoss == null
+            ? formatCurrency(soldTotal)
+            : totalGainLoss === 0
+              ? t('analytics.realized.breakEven')
+              : formatGainLoss(totalGainLoss)}
+        </p>
+        <p className="text-sm text-muted-foreground">
+          {totalGainLoss == null
+            ? t('analytics.realized.soldFor', { count: soldCount })
+            : t('analytics.realized.gainFrom', { count: pricedCount })}
+        </p>
         {unpricedCount > 0 ? (
           <p className="text-sm text-muted-foreground">
             {t('analytics.realized.noCostNote', { count: unpricedCount })}

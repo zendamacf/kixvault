@@ -95,54 +95,51 @@ function AnalyticsPage() {
 
       {analytics ? (
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-          <div className="min-w-0 lg:col-span-2">
-            <ChartCard
-              title={t('analytics.value.title')}
-              description={t('analytics.value.description')}
-              emptyMessage={emptyFor(analytics.portfolioValue, t('analytics.value.empty'))}
-              isEmpty={portfolioValue.length === 0}
-              footnote={
-                analytics.trackedPairs < analytics.totalPairs
-                  ? t('analytics.value.footnote', {
-                      tracked: analytics.trackedPairs,
-                      total: analytics.totalPairs,
-                    })
-                  : undefined
-              }
-            >
-              <PortfolioValueChart data={portfolioValue} events={portfolioEvents} />
-            </ChartCard>
-          </div>
+          <ChartCard
+            className="lg:col-span-2"
+            title={t('analytics.value.title')}
+            description={t('analytics.value.description')}
+            emptyMessage={emptyFor(analytics.portfolioValue, t('analytics.value.empty'))}
+            isEmpty={portfolioValue.length === 0}
+            footnote={
+              analytics.trackedPairs < analytics.totalPairs
+                ? t('analytics.value.footnote', {
+                    tracked: analytics.trackedPairs,
+                    total: analytics.totalPairs,
+                  })
+                : undefined
+            }
+          >
+            <PortfolioValueChart data={portfolioValue} events={portfolioEvents} />
+          </ChartCard>
 
-          <div className="min-w-0 lg:col-span-2">
-            <ChartCard
-              title={t('analytics.grailCost.title')}
-              description={t('analytics.grailCost.description')}
-              emptyMessage={emptyFor(analytics.grailListCost, t('analytics.grailCost.empty'))}
-              isEmpty={grailListCost.length === 0}
-              footnote={
-                analytics.trackedGrails < analytics.totalGrails
-                  ? t('analytics.grailCost.footnote', {
-                      tracked: analytics.trackedGrails,
-                      total: analytics.totalGrails,
-                    })
-                  : undefined
-              }
-            >
-              <GrailListCostChart data={grailListCost} />
-            </ChartCard>
-          </div>
+          <ChartCard
+            className="lg:col-span-2"
+            title={t('analytics.grailCost.title')}
+            description={t('analytics.grailCost.description')}
+            emptyMessage={emptyFor(analytics.grailListCost, t('analytics.grailCost.empty'))}
+            isEmpty={grailListCost.length === 0}
+            footnote={
+              analytics.trackedGrails < analytics.totalGrails
+                ? t('analytics.grailCost.footnote', {
+                    tracked: analytics.trackedGrails,
+                    total: analytics.totalGrails,
+                  })
+                : undefined
+            }
+          >
+            <GrailListCostChart data={grailListCost} />
+          </ChartCard>
 
-          <div className="min-w-0 lg:col-span-2">
-            <ChartCard
-              title={t('analytics.realized.title')}
-              description={t('analytics.realized.description')}
-              emptyMessage={t('analytics.realized.empty')}
-              isEmpty={analytics.realized.soldCount === 0}
-            >
-              <RealizedGains realized={analytics.realized} />
-            </ChartCard>
-          </div>
+          <ChartCard
+            className="lg:col-span-2"
+            title={t('analytics.realized.title')}
+            description={t('analytics.realized.description')}
+            emptyMessage={t('analytics.realized.empty')}
+            isEmpty={analytics.realized.soldCount === 0}
+          >
+            <RealizedGains realized={analytics.realized} />
+          </ChartCard>
 
           {/* Two columns of different heights rather than rows, so a short card never sits beside a
               tall one with empty space under it. Left: wears and condition. Right: counts. */}
@@ -150,11 +147,11 @@ function AnalyticsPage() {
             <div className="min-w-0 space-y-4">
               <ChartCard
                 title={t('analytics.wearsPerMonth.title')}
-                description={t(
+                description={
                   range === 'all'
-                    ? 'analytics.wearsPerMonth.description'
-                    : 'analytics.wearsPerMonth.descriptionRange',
-                )}
+                    ? t('analytics.wearsPerMonth.description')
+                    : t('analytics.wearsPerMonth.descriptionRange')
+                }
                 emptyMessage={t('analytics.wearsPerMonth.empty')}
                 isEmpty={wearsByMonth.every((point) => point.count === 0)}
               >

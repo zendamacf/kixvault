@@ -1,3 +1,5 @@
+import { formatPercent } from '@/lib/utils';
+
 export type SegmentRow = { key: string; label: string; count: number; color: string };
 
 /**
@@ -37,7 +39,7 @@ export function SegmentedBar({ rows, ariaLabel }: { rows: SegmentRow[]; ariaLabe
             <span className="tabular-nums">
               <span className="font-medium">{row.count}</span>
               <span className="ml-2 text-muted-foreground">
-                {total > 0 ? Math.round((row.count / total) * 100) : 0}%
+                {formatPercent(total > 0 ? row.count / total : 0)}
               </span>
             </span>
           </li>

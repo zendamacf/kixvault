@@ -57,11 +57,8 @@ export function SegmentedControl<T extends string>({
           className={cn(
             'flex-1 rounded-full font-medium text-muted-foreground transition-colors outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 data-[state=on]:bg-foreground data-[state=on]:text-background sm:flex-none',
             size === 'sm' ? 'h-6 text-xs' : 'h-9 text-sm',
-            option.icon
-              ? 'flex items-center justify-center px-3'
-              : size === 'sm'
-                ? 'px-2.5'
-                : 'px-4',
+            option.icon && 'flex items-center justify-center',
+            option.icon ? 'px-3' : size === 'sm' ? 'px-2.5' : 'px-4',
           )}
         >
           {option.icon ?? option.label}

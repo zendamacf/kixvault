@@ -36,14 +36,25 @@ function EndLabel({
  */
 export function GrailListCostChart({ data }: { data: GrailListCostPoint[] }) {
   const { t } = useTranslation();
-  const hasConfirmed = data.some((point) => point.confirmed !== null);
+  const confirmedPoints = data.flatMap((point) =>
+    point.confirmed === null ? [] : [{ date: point.date, value: point.confirmed }],
+  );
+  const hasConfirmed = confirmedPoints.length > 0;
   const hasRange = data.some((point) => point.high !== point.low || point.confirmed !== point.low);
   const config = {
     range: { label: t('charts.grailListCost'), color: 'var(--chart-2)' },
   } satisfies ChartConfig;
 
+  // With only one line there is nothing to tell apart, so the names appear only with both.
   const last = data.at(-1);
-  const lastConfirmed = [...data].reverse().find((point) => point.confirmed !== null);
+  const lastConfirmed = confirmedPoints.at(-1);
+  const endLabels =
+    hasRange && last && lastConfirmed
+      ? [
+          { key: 'confirmed', ...lastConfirmed, text: t('analytics.grailCost.confirmed') },
+          { key: 'range', date: last.date, value: last.high, text: t('analytics.grailCost.range') },
+        ]
+      : [];
 
   const chart = (
     <ValueOverTimeChart
@@ -85,30 +96,18 @@ export function GrailListCostChart({ data }: { data: GrailListCostPoint[] }) {
           isAnimationActive={false}
         />
       ) : null}
-      {hasConfirmed && hasRange && last && lastConfirmed ? (
+      {endLabels.map(({ key, date, value, text }) => (
         <ReferenceDot
-          key="confirmed-end"
-          x={toTime(lastConfirmed.date)}
-          y={lastConfirmed.confirmed ?? 0}
+          key={key}
+          x={toTime(date)}
+          y={value}
           r={3}
           fill="var(--chart-2)"
           stroke="var(--card)"
           strokeWidth={2}
-          label={<EndLabel text={t('analytics.grailCost.confirmed')} />}
+          label={<EndLabel text={text} />}
         />
-      ) : null}
-      {hasConfirmed && hasRange && last ? (
-        <ReferenceDot
-          key="range-end"
-          x={toTime(last.date)}
-          y={last.high}
-          r={3}
-          fill="var(--chart-2)"
-          stroke="var(--card)"
-          strokeWidth={2}
-          label={<EndLabel text={t('analytics.grailCost.range')} />}
-        />
-      ) : null}
+      ))}
     </ValueOverTimeChart>
   );
 

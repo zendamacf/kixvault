@@ -34,7 +34,7 @@ function countPairs(pairs: PortfolioEventPair[]): Array<[PortfolioEventPair, num
 }
 
 /**
- * Pairs that joined or left on a date: a green plus for added and a red minus for removed, then
+ * Pairs that joined or left on a date: a green plus for added and a gray minus for removed, then
  * the model with its colorway beneath, since a colorway alone (like "Bred") fits many models.
  * The words are for screen readers, since the signs carry the meaning on screen.
  */
@@ -73,24 +73,23 @@ function EventList({
 function describeChanges(point: ChartPoint, labels: { added: string; removed: string }) {
   const name = ([pair, count]: [PortfolioEventPair, number]) =>
     `${pair.colorway ? `${pair.model} (${pair.colorway})` : pair.model}${count > 1 ? ` ×${count}` : ''}`;
-  return [
-    point.added.length > 0
-      ? `${labels.added}: ${countPairs(point.added).map(name).join(', ')}`
-      : '',
-    point.removed.length > 0
-      ? `${labels.removed}: ${countPairs(point.removed).map(name).join(', ')}`
-      : '',
-  ]
-    .filter(Boolean)
+  return (['added', 'removed'] as const)
+    .filter((sign) => point[sign].length > 0)
+    .map((sign) => `${labels[sign]}: ${countPairs(point[sign]).map(name).join(', ')}`)
     .join('; ');
+}
+
+/** Which of the two markers a point needs: one for pairs added, one for pairs removed, or both. */
+function changeSigns(point: ChartPoint) {
+  return (['added', 'removed'] as const).filter((sign) => point[sign].length > 0);
 }
 
 const DOT_RADIUS = 7;
 
 /**
- * A dot on the value line where pairs joined or left: green with a plus for added, neutral with a
- * minus for removed (a pair can leave by sale, which is not a loss), side by side when a date has both. The sign inside is what tells them apart
- * for readers who cannot see the colors, and the same green and red name them in the tooltip.
+ * A dot on the value line where pairs joined or left: green with a plus for added, gray with a
+ * minus for removed (a pair can leave by sale, which is not a loss), side by side when a date has
+ * both. The sign inside tells them apart for readers who cannot see the colors.
  */
 function EventDot({
   cx,
@@ -150,7 +149,7 @@ export function PortfolioValueChart({
     value: { label: t('charts.marketValue'), color: 'var(--chart-1)' },
   } satisfies ChartConfig;
   const points = attachEvents(data, events);
-  const markers = points.filter((point) => point.added.length > 0 || point.removed.length > 0);
+  const markers = points.filter((point) => changeSigns(point).length > 0);
 
   const chart = (
     <ValueOverTimeChart
@@ -163,7 +162,7 @@ export function PortfolioValueChart({
         { label: t('charts.pairsOwned'), value: String(point.pairs) },
       ]}
       tooltipExtra={(point) =>
-        point.added.length > 0 || point.removed.length > 0 ? (
+        changeSigns(point).length > 0 ? (
           <>
             <EventList label={t('charts.pairsAdded')} pairs={point.added} sign="added" />
             <EventList label={t('charts.pairsRemoved')} pairs={point.removed} sign="removed" />
@@ -187,16 +186,7 @@ export function PortfolioValueChart({
           y={point.value}
           r={DOT_RADIUS}
           ifOverflow="visible"
-          shape={(props: { cx?: number; cy?: number }) => (
-            <EventDot
-              cx={props.cx}
-              cy={props.cy}
-              signs={[
-                ...(point.added.length > 0 ? (['added'] as const) : []),
-                ...(point.removed.length > 0 ? (['removed'] as const) : []),
-              ]}
-            />
-          )}
+          shape={<EventDot signs={changeSigns(point)} />}
         />
       ))}
     </ValueOverTimeChart>

@@ -2,7 +2,13 @@ import type { Analytics } from '@kixvault/shared';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { valueChange } from '@/lib/analytics';
-import { cn, formatCurrency, formatCurrencyPrecise, formatGainLoss } from '@/lib/utils';
+import {
+  cn,
+  formatCurrency,
+  formatCurrencyPrecise,
+  formatGainLoss,
+  formatPercent,
+} from '@/lib/utils';
 
 function Tile({
   label,
@@ -59,8 +65,7 @@ export function KpiRow({ analytics }: { analytics: Analytics }) {
               <span className="font-medium text-foreground">
                 {formatGainLoss(change.amount)}
                 {change.fraction !== null
-                  ? ` (${change.fraction.toLocaleString(undefined, {
-                      style: 'percent',
+                  ? ` (${formatPercent(change.fraction, {
                       maximumFractionDigits: 1,
                       signDisplay: 'exceptZero',
                     })})`
