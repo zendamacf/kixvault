@@ -259,7 +259,7 @@
   --card-foreground: hsl(40 8% 95%);
   --popover: hsl(40 8% 12%);
   --popover-foreground: hsl(40 8% 95%);
-  --primary: hsl(354 85% 50%);
+  --primary: hsl(354 85% 49%);
   --primary-foreground: hsl(0 0% 100%);
   --secondary: hsl(40 8% 16%);
   --secondary-foreground: hsl(40 8% 95%);
@@ -287,7 +287,7 @@
   --brand-hover: hsl(354 85% 44%);
   --sidebar: hsl(40 8% 5%);
   --sidebar-foreground: hsl(40 8% 95%);
-  --sidebar-primary: hsl(354 85% 50%);
+  --sidebar-primary: hsl(354 85% 49%);
   --sidebar-primary-foreground: hsl(0 0% 100%);
   --sidebar-accent: hsl(40 8% 18%);
   --sidebar-accent-foreground: hsl(40 8% 95%);
@@ -799,7 +799,7 @@
   --card-foreground: hsl(0 0% 95%);
   --popover: hsl(0 0% 11%);
   --popover-foreground: hsl(0 0% 95%);
-  --primary: hsl(354 85% 50%);
+  --primary: hsl(354 85% 49%);
   --primary-foreground: hsl(0 0% 100%);
   --secondary: hsl(0 0% 15%);
   --secondary-foreground: hsl(0 0% 95%);
@@ -827,7 +827,7 @@
   --brand-hover: hsl(354 85% 44%);
   --sidebar: hsl(0 0% 4%);
   --sidebar-foreground: hsl(0 0% 95%);
-  --sidebar-primary: hsl(354 85% 50%);
+  --sidebar-primary: hsl(354 85% 49%);
   --sidebar-primary-foreground: hsl(0 0% 100%);
   --sidebar-accent: hsl(0 0% 15%);
   --sidebar-accent-foreground: hsl(0 0% 95%);
