@@ -391,7 +391,8 @@
     "wearsPerMonth": {
       "title": "Wears per month",
       "description": "The last 12 months.",
-      "empty": "Log a wear to start tracking."
+      "empty": "Log a wear to start tracking.",
+      "descriptionRange": "Wears each month in this range."
     },
     "mostWorn": {
       "title": "Most worn",
@@ -432,17 +433,40 @@
       "title": "Realized gains",
       "description": "What you made on pairs you sold. Unrealized value stays in the chart above.",
       "empty": "Sell a pair and its realized gain or loss appears here.",
-      "up": "Up {{amount}}",
-      "down": "Down {{amount}}",
       "breakEven": "Break-even",
-      "total_one": "<tone>{{change}}</tone> from <strong>{{count}}</strong> sold pair.",
-      "total_other": "<tone>{{change}}</tone> from <strong>{{count}}</strong> sold pairs.",
-      "totalUnknown_one": "<strong>{{count}}</strong> sold pair, with no purchase price to compare.",
-      "totalUnknown_other": "<strong>{{count}}</strong> sold pairs, with no purchase price to compare.",
       "listLabel": "Sold pairs",
       "rowDetail": "Sold {{date}} for {{sold}}, paid {{paid}}",
       "rowDetailNoCost": "Sold {{date}} for {{sold}}",
-      "noCost": "Paid price unknown"
+      "gainFrom_one": "from {{count}} sold pair with a purchase price",
+      "gainFrom_other": "from {{count}} sold pairs with a purchase price",
+      "soldFor_one": "Sold {{count}} pair for",
+      "soldFor_other": "Sold {{count}} pairs for",
+      "noCostNote_one": "{{count}} sold pair has no purchase price, so there is no gain to show for it.",
+      "noCostNote_other": "{{count}} sold pairs have no purchase price, so there is no gain to show for them.",
+      "addPrice": "Add purchase price"
+    },
+    "kpi": {
+      "value": "Collection value",
+      "change30": "in 30 days, with pairs coming and going",
+      "pairs": "Pairs",
+      "pairsPriced": "{{tracked}} with market prices",
+      "wearsThisMonth": "Wears this month",
+      "wearsLastMonth": "{{count}} last month",
+      "costPerWear": "Average cost per wear",
+      "costPerWearNote": "Across pairs with a price",
+      "pairsAdded_one": "{{count}} pair added",
+      "pairsAdded_other": "{{count}} pairs added",
+      "pairsLeft_one": "{{count}} pair left",
+      "pairsLeft_other": "{{count}} pairs left"
+    },
+    "range": {
+      "label": "Time range",
+      "30d": "30 days",
+      "90d": "90 days",
+      "1y": "1 year",
+      "all": "All time",
+      "applies": "Applies to collection value, grail list cost, and wears per month.",
+      "empty": "Nothing recorded in this range."
     }
   },
   "wearsPage": {
@@ -585,7 +609,9 @@
     "table": "Table",
     "date": "Date",
     "month": "Month",
-    "brand": "Brand"
+    "brand": "Brand",
+    "changes": "Changes",
+    "size": "Size"
   },
   "forms": {
     "sizeRequired": "Size is required"

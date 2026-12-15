@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { createFileRoute } from '@tanstack/react-router';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AuthenticityChart } from '@/components/analytics/authenticity-chart';
 import { BrandChart } from '@/components/analytics/brand-chart';
@@ -7,12 +8,21 @@ import { ChartCard } from '@/components/analytics/chart-card';
 import { ConditionChart } from '@/components/analytics/condition-chart';
 import { CostPerWearCard } from '@/components/analytics/cost-per-wear-card';
 import { GrailListCostChart } from '@/components/analytics/grail-list-cost-chart';
+import { KpiRow } from '@/components/analytics/kpi-row';
 import { MostWornList } from '@/components/analytics/most-worn-list';
 import { PortfolioValueChart } from '@/components/analytics/portfolio-value-chart';
 import { RealizedGains } from '@/components/analytics/realized-gains';
 import { SizeChart } from '@/components/analytics/size-chart';
 import { WearsChart } from '@/components/analytics/wears-chart';
+import { SegmentedControl } from '@/components/ui/segmented-control';
 import { Skeleton } from '@/components/ui/skeleton';
+import {
+  ANALYTICS_RANGES,
+  type AnalyticsRange,
+  inRange,
+  monthsInRange,
+  rangeStart,
+} from '@/lib/analytics';
 import { analyticsQueryOptions } from '@/lib/queries';
 
 export const Route = createFileRoute('/_authenticated/analytics')({
@@ -23,6 +33,15 @@ function AnalyticsPage() {
   const { t } = useTranslation();
   const { data, isLoading, error } = useQuery(analyticsQueryOptions);
   const analytics = data?.analytics;
+  const [range, setRange] = useState<AnalyticsRange>('all');
+  const start = rangeStart(range);
+  const portfolioValue = analytics ? inRange(analytics.portfolioValue, start) : [];
+  const portfolioEvents = analytics ? inRange(analytics.portfolioEvents, start) : [];
+  const grailListCost = analytics ? inRange(analytics.grailListCost, start) : [];
+  const wearsByMonth = analytics ? monthsInRange(analytics.wearsByMonth, start) : [];
+  // A range that cuts everything out says so, rather than claiming nothing was ever recorded.
+  const emptyFor = (all: unknown[], original: string) =>
+    range !== 'all' && all.length > 0 ? t('analytics.range.empty') : original;
 
   return (
     <div className="space-y-6">
@@ -41,9 +60,28 @@ function AnalyticsPage() {
 
       {isLoading ? (
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+          <Skeleton className="h-32 w-full rounded-2xl lg:col-span-2" />
           <Skeleton className="h-80 w-full rounded-2xl lg:col-span-2" />
           <Skeleton className="h-72 w-full rounded-2xl" />
           <Skeleton className="h-72 w-full rounded-2xl" />
+        </div>
+      ) : null}
+
+      {analytics ? <KpiRow analytics={analytics} /> : null}
+
+      {analytics ? (
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+          <SegmentedControl
+            size="sm"
+            label={t('analytics.range.label')}
+            value={range}
+            options={ANALYTICS_RANGES.map((value) => ({
+              value,
+              label: t(`analytics.range.${value}`),
+            }))}
+            onChange={setRange}
+          />
+          <p className="text-xs text-muted-foreground">{t('analytics.range.applies')}</p>
         </div>
       ) : null}
 
@@ -53,8 +91,8 @@ function AnalyticsPage() {
             <ChartCard
               title={t('analytics.value.title')}
               description={t('analytics.value.description')}
-              emptyMessage={t('analytics.value.empty')}
-              isEmpty={analytics.portfolioValue.length === 0}
+              emptyMessage={emptyFor(analytics.portfolioValue, t('analytics.value.empty'))}
+              isEmpty={portfolioValue.length === 0}
               footnote={
                 analytics.trackedPairs < analytics.totalPairs
                   ? t('analytics.value.footnote', {
@@ -64,10 +102,7 @@ function AnalyticsPage() {
                   : undefined
               }
             >
-              <PortfolioValueChart
-                data={analytics.portfolioValue}
-                events={analytics.portfolioEvents}
-              />
+              <PortfolioValueChart data={portfolioValue} events={portfolioEvents} />
             </ChartCard>
           </div>
 
@@ -75,8 +110,8 @@ function AnalyticsPage() {
             <ChartCard
               title={t('analytics.grailCost.title')}
               description={t('analytics.grailCost.description')}
-              emptyMessage={t('analytics.grailCost.empty')}
-              isEmpty={analytics.grailListCost.length === 0}
+              emptyMessage={emptyFor(analytics.grailListCost, t('analytics.grailCost.empty'))}
+              isEmpty={grailListCost.length === 0}
               footnote={
                 analytics.trackedGrails < analytics.totalGrails
                   ? t('analytics.grailCost.footnote', {
@@ -86,7 +121,7 @@ function AnalyticsPage() {
                   : undefined
               }
             >
-              <GrailListCostChart data={analytics.grailListCost} />
+              <GrailListCostChart data={grailListCost} />
             </ChartCard>
           </div>
 
@@ -103,11 +138,15 @@ function AnalyticsPage() {
 
           <ChartCard
             title={t('analytics.wearsPerMonth.title')}
-            description={t('analytics.wearsPerMonth.description')}
+            description={t(
+              range === 'all'
+                ? 'analytics.wearsPerMonth.description'
+                : 'analytics.wearsPerMonth.descriptionRange',
+            )}
             emptyMessage={t('analytics.wearsPerMonth.empty')}
-            isEmpty={analytics.wearsByMonth.every((point) => point.count === 0)}
+            isEmpty={wearsByMonth.every((point) => point.count === 0)}
           >
-            <WearsChart data={analytics.wearsByMonth} />
+            <WearsChart data={wearsByMonth} />
           </ChartCard>
 
           <ChartCard

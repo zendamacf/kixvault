@@ -73,6 +73,22 @@ function EventList({
   ));
 }
 
+/** The pairs added or removed on a date as a sentence, for the table view. */
+function describeChanges(point: ChartPoint, labels: { added: string; removed: string }) {
+  const name = ([pair, count]: [PortfolioEventPair, number]) =>
+    `${pair.colorway ? `${pair.model} (${pair.colorway})` : pair.model}${count > 1 ? ` ×${count}` : ''}`;
+  return [
+    point.added.length > 0
+      ? `${labels.added}: ${countPairs(point.added).map(name).join(', ')}`
+      : '',
+    point.removed.length > 0
+      ? `${labels.removed}: ${countPairs(point.removed).map(name).join(', ')}`
+      : '',
+  ]
+    .filter(Boolean)
+    .join('; ');
+}
+
 /**
  * The signs at the top of a marker line, in the same green and red as the tooltip: a plus for
  * pairs added, a minus for pairs removed, both when a date has each.
@@ -161,11 +177,21 @@ export function PortfolioValueChart({
     <ChartViews
       chart={chart}
       caption={t('charts.valueOverTime')}
-      columns={[t('charts.date'), t('charts.marketValue'), t('charts.pairsOwned')]}
+      columns={[
+        t('charts.date'),
+        t('charts.marketValue'),
+        t('charts.pairsOwned'),
+        t('charts.changes'),
+      ]}
+      textColumns={[3]}
       rows={points.map((point) => [
         formatDate(point.date),
         formatCurrency(point.value),
         String(point.pairs),
+        describeChanges(point, {
+          added: t('charts.pairsAdded'),
+          removed: t('charts.pairsRemoved'),
+        }),
       ])}
     />
   );

@@ -123,6 +123,27 @@ describe('value over time charts', () => {
     expect(screen.queryByRole('table')).toBeNull();
   });
 
+  test('lists the pairs added and removed in the table', () => {
+    render(
+      <PortfolioValueChart
+        data={[
+          { date: '2026-07-01', value: 300, pairs: 1 },
+          { date: '2026-07-08', value: 700, pairs: 2 },
+          { date: '2026-07-15', value: 400, pairs: 1 },
+        ]}
+        events={[
+          { date: '2026-07-08', type: 'added', pairs: [{ model: 'Air Max 1', colorway: 'Red' }] },
+          { date: '2026-07-15', type: 'removed', pairs: [{ model: 'Dunk Low', colorway: null }] },
+        ]}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole('radio', { name: 'Table' }));
+    const table = within(screen.getByRole('table'));
+    expect(table.getByText('Added to collection: Air Max 1 (Red)')).toBeTruthy();
+    expect(table.getByText('Left collection: Dunk Low')).toBeTruthy();
+  });
+
   test('puts the toggle in the card header, beside the title', () => {
     render(
       <ChartCard title="Value" description="desc" emptyMessage="Nothing." isEmpty={false}>
@@ -157,21 +178,21 @@ describe('ConditionChart', () => {
   });
 });
 
-describe('DonutChart legend', () => {
-  test('colors each swatch from the chart palette, in row order', () => {
-    const { container } = render(
+describe('SegmentedBar legend', () => {
+  test('lists conditions best first, each with its count and share', () => {
+    render(
       <ConditionChart
         data={[
-          { condition: 'deadstock', count: 3 },
           { condition: 'lightly_worn', count: 1 },
+          { condition: 'deadstock', count: 3 },
         ]}
       />,
     );
 
-    const swatches = [...container.querySelectorAll<HTMLElement>('li > span > span[aria-hidden]')];
-    expect(swatches.map((swatch) => swatch.style.backgroundColor)).toEqual([
-      'var(--chart-1)',
-      'var(--chart-2)',
+    // Best condition first, whatever order the API sends.
+    expect(screen.getAllByRole('listitem').map((item) => item.textContent)).toEqual([
+      'Deadstock3' + '75%',
+      'Lightly worn1' + '25%',
     ]);
   });
 });
@@ -206,9 +227,12 @@ describe('SizeChart', () => {
     );
 
     expect(screen.getByRole('img', { name: 'Pairs per size' })).toBeTruthy();
-    expect(screen.getByText('10')).toBeTruthy();
-    expect(screen.getByText('8W')).toBeTruthy();
-    expect(screen.getByText('Other sizes')).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('radio', { name: 'Table' }));
+    const table = within(screen.getByRole('table', { name: 'Pairs per size' }));
+    expect(table.getByText('10')).toBeTruthy();
+    expect(table.getByText('8W')).toBeTruthy();
+    expect(table.getByText('Other sizes')).toBeTruthy();
   });
 });
 

@@ -1,9 +1,5 @@
 ---
-"@kixvault/web": patch
+"@kixvault/web": minor
 ---
 
-Improve the analytics charts:
- - show color swatches in the donut legends
- - space the value charts by real time
- - tell added and removed pairs apart on the collection value chart with a list of changes
- - add a Chart/Table toggle to the value, grail, wears and brand charts
+Rework the Analytics page. It now opens with the collection's current value, its move over 30 days and a few headline numbers, and a time range (30 days, 90 days, 1 year, all time) scopes the value, grail and wears charts. Fix the charts: the value charts are spaced by real time, added and removed pairs are marked in green and red with their names in a table view, and the value, grail, wears, brand and size charts have a Chart/Table toggle. Condition and authenticity are now a single bar and sizes a ranked bar chart, replacing the donuts. Realized gains leads with the amount and links to add a missing purchase price.

@@ -13,13 +13,15 @@ type ChartViewsProps = {
   /** Column headers. The first column holds the row labels. */
   columns: string[];
   rows: string[][];
+  /** Indexes of columns holding sentences rather than numbers: left-aligned and allowed to wrap. */
+  textColumns?: number[];
 };
 
 /**
  * A chart with a Chart/Table toggle. Charts are drawn as images, so the table is how their
  * values reach screen readers, keyboards and touch screens without a tooltip.
  */
-export function ChartViews({ caption, chart, columns, rows }: ChartViewsProps) {
+export function ChartViews({ caption, chart, columns, rows, textColumns = [] }: ChartViewsProps) {
   const { t } = useTranslation();
   const [view, setView] = useState<ChartView>('chart');
   const actionsSlot = useContext(ChartCardActionsContext);
@@ -60,7 +62,7 @@ export function ChartViews({ caption, chart, columns, rows }: ChartViewsProps) {
                   <th
                     key={column}
                     scope="col"
-                    className={`px-4 py-2.5 font-medium ${index === 0 ? 'text-left' : 'text-right'}`}
+                    className={`px-4 py-2.5 font-medium ${index === 0 || textColumns.includes(index) ? 'text-left' : 'text-right'}`}
                   >
                     {column}
                   </th>
@@ -80,8 +82,15 @@ export function ChartViews({ caption, chart, columns, rows }: ChartViewsProps) {
                         {cell}
                       </th>
                     ) : (
-                      // biome-ignore lint/suspicious/noArrayIndexKey: cells are positional
-                      <td key={index} className="px-4 py-2.5 text-right font-medium tabular-nums">
+                      <td
+                        // biome-ignore lint/suspicious/noArrayIndexKey: cells are positional
+                        key={index}
+                        className={
+                          textColumns.includes(index)
+                            ? 'px-4 py-2.5 text-left'
+                            : 'px-4 py-2.5 text-right font-medium tabular-nums'
+                        }
+                      >
                         {cell}
                       </td>
                     ),
