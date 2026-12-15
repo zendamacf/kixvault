@@ -21,6 +21,7 @@
     "saving": "Saving…",
     "saveChanges": "Save changes",
     "backToAnalytics": "Back to analytics",
+    "backToSummary": "Back to monthly summary",
     "backToWears": "Back to wears",
     "edit": "Edit",
     "tryAgain": "Try again",
@@ -605,6 +606,7 @@
     "grailListCost": "Grail list cost",
     "grailListCostOverTime": "Grail list cost over time",
     "wearsPerMonth": "Wears per month",
+    "wearsPerDay": "Wears per day",
     "viewLabel": "{{chart}}: chart or table",
     "chart": "Chart",
     "table": "Table",
@@ -863,22 +865,33 @@
     "notFound": "There is no summary for this month.",
     "stats": {
       "value": "Collection value",
+      "valueNote": "Market value at the end of the month",
       "priceChange": "Price change",
+      "priceChangeNote": "Pairs you had all month",
+      "priceChangePercent": "{{percent}} on pairs you had all month",
+      "wearsLastMonth": "{{count}} last month",
+      "pairsOf_one": "of {{count}} pair",
+      "pairsOf_other": "of {{count}} pairs",
       "wears": "Wears",
       "pairsWorn": "Pairs worn"
     },
-    "value": {
-      "title": "Value",
-      "description": "Market value at the end of the month. Price change counts only pairs you had for the whole month.",
+    "bridge": {
+      "title": "How value moved",
+      "description": "From the start of the month to the end. Price change counts pairs you had all month.",
+      "start": "Start of month",
       "priceChange": "Price change",
-      "added_one": "{{count}} pair added",
-      "added_other": "{{count}} pairs added",
-      "retired_one": "{{count}} pair retired",
-      "retired_other": "{{count}} pairs retired",
-      "end": "Value at month end"
+      "added": "Pairs added",
+      "retired": "Pairs retired",
+      "other": "Other changes",
+      "end": "End of month"
+    },
+    "dailyWears": {
+      "title": "Wears by day",
+      "description": "When you wore your pairs this month."
     },
     "mostWorn": {
       "title": "Most worn",
+      "description": "The pairs you wore most this month.",
       "empty": "No wears logged this month."
     },
     "added_one": "{{count}} pair added",

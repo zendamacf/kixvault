@@ -1,45 +1,8 @@
 import type { Analytics } from '@kixvault/shared';
-import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
+import { StatTile } from '@/components/ui/stat-tile';
 import { valueChange } from '@/lib/analytics';
-import {
-  cn,
-  formatCurrency,
-  formatCurrencyPrecise,
-  formatGainLoss,
-  formatPercent,
-} from '@/lib/utils';
-
-function Tile({
-  label,
-  value,
-  hero = false,
-  className,
-  children,
-}: {
-  label: string;
-  value: string;
-  hero?: boolean;
-  className?: string;
-  children?: ReactNode;
-}) {
-  return (
-    <div className={cn('min-w-0 rounded-2xl bg-card p-4 ring-1 ring-border sm:p-5', className)}>
-      <p className="text-sm text-muted-foreground">{label}</p>
-      <p
-        className={cn(
-          'mt-1 font-heading font-semibold tracking-tight',
-          hero ? 'text-5xl' : 'text-3xl',
-        )}
-      >
-        {value}
-      </p>
-      {children ? (
-        <div className="mt-1 space-y-0.5 text-sm text-muted-foreground">{children}</div>
-      ) : null}
-    </div>
-  );
-}
+import { formatCurrency, formatCurrencyPrecise, formatGainLoss, formatPercent } from '@/lib/utils';
 
 /** The few numbers to read first: what the collection is worth now, and a month of context. */
 export function KpiRow({ analytics }: { analytics: Analytics }) {
@@ -53,7 +16,7 @@ export function KpiRow({ analytics }: { analytics: Analytics }) {
 
   return (
     <div className="grid grid-cols-2 gap-4 lg:grid-cols-[2fr_1fr_1fr_1fr]">
-      <Tile
+      <StatTile
         hero
         className="col-span-2 lg:col-span-1"
         label={t('analytics.kpi.value')}
@@ -85,28 +48,28 @@ export function KpiRow({ analytics }: { analytics: Analytics }) {
             ) : null}
           </>
         ) : null}
-      </Tile>
+      </StatTile>
 
-      <Tile label={t('analytics.kpi.pairs')} value={String(analytics.totalPairs)}>
+      <StatTile label={t('analytics.kpi.pairs')} value={String(analytics.totalPairs)}>
         {analytics.trackedPairs < analytics.totalPairs ? (
           <p>{t('analytics.kpi.pairsPriced', { tracked: analytics.trackedPairs })}</p>
         ) : null}
-      </Tile>
+      </StatTile>
 
-      <Tile
+      <StatTile
         label={t('analytics.kpi.wearsThisMonth')}
         value={thisMonth ? String(thisMonth.count) : emptyValue}
       >
         {lastMonth ? <p>{t('analytics.kpi.wearsLastMonth', { count: lastMonth.count })}</p> : null}
-      </Tile>
+      </StatTile>
 
-      <Tile
+      <StatTile
         className="col-span-2 lg:col-span-1"
         label={t('analytics.kpi.costPerWear')}
         value={average !== null ? formatCurrencyPrecise(average) : emptyValue}
       >
         {average !== null ? <p>{t('analytics.kpi.costPerWearNote')}</p> : null}
-      </Tile>
+      </StatTile>
     </div>
   );
 }

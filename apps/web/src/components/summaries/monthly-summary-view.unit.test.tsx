@@ -6,8 +6,13 @@ import type { ComponentProps } from 'react';
 const MockLink = ({
   to,
   params,
+  search: _search,
   ...props
-}: ComponentProps<'a'> & { to: string; params?: Record<string, string> }) => (
+}: ComponentProps<'a'> & {
+  to: string;
+  params?: Record<string, string>;
+  search?: unknown;
+}) => (
   <a
     href={to.replace('$sneakerId', params?.sneakerId ?? '').replace('$month', params?.month ?? '')}
     {...props}
@@ -17,6 +22,12 @@ const MockLink = ({
 mock.module('@tanstack/react-router', () => ({
   Link: MockLink,
 }));
+
+const MockBackLink = ({ to, ...props }: ComponentProps<'a'> & { to: string }) => (
+  <a href={to} {...props} />
+);
+
+mock.module('@/components/layout/back-link', () => ({ BackLink: MockBackLink }));
 
 const { MonthlySummaryView } = await import('./monthly-summary-view');
 
@@ -36,9 +47,20 @@ const data: MonthlySummaryResponse = {
   previousMonth: '2026-08',
   nextMonth: null,
   summary: {
-    marketValue: { end: 1250, heldChange: -40, addedValue: 300, retiredValue: null },
+    marketValue: {
+      start: 990,
+      end: 1250,
+      heldChange: -40,
+      heldChangeFraction: -0.04,
+      addedValue: 300,
+      retiredValue: null,
+      retiredStartValue: null,
+    },
     wears: 9,
     pairsWorn: 2,
+    pairsInVault: 12,
+    previousWears: 4,
+    dailyWears: Array.from({ length: 30 }, (_, index) => (index < 9 ? 1 : 0)),
     added: [pair(ID_A, 'Nike Dunk Low')],
     retired: [],
     mostWorn: [
@@ -65,11 +87,68 @@ describe('MonthlySummaryView', () => {
   test('lists the most worn pairs and does not link deleted pairs', () => {
     render(<MonthlySummaryView data={data} />);
 
-    expect(screen.getByRole('link', { name: /Nike Dunk Low 6 wears/ }).getAttribute('href')).toBe(
-      `/sneakers/${ID_A}`,
+    const list = screen
+      .getByRole('heading', { name: 'Most worn' })
+      .closest('section') as HTMLElement;
+    expect(within(list).getByText('6 wears')).toBeTruthy();
+    expect(
+      within(list)
+        .getByRole('link', { name: /Nike Dunk Low/ })
+        .getAttribute('href'),
+    ).toBe(`/sneakers/${ID_A}`);
+    expect(within(list).queryByRole('link', { name: /Adidas Samba/ })).toBeNull();
+    expect(within(list).getByText(/Adidas Samba/)).toBeTruthy();
+  });
+
+  test('links back to the collection', () => {
+    render(<MonthlySummaryView data={data} />);
+
+    expect(screen.getByRole('link', { name: 'Back to collection' }).getAttribute('href')).toBe('/');
+  });
+
+  test('adds context to the tiles', () => {
+    render(<MonthlySummaryView data={data} />);
+
+    expect(screen.getByText('-4% on pairs you had all month')).toBeTruthy();
+    expect(screen.getByText('4 last month')).toBeTruthy();
+    expect(screen.getByText('of 12 pairs')).toBeTruthy();
+  });
+
+  test('walks from the start value to the end value', () => {
+    render(<MonthlySummaryView data={data} />);
+
+    const bridge = screen.getByRole('heading', { name: 'How value moved' }).closest('section');
+    const rows = within(bridge as HTMLElement)
+      .getAllByRole('term')
+      .map((term) => [term.textContent, term.nextElementSibling?.textContent]);
+    expect(rows).toEqual([
+      ['Start of month', '$990'],
+      ['Price change', '-$40'],
+      ['Pairs added', '+$300'],
+      ['End of month', '$1,250'],
+    ]);
+  });
+
+  test('charts wears by day', () => {
+    render(<MonthlySummaryView data={data} />);
+
+    expect(screen.getByRole('heading', { name: 'Wears by day' })).toBeTruthy();
+    expect(screen.getByRole('img', { name: 'Wears per day' })).toBeTruthy();
+  });
+
+  test('leaves out the bridge and the daily chart for a summary saved before they existed', () => {
+    render(
+      <MonthlySummaryView
+        data={{
+          ...data,
+          summary: { ...data.summary, dailyWears: [], pairsInVault: 0, previousWears: null },
+        }}
+      />,
     );
-    expect(screen.queryByRole('link', { name: /Adidas Samba/ })).toBeNull();
-    expect(screen.getByText('Adidas Samba')).toBeTruthy();
+
+    expect(screen.queryByRole('heading', { name: 'How value moved' })).toBeNull();
+    expect(screen.queryByRole('heading', { name: 'Wears by day' })).toBeNull();
+    expect(screen.getByRole('heading', { name: 'Most worn' })).toBeTruthy();
   });
 
   test('shows the added pairs and hides the empty retired section', () => {

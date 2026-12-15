@@ -5,22 +5,22 @@ import { cn } from '@/lib/utils';
 export const ChartCardActionsContext = createContext<HTMLElement | null>(null);
 
 type ChartCardProps = {
-  title: string;
-  description: string;
-  /** Shown instead of the chart when there is nothing to plot. */
-  emptyMessage: string;
-  isEmpty: boolean;
+  title: ReactNode;
+  description?: string;
+  /** Shown instead of the content when `isEmpty` is true. */
+  emptyMessage?: string;
+  isEmpty?: boolean;
   children: ReactNode;
   footnote?: string;
   className?: string;
 };
 
-/** Titled card shared by the analytics charts, with an empty state. */
+/** Titled card shared by the analytics charts and the monthly summary, with an empty state. */
 export function ChartCard({
   title,
   description,
   emptyMessage,
-  isEmpty,
+  isEmpty = false,
   children,
   footnote,
   className,
@@ -37,7 +37,7 @@ export function ChartCard({
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0 space-y-0.5">
           <h2 className="font-heading text-lg font-semibold tracking-tight">{title}</h2>
-          <p className="text-sm text-muted-foreground">{description}</p>
+          {description ? <p className="text-sm text-muted-foreground">{description}</p> : null}
         </div>
         <div ref={setActionsSlot} className="shrink-0" />
       </div>

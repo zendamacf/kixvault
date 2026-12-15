@@ -99,19 +99,42 @@ export function buildMonthlySummary(
   const inVaultAtEnd = pairs.filter(
     (pair) => pair.addedOn <= end && (!pair.departedOn || pair.departedOn > end),
   );
+  const stillInVault = new Set(inVaultAtEnd);
   const held = inVaultAtEnd.filter((pair) => pair.addedOn < start);
   const added = pairs.filter((pair) => pair.addedOn >= start && pair.addedOn <= end);
   const retired = pairs.filter(
     (pair) => pair.departedOn && pair.departedOn >= start && pair.departedOn <= end,
   );
 
-  const heldChanges = held.map((pair) => {
+  const inVaultAtStart = pairs.filter(
+    (pair) => pair.addedOn < start && (!pair.departedOn || pair.departedOn >= start),
+  );
+
+  // Only pairs priced at both ends, so the change and its share are of the same pairs.
+  const heldMoves = held.flatMap((pair) => {
     const startPrice = priceOn(pair, before);
     const endPrice = priceOn(pair, end);
-    return startPrice !== null && endPrice !== null ? endPrice - startPrice : null;
+    return startPrice !== null && endPrice !== null ? [{ startPrice, endPrice }] : [];
   });
+  const heldStart = heldMoves.reduce((sum, move) => sum + move.startPrice, 0);
+  const heldChange =
+    heldMoves.length > 0
+      ? heldMoves.reduce((sum, move) => sum + move.endPrice, 0) - heldStart
+      : null;
 
   const monthWears = wears.filter((wear) => wear.wornOn >= start && wear.wornOn <= end);
+  const dailyWears = Array.from({ length: Number(end.slice(8)) }, () => 0);
+  for (const wear of monthWears) {
+    dailyWears[Number(wear.wornOn.slice(8)) - 1] += 1;
+  }
+
+  const previousStart = monthStart(toMonth(before));
+  const hadPairsBefore = pairs.some(
+    (pair) => pair.addedOn <= before && (!pair.departedOn || pair.departedOn >= previousStart),
+  );
+  const previousWears = hadPairsBefore
+    ? wears.filter((wear) => wear.wornOn >= previousStart && wear.wornOn <= before).length
+    : null;
   const pairsById = new Map(pairs.map((pair) => [pair.id, pair]));
   const mostWorn = buildMostWorn(monthWears, pairs, MONTHLY_SUMMARY_MOST_WORN_LIMIT).flatMap(
     (entry) => {
@@ -122,19 +145,29 @@ export function buildMonthlySummary(
 
   return {
     marketValue: {
+      start: sumPrices(inVaultAtStart.map((pair) => priceOn(pair, before))),
       end: sumPrices(inVaultAtEnd.map((pair) => priceOn(pair, end))),
-      heldChange: sumPrices(heldChanges),
+      heldChange,
+      heldChangeFraction: heldChange !== null && heldStart > 0 ? heldChange / heldStart : null,
       addedValue: sumPrices(
-        added.filter((pair) => inVaultAtEnd.includes(pair)).map((pair) => priceOn(pair, end)),
+        added.filter((pair) => stillInVault.has(pair)).map((pair) => priceOn(pair, end)),
       ),
       retiredValue: sumPrices(
         retired.map((pair) => (pair.departedOn ? priceOn(pair, pair.departedOn) : null)),
+      ),
+      retiredStartValue: sumPrices(
+        inVaultAtStart
+          .filter((pair) => !stillInVault.has(pair))
+          .map((pair) => priceOn(pair, before)),
       ),
     },
     added: added.map(label),
     retired: retired.map(label),
     wears: monthWears.length,
     pairsWorn: new Set(monthWears.map((wear) => wear.sneakerId)).size,
+    pairsInVault: inVaultDuringMonth.length,
+    previousWears,
+    dailyWears,
     mostWorn,
   };
 }
@@ -188,9 +221,10 @@ export type MonthlySummaryRunResult = {
 };
 
 /**
- * Saves every missing monthly summary up to last month, for every user with pairs.
- * Only a new summary for last month gets a notification, so filling past months stays quiet.
- * Safe to run more than once: existing months are skipped.
+ * Saves every missing monthly summary up to last month for every user with pairs, and rebuilds
+ * the ones saved with an older version.
+ * Only a new summary for last month gets a notification, so filling past months and rebuilding
+ * stay quiet. Safe to run more than once: up-to-date months are skipped.
  */
 export async function runMonthlySummaries(now = new Date()): Promise<MonthlySummaryRunResult> {
   const lastMonth = previousMonth(now);
@@ -204,7 +238,9 @@ export async function runMonthlySummaries(now = new Date()): Promise<MonthlySumm
         (value: string | Date) => new Date(value),
       ),
       savedMonths: sql<number>`(
-        select count(*) from ${monthlySummaries} where ${monthlySummaries.userId} = ${users.id}
+        select count(*) from ${monthlySummaries}
+        where ${monthlySummaries.userId} = ${users.id}
+          and ${monthlySummaries.version} >= ${MONTHLY_SUMMARY_VERSION}
       )`.mapWith(Number),
     })
     .from(users)
@@ -212,15 +248,23 @@ export async function runMonthlySummaries(now = new Date()): Promise<MonthlySumm
     .groupBy(users.id);
 
   for (const candidate of candidates) {
-    // Quick skip: a user who already has a row for every month since their first pair.
+    // Quick skip: a user who already has an up-to-date row for every month since their first pair.
     const possibleMonths = monthsBetween(toMonth(candidate.firstAddedAt), lastMonth).length;
     if (candidate.savedMonths >= possibleMonths) continue;
 
     const saved = await db
-      .select({ month: monthlySummaries.month })
+      .select({ month: monthlySummaries.month, version: monthlySummaries.version })
       .from(monthlySummaries)
       .where(eq(monthlySummaries.userId, candidate.userId));
-    const savedMonths = new Set(saved.map((row) => toMonth(row.month)));
+    // Rows saved with an older version are rebuilt in place, and are not announced again.
+    const savedMonths = new Set(
+      saved
+        .filter((row) => row.version >= MONTHLY_SUMMARY_VERSION)
+        .map((row) => toMonth(row.month)),
+    );
+    const rebuiltMonths = new Set(
+      saved.filter((row) => row.version < MONTHLY_SUMMARY_VERSION).map((row) => toMonth(row.month)),
+    );
 
     const { pairs, snapshots, wears } = await loadUserData(candidate.userId);
     const priceOn = createPriceLookup(snapshots);
@@ -245,13 +289,24 @@ export async function runMonthlySummaries(now = new Date()): Promise<MonthlySumm
       const inserted = await tx
         .insert(monthlySummaries)
         .values(values)
-        .onConflictDoNothing()
+        .onConflictDoUpdate({
+          target: [monthlySummaries.userId, monthlySummaries.month],
+          set: { version: MONTHLY_SUMMARY_VERSION, data: sql`excluded.data` },
+          // A row saved by a concurrent run with the current version is left alone.
+          setWhere: sql`${monthlySummaries.version} < ${MONTHLY_SUMMARY_VERSION}`,
+        })
         .returning({ month: monthlySummaries.month });
 
       result.users += 1;
       result.summaries += inserted.length;
 
-      if (candidate.notify && inserted.some((row) => toMonth(row.month) === lastMonth)) {
+      if (
+        candidate.notify &&
+        inserted.some((row) => {
+          const rowMonth = toMonth(row.month);
+          return rowMonth === lastMonth && !rebuiltMonths.has(rowMonth);
+        })
+      ) {
         await tx.insert(notifications).values({
           userId: candidate.userId,
           type: 'monthly_summary',

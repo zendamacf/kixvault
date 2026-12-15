@@ -2813,6 +2813,28 @@ describe.skipIf(!testDatabaseUrl)('API integration', () => {
       expect(await runSummaries()).toEqual({ users: 0, summaries: 0, notifications: 0 });
     });
 
+    test('rebuilds summaries saved with an older version without notifying again', async () => {
+      const { cookie, userId } = await seedCollection();
+      await runSummaries();
+      await withDb((db) =>
+        db
+          .update(monthlySummaries)
+          .set({ version: 1, data: { marketValue: { end: null }, bogus: true } })
+          .where(eq(monthlySummaries.userId, userId)),
+      );
+      await withDb((db) => db.delete(notifications).where(eq(notifications.userId, userId)));
+
+      expect(await runSummaries()).toEqual({ users: 1, summaries: 4, notifications: 0 });
+
+      const october = await getSummary(cookie, '2026-10');
+      expect(october.status).toBe(200);
+      const body = (await october.json()) as { summary: { dailyWears: number[] } };
+      expect(body.summary.dailyWears).toHaveLength(31);
+      expect(body.summary.dailyWears.slice(9, 12)).toEqual([1, 1, 1]);
+
+      expect(await runSummaries()).toEqual({ users: 0, summaries: 0, notifications: 0 });
+    });
+
     test('saves summaries without a notification when the setting is off', async () => {
       const { cookie, userId } = await seedCollection();
       await app.request('/api/settings', {

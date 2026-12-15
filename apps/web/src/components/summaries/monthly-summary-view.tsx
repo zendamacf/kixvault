@@ -1,26 +1,27 @@
 import type { MonthlySummaryPair, MonthlySummaryResponse } from '@kixvault/shared';
 import { Link } from '@tanstack/react-router';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Minus, Plus } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
+import { MostWornList } from '@/components/analytics/most-worn-list';
+import { BackLink } from '@/components/layout/back-link';
 import { SneakerThumbnail } from '@/components/sneakers/sneaker-thumbnail';
-import { formatSummaryMonth } from '@/lib/summaries';
-import { cn, formatCurrency, formatGainLoss } from '@/lib/utils';
-
-const PLINTH = 'rounded-2xl bg-card p-5 ring-1 ring-border sm:p-6';
-
-function gainLossClass(value: number | null) {
-  if (value == null || value === 0) return 'text-muted-foreground';
-  return value > 0 ? 'text-gain' : 'text-loss';
-}
+import { DailyWearsChart } from '@/components/summaries/daily-wears-chart';
+import { ValueBridge } from '@/components/summaries/value-bridge';
+import { ChartCard } from '@/components/ui/chart-card';
+import { StatTile } from '@/components/ui/stat-tile';
+import { formatSummaryMonth, gainLossClass } from '@/lib/summaries';
+import { cn, formatCurrency, formatGainLoss, formatPercent } from '@/lib/utils';
 
 /** Links to the pair page, or plain content when the pair was deleted. */
 function PairLink({
   pair,
+  month,
   className,
   children,
 }: {
   pair: MonthlySummaryPair;
+  month: string;
   className?: string;
   children: ReactNode;
 }) {
@@ -32,6 +33,7 @@ function PairLink({
     <Link
       to="/sneakers/$sneakerId"
       params={{ sneakerId: pair.sneakerId }}
+      search={{ from: 'summaries', month }}
       className={cn(
         className,
         'outline-none transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring',
@@ -68,33 +70,37 @@ function MonthNav({ month, direction }: { month: string | null; direction: 'prev
   );
 }
 
-function ValueRow({
-  label,
-  value,
-  className,
+function PairGrid({
+  title,
+  icon: Icon,
+  pairs,
+  month,
 }: {
-  label: string;
-  value: string;
-  className?: string;
+  title: string;
+  icon: typeof Plus;
+  pairs: MonthlySummaryPair[];
+  month: string;
 }) {
-  return (
-    <div className="flex items-baseline justify-between gap-4 border-t border-border py-3 text-sm first:border-t-0">
-      <dt className="text-muted-foreground">{label}</dt>
-      <dd className={cn('font-heading text-lg font-semibold tabular-nums', className)}>{value}</dd>
-    </div>
-  );
-}
-
-function PairGrid({ title, pairs }: { title: string; pairs: MonthlySummaryPair[] }) {
   if (pairs.length === 0) return null;
 
   return (
-    <section className={cn(PLINTH, 'space-y-4')}>
-      <h2 className="font-heading text-2xl font-semibold tracking-tight">{title}</h2>
-      <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+    <ChartCard
+      title={
+        <>
+          <Icon className="mr-2 inline size-4 align-[-0.125em] text-muted-foreground" aria-hidden />
+          {title}
+        </>
+      }
+    >
+      {/* Three across when the card is full width, two when it shares the row. */}
+      <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-2">
         {pairs.map((pair) => (
           <li key={pair.sneakerId}>
-            <PairLink pair={pair} className="flex h-full flex-col gap-2 rounded-xl p-2">
+            <PairLink
+              pair={pair}
+              month={month}
+              className="flex h-full flex-col gap-2 rounded-xl p-2"
+            >
               <SneakerThumbnail
                 imageUrl={pair.imageUrl}
                 alt=""
@@ -105,7 +111,7 @@ function PairGrid({ title, pairs }: { title: string; pairs: MonthlySummaryPair[]
           </li>
         ))}
       </ul>
-    </section>
+    </ChartCard>
   );
 }
 
@@ -114,11 +120,17 @@ export function MonthlySummaryView({ data }: { data: MonthlySummaryResponse }) {
   const { t } = useTranslation();
   const { summary } = data;
   const { marketValue } = summary;
-  const maxWears = Math.max(...summary.mostWorn.map((pair) => pair.count), 1);
+  const hasMoves = summary.added.length > 0 || summary.retired.length > 0;
+  // Summaries saved before the bridge and the daily wears were stored have neither, until the
+  // job rebuilds them.
+  const hasDetails = summary.dailyWears.length > 0;
+  const hasValue = marketValue.start !== null || marketValue.end !== null;
+  const { heldChangeFraction } = marketValue;
 
   return (
-    <div className="mx-auto max-w-5xl space-y-8">
+    <div className="mx-auto max-w-5xl space-y-6">
       <header className="space-y-4">
+        <BackLink to="/">{t('common.backToCollection')}</BackLink>
         <nav
           aria-label={t('summaries.navLabel')}
           className="-mx-3 flex items-center justify-between gap-4"
@@ -130,121 +142,101 @@ export function MonthlySummaryView({ data }: { data: MonthlySummaryResponse }) {
           <p className="text-sm font-medium tracking-wide text-muted-foreground uppercase">
             {t('summaries.eyebrow')}
           </p>
-          <h1 className="font-heading text-5xl font-semibold tracking-tight sm:text-6xl">
+          <h1 className="font-heading text-4xl font-semibold tracking-tight">
             {formatSummaryMonth(data.month)}
           </h1>
         </div>
       </header>
 
-      <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
-        {[
-          {
-            label: t('summaries.stats.value'),
-            value: formatCurrency(marketValue.end),
-            className: undefined,
-          },
-          {
-            label: t('summaries.stats.priceChange'),
-            value: formatGainLoss(marketValue.heldChange),
-            className: gainLossClass(marketValue.heldChange),
-          },
-          { label: t('summaries.stats.wears'), value: String(summary.wears), className: undefined },
-          {
-            label: t('summaries.stats.pairsWorn'),
-            value: String(summary.pairsWorn),
-            className: undefined,
-          },
-        ].map((stat) => (
-          <div key={stat.label} className={cn(PLINTH, 'space-y-1')}>
-            <p className="text-sm text-muted-foreground">{stat.label}</p>
-            <p
-              className={cn(
-                'font-heading text-3xl font-semibold tracking-tight tabular-nums sm:text-4xl',
-                stat.className,
-              )}
-            >
-              {stat.value}
-            </p>
-          </div>
-        ))}
+      <div className="grid grid-cols-2 gap-4 lg:grid-cols-[2fr_1fr_1fr_1fr]">
+        <StatTile
+          hero
+          className="col-span-2 lg:col-span-1"
+          label={t('summaries.stats.value')}
+          value={formatCurrency(marketValue.end)}
+        >
+          <p>{t('summaries.stats.valueNote')}</p>
+        </StatTile>
+        <StatTile
+          label={t('summaries.stats.priceChange')}
+          value={formatGainLoss(marketValue.heldChange)}
+          valueClassName={gainLossClass(marketValue.heldChange)}
+        >
+          <p>
+            {heldChangeFraction !== null
+              ? t('summaries.stats.priceChangePercent', {
+                  percent: formatPercent(heldChangeFraction, {
+                    maximumFractionDigits: 1,
+                    signDisplay: 'exceptZero',
+                  }),
+                })
+              : t('summaries.stats.priceChangeNote')}
+          </p>
+        </StatTile>
+        <StatTile label={t('summaries.stats.wears')} value={String(summary.wears)}>
+          {summary.previousWears !== null ? (
+            <p>{t('summaries.stats.wearsLastMonth', { count: summary.previousWears })}</p>
+          ) : null}
+        </StatTile>
+        <StatTile label={t('summaries.stats.pairsWorn')} value={String(summary.pairsWorn)}>
+          {summary.pairsInVault > 0 ? (
+            <p>{t('summaries.stats.pairsOf', { count: summary.pairsInVault })}</p>
+          ) : null}
+        </StatTile>
       </div>
 
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
-        <section className={cn(PLINTH, 'space-y-2')}>
-          <div className="space-y-1">
-            <h2 className="font-heading text-2xl font-semibold tracking-tight">
-              {t('summaries.value.title')}
-            </h2>
-            <p className="text-sm text-muted-foreground">{t('summaries.value.description')}</p>
-          </div>
-          <dl>
-            <ValueRow
-              label={t('summaries.value.priceChange')}
-              value={formatGainLoss(marketValue.heldChange)}
-              className={gainLossClass(marketValue.heldChange)}
-            />
-            <ValueRow
-              label={t('summaries.value.added', { count: summary.added.length })}
-              value={formatCurrency(marketValue.addedValue)}
-            />
-            <ValueRow
-              label={t('summaries.value.retired', { count: summary.retired.length })}
-              value={formatCurrency(marketValue.retiredValue)}
-            />
-            <ValueRow label={t('summaries.value.end')} value={formatCurrency(marketValue.end)} />
-          </dl>
-        </section>
+      <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
+        {hasDetails && hasValue ? (
+          <ChartCard
+            title={t('summaries.bridge.title')}
+            description={t('summaries.bridge.description')}
+          >
+            <ValueBridge marketValue={marketValue} />
+          </ChartCard>
+        ) : null}
 
-        <section className={cn(PLINTH, 'space-y-4')}>
-          <h2 className="font-heading text-2xl font-semibold tracking-tight">
-            {t('summaries.mostWorn.title')}
-          </h2>
-          {summary.mostWorn.length === 0 ? (
-            <p className="text-sm text-muted-foreground">{t('summaries.mostWorn.empty')}</p>
-          ) : (
-            <ol className="space-y-1">
-              {summary.mostWorn.map((pair, index) => (
-                <li key={pair.sneakerId}>
-                  <PairLink pair={pair} className="flex items-center gap-3 rounded-xl p-2">
-                    <span className="w-5 shrink-0 text-right text-sm text-muted-foreground tabular-nums">
-                      {index + 1}
-                    </span>
-                    <SneakerThumbnail
-                      imageUrl={pair.imageUrl}
-                      alt=""
-                      className="size-12 shrink-0 rounded-lg bg-background p-1"
-                    />
-                    <span className="min-w-0 flex-1 space-y-1.5">
-                      <span className="flex items-baseline justify-between gap-3 text-sm">
-                        <span className="truncate font-medium">{pair.label}</span>
-                        <span className="shrink-0 text-muted-foreground tabular-nums">
-                          {t('common.wearCount', { count: pair.count })}
-                        </span>
-                      </span>
-                      <span className="block h-1.5 rounded-full bg-muted" aria-hidden>
-                        <span
-                          className="block h-full rounded-full bg-chart-5"
-                          style={{ width: `${(pair.count / maxWears) * 100}%` }}
-                        />
-                      </span>
-                    </span>
-                  </PairLink>
-                </li>
-              ))}
-            </ol>
-          )}
-        </section>
+        <ChartCard
+          className={hasDetails && hasValue ? undefined : 'lg:col-span-2'}
+          title={t('summaries.mostWorn.title')}
+          description={t('summaries.mostWorn.description')}
+          emptyMessage={t('summaries.mostWorn.empty')}
+          isEmpty={summary.mostWorn.length === 0}
+        >
+          <MostWornList
+            source={{ from: 'summaries', month: data.month }}
+            entries={summary.mostWorn.map((pair) => ({
+              sneakerId: pair.sneakerId,
+              name: pair.label,
+              count: pair.count,
+              imageUrl: pair.imageUrl,
+              available: pair.available,
+            }))}
+          />
+        </ChartCard>
       </div>
 
-      {summary.added.length > 0 || summary.retired.length > 0 ? (
+      {hasDetails && summary.wears > 0 ? (
+        <ChartCard
+          title={t('summaries.dailyWears.title')}
+          description={t('summaries.dailyWears.description')}
+        >
+          <DailyWearsChart month={data.month} counts={summary.dailyWears} />
+        </ChartCard>
+      ) : null}
+
+      {hasMoves ? (
         <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
           <PairGrid
             title={t('summaries.added', { count: summary.added.length })}
+            icon={Plus}
             pairs={summary.added}
+            month={data.month}
           />
           <PairGrid
             title={t('summaries.retired', { count: summary.retired.length })}
+            icon={Minus}
             pairs={summary.retired}
+            month={data.month}
           />
         </div>
       ) : null}

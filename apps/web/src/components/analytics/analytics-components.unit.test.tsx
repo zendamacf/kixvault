@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, test } from 'bun:test';
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { ChartCard } from '@/components/ui/chart-card';
 import { AuthenticityChart } from './authenticity-chart';
-import { ChartCard } from './chart-card';
 import { ConditionChart } from './condition-chart';
 import { GrailListCostChart } from './grail-list-cost-chart';
 import { MostWornList } from './most-worn-list';
