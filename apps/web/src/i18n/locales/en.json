@@ -381,10 +381,9 @@
     },
     "grailCost": {
       "title": "Grail list cost",
-      "description": "What buying every grail on your list would cost, week by week.",
+      "description": "What buying every grail on your list would cost, week by week. For grails without a size, the band runs from the cheapest to the priciest size.",
       "confirmed": "Grails with a size",
       "range": "All grails",
-      "rangeLegend": "All grails, from cheapest to priciest size for grails without one",
       "empty": "This appears once market prices are recorded for your grails.",
       "footnote": "Based on {{tracked}} of {{total}} grails. Grails without catalog pricing are left out."
     },
@@ -403,7 +402,6 @@
       "title": "Cost per wear",
       "description": "What each pair has cost you per wear, for pairs with a price.",
       "empty": "Add a purchase price and log a wear to see this.",
-      "average": "Average across pairs: {{value}}",
       "best": "Best value",
       "worst": "Highest cost"
     },

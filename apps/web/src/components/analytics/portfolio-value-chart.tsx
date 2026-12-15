@@ -1,14 +1,10 @@
 import type { PortfolioEvent, PortfolioEventPair, PortfolioValuePoint } from '@kixvault/shared';
 import { useTranslation } from 'react-i18next';
-import { Area, ReferenceLine } from 'recharts';
+import { Area, ReferenceDot } from 'recharts';
 import type { ChartConfig } from '@/components/ui/chart';
 import { cn, formatCurrency, formatDate } from '@/lib/utils';
 import { ChartViews } from './chart-views';
 import { toTime, ValueOverTimeChart } from './value-over-time-chart';
-
-// Neutral colors, so the markers stand apart from the value line in every colorway.
-const ADDED_COLOR = 'var(--foreground)';
-const REMOVED_COLOR = 'var(--muted-foreground)';
 
 type ChartPoint = PortfolioValuePoint & {
   added: PortfolioEventPair[];
@@ -89,30 +85,55 @@ function describeChanges(point: ChartPoint, labels: { added: string; removed: st
     .join('; ');
 }
 
+const DOT_RADIUS = 7;
+
 /**
- * The signs at the top of a marker line, in the same green and red as the tooltip: a plus for
- * pairs added, a minus for pairs removed, both when a date has each.
+ * A dot on the value line where pairs joined or left: green with a plus for added, red with a
+ * minus for removed, side by side when a date has both. The sign inside is what tells them apart
+ * for readers who cannot see the colors, and the same green and red name them in the tooltip.
  */
-function MarkerSigns({
-  viewBox,
-  added,
-  removed,
+function EventDot({
+  cx,
+  cy,
+  signs,
 }: {
-  viewBox?: { x?: number; y?: number };
-  added: boolean;
-  removed: boolean;
+  cx?: number;
+  cy?: number;
+  signs: Array<'added' | 'removed'>;
 }) {
+  if (cx === undefined || cy === undefined) return null;
+  const step = DOT_RADIUS * 2 + 2;
+  const first = cx - ((signs.length - 1) * step) / 2;
+
   return (
-    <text
-      x={viewBox?.x}
-      y={(viewBox?.y ?? 0) - 6}
-      textAnchor="middle"
-      fontSize={14}
-      fontWeight={700}
-    >
-      {added ? <tspan fill="var(--gain)">+</tspan> : null}
-      {removed ? <tspan fill="var(--loss)">−</tspan> : null}
-    </text>
+    <g>
+      {signs.map((sign, index) => {
+        const x = first + index * step;
+        return (
+          <g key={sign}>
+            <circle
+              cx={x}
+              cy={cy}
+              r={DOT_RADIUS}
+              fill={sign === 'added' ? 'var(--gain)' : 'var(--loss)'}
+              stroke="var(--card)"
+              strokeWidth={2}
+            />
+            <text
+              x={x}
+              y={cy}
+              textAnchor="middle"
+              dominantBaseline="central"
+              fontSize={11}
+              fontWeight={700}
+              fill="var(--card)"
+            >
+              {sign === 'added' ? '+' : '−'}
+            </text>
+          </g>
+        );
+      })}
+    </g>
   );
 }
 
@@ -149,18 +170,6 @@ export function PortfolioValueChart({
         ) : null
       }
     >
-      {markers.map((point) => (
-        <ReferenceLine
-          key={point.date}
-          x={toTime(point.date)}
-          stroke={point.added.length > 0 ? ADDED_COLOR : REMOVED_COLOR}
-          strokeDasharray={point.added.length > 0 ? '4 4' : '1 4'}
-          strokeLinecap="round"
-          strokeOpacity={0.8}
-          ifOverflow="hidden"
-          label={<MarkerSigns added={point.added.length > 0} removed={point.removed.length > 0} />}
-        />
-      ))}
       <Area
         dataKey="value"
         type="monotone"
@@ -170,6 +179,25 @@ export function PortfolioValueChart({
         strokeWidth={2}
         isAnimationActive={false}
       />
+      {markers.map((point) => (
+        <ReferenceDot
+          key={point.date}
+          x={toTime(point.date)}
+          y={point.value}
+          r={DOT_RADIUS}
+          ifOverflow="visible"
+          shape={(props: { cx?: number; cy?: number }) => (
+            <EventDot
+              cx={props.cx}
+              cy={props.cy}
+              signs={[
+                ...(point.added.length > 0 ? (['added'] as const) : []),
+                ...(point.removed.length > 0 ? (['removed'] as const) : []),
+              ]}
+            />
+          )}
+        />
+      ))}
     </ValueOverTimeChart>
   );
 

@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { Bar, BarChart, CartesianGrid, XAxis, YAxis } from 'recharts';
+import { Bar, BarChart, LabelList, XAxis, YAxis } from 'recharts';
 import {
   type ChartConfig,
   ChartContainer,
@@ -28,13 +28,12 @@ export function CountBarChart({ data, caption, labelHeader, color }: CountBarCha
     <ChartContainer
       config={chartConfig}
       className="w-full"
-      style={{ height: Math.max(data.length * 40 + 24, 120) }}
+      style={{ height: Math.max(data.length * 36 + 8, 72) }}
       role="img"
       aria-label={caption}
     >
-      <BarChart data={data} layout="vertical" margin={{ top: 0, right: 8, bottom: 0, left: 0 }}>
-        <CartesianGrid horizontal={false} />
-        <XAxis type="number" allowDecimals={false} tickLine={false} axisLine={false} />
+      <BarChart data={data} layout="vertical" margin={{ top: 0, right: 32, bottom: 0, left: 0 }}>
+        <XAxis type="number" hide />
         <YAxis
           type="category"
           dataKey="label"
@@ -44,7 +43,21 @@ export function CountBarChart({ data, caption, labelHeader, color }: CountBarCha
           interval={0}
         />
         <ChartTooltip content={<ChartTooltipContent hideLabel />} />
-        <Bar dataKey="count" fill="var(--color-count)" radius={4} isAnimationActive={false} />
+        <Bar
+          dataKey="count"
+          fill="var(--color-count)"
+          barSize={14}
+          radius={[0, 4, 4, 0]}
+          isAnimationActive={false}
+        >
+          <LabelList
+            dataKey="count"
+            position="right"
+            offset={8}
+            fontSize={12}
+            fill="var(--foreground)"
+          />
+        </Bar>
       </BarChart>
     </ChartContainer>
   );

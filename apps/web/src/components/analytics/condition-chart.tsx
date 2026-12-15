@@ -17,7 +17,7 @@ export function ConditionChart({ data }: { data: ConditionBreakdownEntry[] }) {
       key: entry.condition,
       label: formatCondition(entry.condition),
       count: entry.count,
-      color: `color-mix(in oklab, var(--chart-2) ${STRENGTH[entry.condition]}%, var(--card))`,
+      color: `color-mix(in oklab, var(--chart-3) ${STRENGTH[entry.condition]}%, var(--card))`,
     }));
 
   return <SegmentedBar rows={rows} ariaLabel={t('charts.pairsPerCondition')} />;

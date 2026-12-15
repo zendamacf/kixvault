@@ -164,10 +164,10 @@
   --gain: hsl(150 60% 60%);
   --loss: hsl(0 84% 68%);
   --chart-1: hsl(16 100% 58%);
-  --chart-2: hsl(194 80% 58%);
-  --chart-3: hsl(145 60% 58%);
-  --chart-4: hsl(38 92% 58%);
-  --chart-5: hsl(270 70% 72%);
+  --chart-2: hsl(193 79% 46%);
+  --chart-3: hsl(148 60% 45%);
+  --chart-4: hsl(41 95% 42%);
+  --chart-5: hsl(270 65% 70%);
   --radius: 0.625rem;
   --chrome: hsl(220 14% 8%);
   --chrome-foreground: hsl(60 14% 96%);

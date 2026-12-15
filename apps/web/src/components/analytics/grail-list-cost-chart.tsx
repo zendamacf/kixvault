@@ -1,17 +1,38 @@
 import type { GrailListCostPoint } from '@kixvault/shared';
 import { useTranslation } from 'react-i18next';
-import { Line } from 'recharts';
+import { Line, ReferenceDot } from 'recharts';
 import type { ChartConfig } from '@/components/ui/chart';
-import { RANGE_LINE_DASH } from '@/lib/pricing';
 import { formatCurrency, formatDate } from '@/lib/utils';
 import { ChartViews } from './chart-views';
 import { rangeBandSeries, withRange } from './range-band';
-import { ValueOverTimeChart } from './value-over-time-chart';
+import { toTime, ValueOverTimeChart } from './value-over-time-chart';
+
+/** A line's name, set just above its last point and ending at it, so no legend is needed. */
+function EndLabel({
+  viewBox,
+  text,
+}: {
+  viewBox?: { x?: number; y?: number; width?: number };
+  text: string;
+}) {
+  return (
+    <text
+      x={(viewBox?.x ?? 0) + (viewBox?.width ?? 0) / 2}
+      y={(viewBox?.y ?? 0) - 6}
+      textAnchor="end"
+      fontSize={12}
+      fill="var(--muted-foreground)"
+    >
+      {text}
+    </text>
+  );
+}
 
 /**
  * What buying every grail on the list would have cost, over time. A solid line shows the
- * confirmed total (grails with a size); dashed lines show the total with every grail without
- * a size in its cheapest or priciest size. Lines with nothing to add are not drawn.
+ * confirmed total (grails with a size); a band shows the total with every grail without a size
+ * in its cheapest or priciest size. Lines with nothing to add are not drawn, and each line is
+ * named at its last point.
  */
 export function GrailListCostChart({ data }: { data: GrailListCostPoint[] }) {
   const { t } = useTranslation();
@@ -21,58 +42,78 @@ export function GrailListCostChart({ data }: { data: GrailListCostPoint[] }) {
     range: { label: t('charts.grailListCost'), color: 'var(--chart-2)' },
   } satisfies ChartConfig;
 
+  const last = data.at(-1);
+  const lastConfirmed = [...data].reverse().find((point) => point.confirmed !== null);
+
   const chart = (
-    <div className="space-y-3">
-      <ValueOverTimeChart
-        data={withRange(data)}
-        config={config}
-        ariaLabel={t('charts.grailListCostOverTime')}
-        tooltipRows={(point) => [
-          ...(point.confirmed !== null
-            ? [
-                {
-                  label: t('analytics.grailCost.confirmed'),
-                  value: formatCurrency(point.confirmed),
-                },
-              ]
-            : []),
-          ...(hasRange
-            ? [
-                {
-                  label: t('analytics.grailCost.range'),
-                  value: t('wishlist.card.priceRange', {
-                    low: formatCurrency(point.low),
-                    high: formatCurrency(point.high),
-                  }),
-                },
-              ]
-            : []),
-        ]}
-      >
-        {rangeBandSeries({ visible: hasRange })}
-        {hasConfirmed ? (
-          <Line
-            dataKey="confirmed"
-            type="monotone"
-            stroke="var(--color-range)"
-            strokeWidth={2}
-            dot={false}
-            tooltipType="none"
-            isAnimationActive={false}
-          />
-        ) : null}
-      </ValueOverTimeChart>
-      {hasConfirmed && hasRange ? (
-        <ul className="flex flex-wrap gap-x-5 gap-y-1 text-xs text-muted-foreground">
-          <LegendItem label={t('analytics.grailCost.confirmed')} />
-          <LegendItem label={t('analytics.grailCost.rangeLegend')} dashed />
-        </ul>
+    <ValueOverTimeChart
+      data={withRange(data)}
+      config={config}
+      ariaLabel={t('charts.grailListCostOverTime')}
+      tooltipRows={(point) => [
+        ...(point.confirmed !== null
+          ? [
+              {
+                label: t('analytics.grailCost.confirmed'),
+                value: formatCurrency(point.confirmed),
+              },
+            ]
+          : []),
+        ...(hasRange
+          ? [
+              {
+                label: t('analytics.grailCost.range'),
+                value: t('wishlist.card.priceRange', {
+                  low: formatCurrency(point.low),
+                  high: formatCurrency(point.high),
+                }),
+              },
+            ]
+          : []),
+      ]}
+    >
+      {rangeBandSeries({ visible: hasRange })}
+      {hasConfirmed ? (
+        <Line
+          dataKey="confirmed"
+          type="monotone"
+          stroke="var(--color-range)"
+          strokeWidth={2}
+          dot={false}
+          tooltipType="none"
+          isAnimationActive={false}
+        />
       ) : null}
-    </div>
+      {hasConfirmed && hasRange && last && lastConfirmed ? (
+        <ReferenceDot
+          key="confirmed-end"
+          x={toTime(lastConfirmed.date)}
+          y={lastConfirmed.confirmed ?? 0}
+          r={3}
+          fill="var(--chart-2)"
+          stroke="var(--card)"
+          strokeWidth={2}
+          label={<EndLabel text={t('analytics.grailCost.confirmed')} />}
+        />
+      ) : null}
+      {hasConfirmed && hasRange && last ? (
+        <ReferenceDot
+          key="range-end"
+          x={toTime(last.date)}
+          y={last.high}
+          r={3}
+          fill="var(--chart-2)"
+          stroke="var(--card)"
+          strokeWidth={2}
+          label={<EndLabel text={t('analytics.grailCost.range')} />}
+        />
+      ) : null}
+    </ValueOverTimeChart>
   );
 
   return (
     <ChartViews
+      chart={chart}
       caption={t('charts.grailListCostOverTime')}
       columns={[
         t('charts.date'),
@@ -93,26 +134,6 @@ export function GrailListCostChart({ data }: { data: GrailListCostPoint[] }) {
             ]
           : []),
       ])}
-      chart={chart}
     />
-  );
-}
-
-function LegendItem({ label, dashed = false }: { label: string; dashed?: boolean }) {
-  return (
-    <li className="flex items-center gap-2">
-      <svg width="20" height="6" aria-hidden="true">
-        <line
-          x1="0"
-          x2="20"
-          y1="3"
-          y2="3"
-          stroke="var(--chart-2)"
-          strokeWidth={dashed ? 1.5 : 2}
-          strokeDasharray={dashed ? RANGE_LINE_DASH : undefined}
-        />
-      </svg>
-      {label}
-    </li>
   );
 }

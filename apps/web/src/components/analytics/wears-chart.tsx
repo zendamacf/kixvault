@@ -1,6 +1,6 @@
 import type { WearsByMonthPoint } from '@kixvault/shared';
 import { useTranslation } from 'react-i18next';
-import { Bar, BarChart, CartesianGrid, XAxis, YAxis } from 'recharts';
+import { Bar, BarChart, CartesianGrid, LabelList, XAxis, YAxis } from 'recharts';
 import {
   type ChartConfig,
   ChartContainer,
@@ -14,7 +14,7 @@ import { ChartViews } from './chart-views';
 export function WearsChart({ data }: { data: WearsByMonthPoint[] }) {
   const { t } = useTranslation();
   const chartConfig = {
-    count: { label: t('charts.wears'), color: 'var(--chart-2)' },
+    count: { label: t('charts.wears'), color: 'var(--chart-5)' },
   } satisfies ChartConfig;
 
   const chart = (
@@ -41,7 +41,22 @@ export function WearsChart({ data }: { data: WearsByMonthPoint[] }) {
             />
           }
         />
-        <Bar dataKey="count" fill="var(--color-count)" radius={4} isAnimationActive={false} />
+        <Bar
+          dataKey="count"
+          fill="var(--color-count)"
+          barSize={16}
+          radius={[4, 4, 0, 0]}
+          isAnimationActive={false}
+        >
+          <LabelList
+            dataKey="count"
+            position="top"
+            offset={6}
+            fontSize={12}
+            fill="var(--foreground)"
+            formatter={(value) => (Number(value) > 0 ? String(value) : '')}
+          />
+        </Bar>
       </BarChart>
     </ChartContainer>
   );

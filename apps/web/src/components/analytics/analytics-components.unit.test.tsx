@@ -52,7 +52,7 @@ describe('ChartCard', () => {
 });
 
 describe('value over time charts', () => {
-  test('renders the grail list cost chart with a legend for the confirmed and range lines', () => {
+  test('renders the grail list cost chart with its label and no legend', () => {
     render(
       <GrailListCostChart
         data={[
@@ -60,17 +60,6 @@ describe('value over time charts', () => {
           { date: '2026-07-08', confirmed: 195, low: 320, high: 450 },
         ]}
       />,
-    );
-
-    expect(screen.getByRole('img', { name: 'Grail list cost over time' })).toBeTruthy();
-    const legend = within(screen.getByRole('list'));
-    expect(legend.getByText('Grails with a size')).toBeTruthy();
-    expect(legend.getByText(/All grails, from cheapest to priciest/)).toBeTruthy();
-  });
-
-  test('leaves out the legend when every grail has a size', () => {
-    render(
-      <GrailListCostChart data={[{ date: '2026-07-01', confirmed: 190, low: 190, high: 190 }]} />,
     );
 
     expect(screen.getByRole('img', { name: 'Grail list cost over time' })).toBeTruthy();

@@ -9,7 +9,7 @@ export function AuthenticityChart({ data }: { data: AuthenticityBreakdown }) {
       key: 'authentic',
       label: t('analytics.byAuthenticity.authentic'),
       count: data.authentic,
-      color: 'var(--chart-2)',
+      color: 'var(--chart-3)',
     },
     {
       key: 'replica',
