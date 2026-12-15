@@ -16,6 +16,10 @@ const analytics = {
     { date: '2026-11-20', type: 'added', pairs: [{}, {}] },
     { date: '2026-12-05', type: 'removed', pairs: [{}] },
   ],
+  brands: [
+    { label: 'Nike', count: 3 },
+    { label: 'Jordan', count: 2 },
+  ],
   totalPairs: 5,
   trackedPairs: 4,
   wearsByMonth: [
@@ -48,6 +52,18 @@ describe('KpiRow', () => {
     expect(screen.getByText('2')).toBeTruthy();
     expect(screen.getByText('6 last month')).toBeTruthy();
     expect(screen.getByText('$42.50')).toBeTruthy();
+  });
+
+  test('names the brand with the most pairs next to the brand mix', () => {
+    render(<KpiRow analytics={analytics} />);
+
+    expect(screen.getByText('Most pairs: Nike (3)')).toBeTruthy();
+  });
+
+  test('leaves out the brand line when there are no brands', () => {
+    render(<KpiRow analytics={{ ...analytics, brands: [] }} />);
+
+    expect(screen.queryByText(/^Most pairs:/)).toBeNull();
   });
 
   test('shows dashes instead of numbers it does not have', () => {

@@ -46,7 +46,7 @@ function HistoryPage() {
   const restoringId = restore.isPending ? restore.variables?.sneakerId : undefined;
 
   return (
-    <div className="space-y-10">
+    <div className="space-y-6">
       <h1 className="sr-only">{t('history.pageTitle')}</h1>
 
       {isLoading ? (
@@ -77,35 +77,43 @@ function HistoryPage() {
 
       {retired.length > 0 ? (
         <section className="space-y-4" aria-label={t('history.listLabel')}>
-          {presentTypes.length > 1 ? (
-            <fieldset className="-mx-4 flex min-w-0 gap-1.5 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 sm:pb-0">
-              <legend className="sr-only">{t('history.filterLegend')}</legend>
-              {chips.map((chip) => {
-                const active = type === chip.value;
+          <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+            {presentTypes.length > 1 ? (
+              <fieldset className="-mx-4 flex min-w-0 gap-1.5 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 sm:pb-0">
+                <legend className="sr-only">{t('history.filterLegend')}</legend>
+                {chips.map((chip) => {
+                  const active = type === chip.value;
 
-                return (
-                  <button
-                    key={chip.value || 'all'}
-                    type="button"
-                    aria-pressed={active}
-                    onClick={() => setType(chip.value)}
-                    className={cn(
-                      'h-9 shrink-0 rounded-full border px-3.5 text-sm font-medium transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50',
-                      active
-                        ? 'border-foreground bg-foreground text-background'
-                        : 'border-input bg-card text-foreground hover:bg-muted',
-                    )}
-                  >
-                    {chip.label}
-                  </button>
-                );
-              })}
-            </fieldset>
-          ) : null}
+                  return (
+                    <button
+                      key={chip.value || 'all'}
+                      type="button"
+                      aria-pressed={active}
+                      onClick={() => setType(chip.value)}
+                      className={cn(
+                        'h-9 shrink-0 rounded-full border px-3.5 text-sm font-medium transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50',
+                        active
+                          ? 'border-foreground bg-foreground text-background'
+                          : 'border-input bg-card text-foreground hover:bg-muted',
+                      )}
+                    >
+                      {chip.label}
+                    </button>
+                  );
+                })}
+              </fieldset>
+            ) : null}
 
-          <p className="min-h-5 text-sm text-muted-foreground" aria-live="polite">
-            {t('common.pairCount', { count: visible.length })}
-          </p>
+            <p
+              className={cn(
+                'min-h-5 text-sm text-muted-foreground tabular-nums',
+                presentTypes.length > 1 && 'ml-auto',
+              )}
+              aria-live="polite"
+            >
+              {t('common.pairCount', { count: visible.length })}
+            </p>
+          </div>
 
           {visible.length === 0 ? (
             <EmptyState

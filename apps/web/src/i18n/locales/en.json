@@ -489,6 +489,7 @@
       "change30": "in 30 days, with pairs coming and going",
       "pairs": "Pairs",
       "pairsPriced": "{{tracked}} with market prices",
+      "topBrand": "Most pairs: {{brand}} ({{count}})",
       "wearsThisMonth": "Wears this month",
       "wearsLastMonth": "{{count}} last month",
       "costPerWear": "Average cost per wear",
