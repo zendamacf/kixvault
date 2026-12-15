@@ -1,5 +1,25 @@
 # @kixvault/web
 
+## 0.14.0
+
+### Minor Changes
+
+- 7cc5032: Open the Analytics page with the collection's current value, its 30-day change and a few headline numbers, and add a time range (30 days, 90 days, 1 year, all time) for the value, grail and wears charts.
+- 7cc5032: Redraw the Analytics charts. Pairs added and removed are marked on the collection value chart, condition and authenticity are single bars instead of donuts, brands and sizes are thinner ranked bars, and the wears chart shows a total until wears span three months.
+- 7cc5032: Add a Chart/Table toggle to the Analytics charts so every chart has a text alternative.
+- 7cc5032: Lead the Analytics realized gains card with the amount, and link to add a missing purchase price.
+- ffa94bb: Give the collection and grails pages one shared layout. Grails gain search, a priority filter, sorting and a list view, and their cards show the release date of upcoming pairs instead of notes. The collection toolbar is reorganized with a result count, and "no matches" states are more compact.
+- 1723f48: Bring the monthly summary in line with the analytics page. It uses the same cards, stat tiles and most worn list (with thumbnails), no longer repeats the value figures in a second card, shows what the added and retired pairs were worth, and links back to the collection. Pair pages opened from a summary link back to that month.
+- 1723f48: Add detail to the monthly summary. A "How value moved" card walks from the value at the start of the month to the value at its end, the price change tile shows a percentage, the wears and pairs worn tiles compare with last month and with the pairs you had, and a chart shows wears by day. Summaries saved before this are rebuilt by the next summary job run, without a new notification.
+- f5f5805: Mark the collection value chart with dashed lines where pairs were added or removed, and name them in the tooltip.
+- 6cc50f8: Redesign the Wears calendar. Days are separate tiles, with worn days raised and tinted in your colorway, and a summary above the calendar shows the month's wears, pairs and most worn pair. The day dialog has larger images and an "Add a pair" button that is highlighted when the day is empty.
+- 6cc50f8: Show the Wears page as a list of days on phones, with larger sneaker images. The Today button also scrolls to today.
+
+### Patch Changes
+
+- 7cc5032: Re-step chart colors in every dark colorway so they are easier to read and tell apart, and make chart axis labels legible in dark mode.
+- 6cc50f8: Animate a newly logged wear into its day on the Wears page. The animation is off when you prefer reduced motion.
+
 ## 0.13.0
 
 ### Minor Changes
