@@ -107,4 +107,27 @@ describe('WearCalendar', () => {
     const day = screen.getByRole('button', { name: /January 15, 0 wears/ }) as HTMLButtonElement;
     expect(day.disabled).toBe(true);
   });
+
+  test('Today scrolls to today on the phone list', () => {
+    const scrollIntoView = mock(() => {});
+    const originalMatchMedia = window.matchMedia;
+    const originalScroll = Element.prototype.scrollIntoView;
+    window.matchMedia = (() => ({
+      matches: false,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    })) as unknown as typeof window.matchMedia;
+    Element.prototype.scrollIntoView = scrollIntoView;
+
+    try {
+      const now = new Date();
+      renderCalendar([], { year: now.getFullYear(), month: now.getMonth() });
+      fireEvent.click(screen.getByRole('button', { name: 'Today' }));
+
+      expect(scrollIntoView).toHaveBeenCalledTimes(1);
+    } finally {
+      window.matchMedia = originalMatchMedia;
+      Element.prototype.scrollIntoView = originalScroll;
+    }
+  });
 });

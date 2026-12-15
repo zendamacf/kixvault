@@ -1,6 +1,6 @@
 import { Link } from '@tanstack/react-router';
 import { ChevronLeft, ChevronRight, Plus, Trash2 } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { SneakerThumbnail } from '@/components/sneakers/sneaker-thumbnail';
 import { Button } from '@/components/ui/button';
@@ -11,18 +11,21 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
+import { useMediaQuery } from '@/lib/use-media-query';
 import { cn } from '@/lib/utils';
 import { useRemoveWear } from '@/lib/wear-actions';
 import {
   buildMonthGrid,
   type CalendarWear,
+  formatWearDay,
   groupWearsByDay,
   parseIsoDate,
+  summarizeMonth,
   toIsoDate,
+  wearLabel,
 } from '@/lib/wears';
-
-// Wearing two pairs in one day is rare, so the cell is built around one large sneaker.
-const MAX_THUMBNAILS = 2;
+import { WearDayList } from './wear-day-list';
+import { MAX_THUMBNAILS, WORN_SURFACE, wearImageClass } from './wear-styles';
 
 type WearCalendarProps = {
   year: number;
@@ -32,20 +35,41 @@ type WearCalendarProps = {
   onAddWear: (date: string) => void;
 };
 
-function wearLabel(wear: CalendarWear): string {
-  return `${wear.brand} ${wear.model}`;
-}
-
 /** Month grid of worn pairs. Days with wears open a dialog to review or remove them. */
 export function WearCalendar({ year, month, wears, onMonthChange, onAddWear }: WearCalendarProps) {
   const { t } = useTranslation();
   const [selectedDate, setSelectedDate] = useState<string | null>(null);
   const removeWear = useRemoveWear();
+  const isWide = useMediaQuery('(min-width: 40rem)');
+  const listRef = useRef<HTMLDivElement>(null);
+  const [scrollToToday, setScrollToToday] = useState(false);
 
   const weeks = useMemo(() => buildMonthGrid(year, month), [year, month]);
   const wearsByDay = useMemo(() => groupWearsByDay(wears), [wears]);
 
-  const today = toIsoDate(new Date());
+  const now = new Date();
+  const today = toIsoDate(now);
+  const isCurrentMonth = year === now.getFullYear() && month === now.getMonth();
+
+  // The phone list is long, so "Today" also brings today's row into view once the month shows.
+  useEffect(() => {
+    if (!scrollToToday || !isCurrentMonth) {
+      return;
+    }
+
+    setScrollToToday(false);
+
+    if (!isWide) {
+      const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+
+      listRef.current
+        ?.querySelector('[aria-current="date"]')
+        ?.scrollIntoView?.({ block: 'center', behavior: reduceMotion ? 'auto' : 'smooth' });
+    }
+  }, [scrollToToday, isCurrentMonth, isWide]);
+
+  const summary = useMemo(() => summarizeMonth(wears, year, month), [wears, year, month]);
+
   const monthLabel = new Date(year, month, 1).toLocaleDateString(undefined, {
     month: 'long',
     year: 'numeric',
@@ -61,21 +85,14 @@ export function WearCalendar({ year, month, wears, onMonthChange, onAddWear }: W
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between gap-3">
-        <h2 className="font-heading text-2xl font-semibold tracking-tight" aria-live="polite">
-          {monthLabel}
-        </h2>
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
         <div className="flex items-center gap-1">
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => {
-              const now = new Date();
-              onMonthChange(now.getFullYear(), now.getMonth());
-            }}
+          <h2
+            className="mr-2 font-heading text-2xl font-semibold tracking-tight"
+            aria-live="polite"
           >
-            {t('wearCalendar.today')}
-          </Button>
+            {monthLabel}
+          </h2>
           <Button
             variant="outline"
             size="icon"
@@ -93,77 +110,123 @@ export function WearCalendar({ year, month, wears, onMonthChange, onAddWear }: W
             <ChevronRight aria-hidden />
           </Button>
         </div>
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={() => {
+            const current = new Date();
+            setScrollToToday(true);
+            onMonthChange(current.getFullYear(), current.getMonth());
+          }}
+        >
+          {t('wearCalendar.today')}
+        </Button>
       </div>
 
-      <div className="overflow-hidden rounded-2xl bg-card ring-1 ring-border">
-        <div className="grid grid-cols-7 border-b border-border bg-muted/50 text-center text-xs font-medium text-muted-foreground">
-          {weekdays.map((weekday) => (
-            <div key={weekday} className="py-2">
-              {weekday}
-            </div>
-          ))}
-        </div>
+      {summary.wearCount > 0 ? (
+        <p className="flex flex-wrap items-baseline gap-x-5 gap-y-1 font-heading text-lg">
+          <span className="font-semibold">
+            {t('common.wearCount', { count: summary.wearCount })}
+          </span>
+          <span className="font-semibold">
+            {t('common.pairCount', { count: summary.pairCount })}
+          </span>
+          {summary.top && summary.top.count > 1 ? (
+            <span className="text-base text-muted-foreground">
+              {t('wearCalendar.mostWorn', {
+                name: summary.top.name,
+                count: summary.top.count,
+              })}
+            </span>
+          ) : null}
+        </p>
+      ) : (
+        <p className="text-muted-foreground">{t('wearCalendar.emptyMonth')}</p>
+      )}
 
-        <div className="grid grid-cols-7">
-          {weeks.flat().map((day) => {
-            const iso = toIsoDate(day);
-            const dayWears = wearsByDay.get(iso) ?? [];
-            const inMonth = day.getMonth() === month;
-            const isToday = iso === today;
-            const isFuture = iso > today;
-            const visible = dayWears.slice(0, MAX_THUMBNAILS);
-            const extra = dayWears.length - visible.length;
+      {isWide ? (
+        <div>
+          <div className="grid grid-cols-7 gap-1 pb-1.5 text-center text-xs font-medium text-muted-foreground sm:gap-2">
+            {weekdays.map((weekday) => (
+              <div key={weekday}>{weekday}</div>
+            ))}
+          </div>
 
-            return (
-              <button
-                key={iso}
-                type="button"
-                disabled={isFuture}
-                onClick={() => setSelectedDate(iso)}
-                aria-label={t('wearCalendar.dayLabel', {
-                  date: day.toLocaleDateString(undefined, {
-                    weekday: 'long',
-                    month: 'long',
-                    day: 'numeric',
-                  }),
-                  wears: t('common.wearCount', { count: dayWears.length }),
-                })}
-                className={cn(
-                  'relative flex min-h-20 flex-col border-r border-b border-border p-1 text-left outline-none transition-colors last:border-r-0 focus-visible:z-10 focus-visible:ring-2 focus-visible:ring-ring sm:min-h-28 sm:p-1.5',
-                  'hover:bg-muted/60 disabled:cursor-default disabled:opacity-40 disabled:hover:bg-transparent',
-                  !inMonth && 'bg-muted/30 text-muted-foreground',
-                )}
-              >
-                <span
+          <div className="grid grid-cols-7 gap-1 sm:gap-2">
+            {weeks.flat().map((day) => {
+              const iso = toIsoDate(day);
+              const dayWears = wearsByDay.get(iso) ?? [];
+              const inMonth = day.getMonth() === month;
+              const isToday = iso === today;
+              const isFuture = iso > today;
+              const visible = dayWears.slice(0, MAX_THUMBNAILS);
+              const extra = dayWears.length - visible.length;
+              const worn = dayWears.length > 0;
+
+              return (
+                <button
+                  key={iso}
+                  type="button"
+                  disabled={isFuture}
+                  aria-current={isToday ? 'date' : undefined}
+                  onClick={() => setSelectedDate(iso)}
+                  aria-label={t('wearCalendar.dayLabel', {
+                    date: formatWearDay(day),
+                    wears: t('common.wearCount', { count: dayWears.length }),
+                  })}
                   className={cn(
-                    'relative z-10 inline-flex size-5 items-center justify-center rounded-full text-xs font-medium sm:size-6',
-                    isToday && 'bg-primary text-primary-foreground',
+                    'relative flex min-h-16 flex-col rounded-xl p-0.5 text-left outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring sm:min-h-28 sm:p-1.5',
+                    worn
+                      ? `${WORN_SURFACE} hover:ring-foreground/40`
+                      : 'bg-muted/40 hover:bg-muted/70',
+                    isFuture &&
+                      'cursor-default border border-dashed border-border bg-transparent hover:bg-transparent',
+                    !inMonth && 'opacity-50',
+                    isToday && 'ring-2 ring-primary hover:ring-primary',
                   )}
                 >
-                  {day.getDate()}
-                </span>
-                {dayWears.length > 0 ? (
-                  <span className="-mt-1 flex min-h-0 flex-1 items-center justify-center gap-0.5">
-                    {visible.map((wear) => (
-                      <SneakerThumbnail
-                        key={wear.id}
-                        imageUrl={wear.primaryImage?.url ?? null}
-                        alt=""
-                        className="min-w-0 flex-1 basis-0 self-stretch bg-transparent p-0 text-[10px] leading-tight"
-                      />
-                    ))}
-                    {extra > 0 ? (
-                      <span className="absolute right-1 bottom-1 rounded-full bg-foreground px-1.5 text-[10px] font-semibold text-background">
-                        +{extra}
-                      </span>
-                    ) : null}
+                  <span
+                    className={cn(
+                      'absolute top-0.5 left-0.5 z-10 inline-flex size-4 items-center justify-center rounded-full text-[10px] font-medium sm:top-1.5 sm:left-1.5 sm:size-6 sm:text-xs',
+                      !worn && 'text-muted-foreground',
+                      worn && 'dark:bg-card',
+                      isToday && 'bg-primary text-primary-foreground',
+                    )}
+                  >
+                    {day.getDate()}
                   </span>
-                ) : null}
-              </button>
-            );
-          })}
+                  {worn ? (
+                    <span className="flex min-h-0 flex-1 flex-col items-center justify-center">
+                      {visible.map((wear) => (
+                        <SneakerThumbnail
+                          key={wear.id}
+                          imageUrl={wear.primaryImage?.url ?? null}
+                          alt=""
+                          className={cn('min-h-0 w-full flex-1 basis-0', wearImageClass(wear))}
+                        />
+                      ))}
+                      {extra > 0 ? (
+                        <span className="absolute right-1 bottom-1 rounded-full bg-foreground px-1.5 text-[10px] font-semibold text-background">
+                          +{extra}
+                        </span>
+                      ) : null}
+                    </span>
+                  ) : null}
+                </button>
+              );
+            })}
+          </div>
         </div>
-      </div>
+      ) : (
+        <div ref={listRef}>
+          <WearDayList
+            year={year}
+            month={month}
+            wearsByDay={wearsByDay}
+            onSelectDay={setSelectedDate}
+          />
+        </div>
+      )}
 
       <Dialog
         open={selectedDate !== null}
@@ -176,13 +239,7 @@ export function WearCalendar({ year, month, wears, onMonthChange, onAddWear }: W
         <DialogContent className="gap-4 sm:max-w-md">
           <DialogHeader>
             <DialogTitle>
-              {selectedDate
-                ? parseIsoDate(selectedDate).toLocaleDateString(undefined, {
-                    weekday: 'long',
-                    month: 'long',
-                    day: 'numeric',
-                  })
-                : ''}
+              {selectedDate ? formatWearDay(parseIsoDate(selectedDate)) : ''}
             </DialogTitle>
             <DialogDescription>
               {selectedWears.length === 0
@@ -198,7 +255,7 @@ export function WearCalendar({ year, month, wears, onMonthChange, onAddWear }: W
                   <SneakerThumbnail
                     imageUrl={wear.primaryImage?.url ?? null}
                     alt=""
-                    className="size-12 shrink-0 rounded-lg bg-card p-1 ring-1 ring-border"
+                    className="size-16 shrink-0 rounded-lg bg-card p-1 ring-1 ring-border"
                   />
                   <Link
                     to="/sneakers/$sneakerId"
@@ -219,6 +276,7 @@ export function WearCalendar({ year, month, wears, onMonthChange, onAddWear }: W
                   <Button
                     variant="ghost"
                     size="icon"
+                    className="text-muted-foreground hover:text-destructive"
                     aria-label={t('wearCalendar.removeLabel', { name: wearLabel(wear) })}
                     disabled={removeWear.isPending}
                     onClick={() =>
@@ -233,7 +291,7 @@ export function WearCalendar({ year, month, wears, onMonthChange, onAddWear }: W
           ) : null}
 
           <Button
-            variant="outline"
+            variant={selectedWears.length === 0 ? 'default' : 'outline'}
             onClick={() => {
               if (selectedDate) {
                 onAddWear(selectedDate);

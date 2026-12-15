@@ -4,10 +4,13 @@ import {
   type CalendarWear,
   getMonthRange,
   groupWearsByDay,
+  markWearLogged,
   matchesSneakerSearch,
   parseIsoDate,
   sortSneakersForQuickLog,
+  summarizeMonth,
   toIsoDate,
+  wasWearJustLogged,
 } from './wears';
 
 describe('toIsoDate / parseIsoDate', () => {
@@ -119,5 +122,57 @@ describe('sortSneakersForQuickLog', () => {
     ]);
 
     expect(sorted.map((item) => item.brand)).toEqual(['New Balance', 'Nike', 'Adidas', 'Zed']);
+  });
+});
+
+describe('summarizeMonth', () => {
+  const wear = (id: string, sneakerId: string, wornOn: string): CalendarWear => ({
+    id,
+    sneakerId,
+    wornOn,
+    brand: 'Nike',
+    model: sneakerId,
+    nickname: null,
+    colorway: null,
+    primaryImage: null,
+  });
+
+  test('counts only wears inside the month', () => {
+    const summary = summarizeMonth(
+      [wear('1', 'a', '2026-11-30'), wear('2', 'a', '2026-12-01'), wear('3', 'b', '2026-12-02')],
+      2026,
+      11,
+    );
+
+    expect(summary.wearCount).toBe(2);
+    expect(summary.pairCount).toBe(2);
+  });
+
+  test('picks the most worn pair, breaking ties by most recent', () => {
+    const summary = summarizeMonth(
+      [wear('1', 'a', '2026-12-01'), wear('2', 'b', '2026-12-03'), wear('3', 'b', '2026-12-04')],
+      2026,
+      11,
+    );
+
+    expect(summary.top).toEqual({ name: 'Nike b', count: 2 });
+    expect(
+      summarizeMonth([wear('1', 'a', '2026-12-01'), wear('2', 'b', '2026-12-03')], 2026, 11).top
+        ?.name,
+    ).toBe('Nike b');
+  });
+
+  test('is empty for a month with no wears', () => {
+    expect(summarizeMonth([], 2026, 11)).toEqual({ wearCount: 0, pairCount: 0, top: null });
+  });
+});
+
+describe('markWearLogged', () => {
+  test('flags only the wear that was just logged', () => {
+    markWearLogged('sneaker-1', '2026-12-01');
+
+    expect(wasWearJustLogged({ sneakerId: 'sneaker-1', wornOn: '2026-12-01' })).toBe(true);
+    expect(wasWearJustLogged({ sneakerId: 'sneaker-1', wornOn: '2026-12-02' })).toBe(false);
+    expect(wasWearJustLogged({ sneakerId: 'sneaker-2', wornOn: '2026-12-01' })).toBe(false);
   });
 });
