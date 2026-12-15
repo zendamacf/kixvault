@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { SneakerName } from '@/components/sneakers/sneaker-name';
 import { SneakerThumbnail } from '@/components/sneakers/sneaker-thumbnail';
 import { cn } from '@/lib/utils';
 
@@ -39,12 +40,14 @@ export function PairTile({
 }: PairTileProps) {
   return (
     <>
-      <div className="relative rounded-2xl bg-card ring-1 ring-border transition-shadow group-hover:ring-2 group-hover:ring-foreground/25">
-        <SneakerThumbnail
-          imageUrl={imageUrl}
-          alt={alt}
-          className="aspect-[5/4] w-full rounded-none p-5"
-        />
+      <div className="relative rounded-2xl bg-card ring-1 ring-border transition-[box-shadow,transform] duration-300 ease-out group-hover:ring-2 group-hover:ring-foreground/25 motion-safe:group-hover:-translate-y-1 motion-safe:group-hover:shadow-xl motion-safe:group-hover:shadow-primary/25">
+        <div className="transition-transform duration-300 ease-out motion-safe:group-hover:-rotate-3 motion-safe:group-hover:scale-105">
+          <SneakerThumbnail
+            imageUrl={imageUrl}
+            alt={alt}
+            className="aspect-[5/4] w-full rounded-none p-5"
+          />
+        </div>
         {overlay}
       </div>
 
@@ -55,7 +58,7 @@ export function PairTile({
             wrapTitle ? 'line-clamp-2' : 'truncate',
           )}
         >
-          <span className="font-normal text-muted-foreground">{brand}</span> {model}
+          <SneakerName brand={brand} model={model} />
         </h2>
         <div className="flex min-w-0 items-center gap-2">
           <p className="truncate text-sm text-muted-foreground">{subtitle}</p>

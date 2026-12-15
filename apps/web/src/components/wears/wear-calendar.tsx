@@ -2,6 +2,7 @@ import { Link } from '@tanstack/react-router';
 import { ChevronLeft, ChevronRight, Plus, Trash2 } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { SneakerName } from '@/components/sneakers/sneaker-name';
 import { SneakerThumbnail } from '@/components/sneakers/sneaker-thumbnail';
 import { Button } from '@/components/ui/button';
 import {
@@ -264,8 +265,7 @@ export function WearCalendar({ year, month, wears, onMonthChange, onAddWear }: W
                     className="min-w-0 flex-1 rounded-md text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
                   >
                     <span className="block truncate font-medium">
-                      <span className="font-normal text-muted-foreground">{wear.brand}</span>{' '}
-                      {wear.model}
+                      <SneakerName brand={wear.brand} model={wear.model} />
                     </span>
                     <span className="block truncate text-xs text-muted-foreground">
                       {wear.nickname

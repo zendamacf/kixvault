@@ -7,6 +7,7 @@ import { EmptyState } from '@/components/collection/empty-state';
 import { HistoryRow } from '@/components/history/history-row';
 import { HistorySummary } from '@/components/history/history-summary';
 import { PageSummary } from '@/components/layout/page-header';
+import { sneakerTitle } from '@/components/sneakers/sneaker-name';
 import { Skeleton } from '@/components/ui/skeleton';
 import { departureTypes, formatDepartureType } from '@/lib/departure';
 import { type Sneaker, sneakersQueryOptions } from '@/lib/queries';
@@ -120,7 +121,7 @@ function HistoryPage() {
                   sneaker={sneaker}
                   isRestoring={restoringId === sneaker.id}
                   onRestore={(row) =>
-                    restore.mutate({ sneakerId: row.id, label: `${row.brand} ${row.model}` })
+                    restore.mutate({ sneakerId: row.id, label: sneakerTitle(row.brand, row.model) })
                   }
                 />
               ))}

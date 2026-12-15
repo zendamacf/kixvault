@@ -10,7 +10,7 @@ Styling is Tailwind v4 with the tokens in `src/index.css`.
 - **Chrome:** the header and the auth brand panel use the `chrome` tokens, which are dark in every colorway and mode.
 - **Type:** Geist for body text and Bricolage Grotesque for headings, the wordmark and prices (`font-heading`).
 - **Sneaker artwork:** the logo (`BrandLockup`, `LogoMark` for muted placeholders, and the themed favicon) draws from `src/components/layout/sneaker-pair-art.ts`. `public/favicon.svg` is a static copy, and `sneaker-pair-art.unit.test.ts` fails if the two drift apart.
-- **Motion:** the brand mark's eyelets animate on hover, and only colours change. Avoid rotate and scale on small graphics, which render with jagged edges. The only other motion is the confetti in `src/lib/celebrate.ts`, shown when a sneaker is added or a grail moves to the collection. It is off when the user prefers reduced motion.
+- **Motion:** every effect is behind `prefers-reduced-motion` (CSS) or the check in `useCountUp` (JS). Pair tiles rise in, the first eight a beat apart (`.pair-grid` in `src/index.css`). On hover a tile lifts and the shoe photo tilts, which is fine for a large photo, but keep rotate and scale off small graphics, which render with jagged edges. Headline money figures count up once per session (`src/lib/use-count-up.ts`). The brand mark's eyelets animate on hover, and only colours change. The confetti in `src/lib/celebrate.ts` is shown when a sneaker is added or a grail moves to the collection. The test setup reports reduced motion so tests see final values.
 
 ## Installable app (PWA)
 

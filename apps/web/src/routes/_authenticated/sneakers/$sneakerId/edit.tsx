@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next';
 import { BackLink } from '@/components/layout/back-link';
 import { CollectionSneakerForm } from '@/components/sneakers/collection-sneaker-form';
 import { ManualSneakerForm } from '@/components/sneakers/manual-sneaker-form';
+import { sneakerTitle } from '@/components/sneakers/sneaker-name';
 import { Skeleton } from '@/components/ui/skeleton';
 import { api, parseApiError } from '@/lib/api';
 import { sessionQueryOptions, sneakerQueryOptions } from '@/lib/queries';
@@ -102,7 +103,7 @@ function EditSneakerPage() {
         <CollectionSneakerForm
           summary={{
             imageUrl: sneaker.primaryImage?.url ?? null,
-            title: `${sneaker.brand} ${sneaker.model}`,
+            title: sneakerTitle(sneaker.brand, sneaker.model),
             brand: sneaker.brand,
             nickname: sneaker.nickname,
             colorway: sneaker.colorway,

@@ -2,6 +2,7 @@ import type { DepartureType } from '@kixvault/shared';
 import { Link } from '@tanstack/react-router';
 import { ArchiveRestore } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import { SneakerName, sneakerTitle } from '@/components/sneakers/sneaker-name';
 import { SneakerThumbnail } from '@/components/sneakers/sneaker-thumbnail';
 import { Button } from '@/components/ui/button';
 import { formatDepartureDate, formatDepartureType } from '@/lib/departure';
@@ -18,7 +19,7 @@ type HistoryRowProps = {
 /** One retired pair in the history ledger: what it was, how it left, and what it fetched. */
 export function HistoryRow({ sneaker, onRestore, isRestoring }: HistoryRowProps) {
   const { t } = useTranslation();
-  const name = `${sneaker.brand} ${sneaker.model}`;
+  const name = sneakerTitle(sneaker.brand, sneaker.model);
   const departureType = sneaker.departureType as DepartureType;
   const subtitle = sneaker.nickname
     ? `"${sneaker.nickname}"`
@@ -40,8 +41,7 @@ export function HistoryRow({ sneaker, onRestore, isRestoring }: HistoryRowProps)
         />
         <span className="min-w-0 space-y-0.5">
           <span className="block truncate font-heading text-base leading-snug font-semibold group-hover:underline">
-            <span className="font-normal text-muted-foreground">{sneaker.brand}</span>{' '}
-            {sneaker.model}
+            <SneakerName brand={sneaker.brand} model={sneaker.model} />
           </span>
           <span className="block truncate text-sm text-muted-foreground">
             {subtitle}

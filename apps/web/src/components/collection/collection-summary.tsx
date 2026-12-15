@@ -1,6 +1,7 @@
 import { Trans, useTranslation } from 'react-i18next';
 import { PageSummary } from '@/components/layout/page-header';
 import { Skeleton } from '@/components/ui/skeleton';
+import { useCountUp } from '@/lib/use-count-up';
 import { formatCurrency } from '@/lib/utils';
 
 type CollectionSummaryProps = {
@@ -18,24 +19,14 @@ type CollectionSummaryProps = {
 };
 
 function Figure({ children }: { children?: React.ReactNode }) {
-  return <strong className="font-semibold text-foreground">{children}</strong>;
+  return <strong className="font-semibold tabular-nums text-foreground">{children}</strong>;
 }
 
 /** One-sentence read on what the collection cost and what it is worth today. */
-export function CollectionSummary({
-  count = 0,
-  totalSpend = 0,
-  avgSpend = 0,
-  totalMarketValue = null,
-  totalGainLoss = null,
-  manualValueCount = 0,
-  manualValueTotal = 0,
-  replicaCount = null,
-  isLoading,
-}: CollectionSummaryProps) {
+export function CollectionSummary(props: CollectionSummaryProps) {
   const { t } = useTranslation();
 
-  if (isLoading) {
+  if (props.isLoading) {
     return (
       <section aria-label={t('collection.summary.label')} className="space-y-3">
         <Skeleton className="h-9 w-full max-w-xl" />
@@ -44,9 +35,27 @@ export function CollectionSummary({
     );
   }
 
-  if (count === 0) {
+  if ((props.count ?? 0) === 0) {
     return null;
   }
+
+  return <SummarySentence {...props} />;
+}
+
+// Split out so the count-up starts when the figures first appear, not while loading.
+function SummarySentence({
+  count = 0,
+  totalSpend = 0,
+  avgSpend = 0,
+  totalMarketValue = null,
+  totalGainLoss = null,
+  manualValueCount = 0,
+  manualValueTotal = 0,
+  replicaCount = null,
+}: CollectionSummaryProps) {
+  const { t } = useTranslation();
+  const worth = useCountUp(totalMarketValue ?? 0, 'collection-worth');
+  const gain = useCountUp(Math.abs(totalGainLoss ?? 0), 'collection-gain');
 
   const gainClassName =
     totalGainLoss == null || totalGainLoss === 0
@@ -73,7 +82,7 @@ export function CollectionSummary({
         {totalMarketValue != null ? (
           <Trans
             i18nKey="collection.summary.worth"
-            values={{ value: formatCurrency(totalMarketValue) }}
+            values={{ value: formatCurrency(worth) }}
             components={{ figure: <Figure /> }}
           />
         ) : (
@@ -87,7 +96,7 @@ export function CollectionSummary({
             ) : (
               <Trans
                 i18nKey={totalGainLoss > 0 ? 'collection.summary.up' : 'collection.summary.down'}
-                values={{ amount: formatCurrency(Math.abs(totalGainLoss)) }}
+                values={{ amount: formatCurrency(gain) }}
                 components={{ strong: <strong className="font-semibold" /> }}
               />
             )}
