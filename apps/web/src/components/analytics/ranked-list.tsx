@@ -11,9 +11,8 @@ export type RankedRow = {
 
 /**
  * Pairs in rank order, each with its value at the end of the row and a thin bar under it.
- * `barClassName` is the measure's color, so a ranking reads the same as the chart of that measure.
  */
-export function RankedList({ rows, barClassName }: { rows: RankedRow[]; barClassName: string }) {
+export function RankedList({ rows }: { rows: RankedRow[] }) {
   return (
     <ol className="space-y-3">
       {rows.map((row, index) => (
@@ -32,7 +31,7 @@ export function RankedList({ rows, barClassName }: { rows: RankedRow[]; barClass
           </div>
           <div className="h-1.5 rounded-full bg-muted" aria-hidden>
             <div
-              className={`h-full rounded-full ${barClassName}`}
+              className="h-full rounded-full bg-chart-1"
               style={{ width: `${row.fraction * 100}%` }}
             />
           </div>

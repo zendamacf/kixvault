@@ -9,13 +9,13 @@ export function AuthenticityChart({ data }: { data: AuthenticityBreakdown }) {
       key: 'authentic',
       label: t('analytics.byAuthenticity.authentic'),
       count: data.authentic,
-      color: 'var(--chart-3)',
+      color: 'var(--chart-1)',
     },
     {
       key: 'replica',
       label: t('analytics.byAuthenticity.replica'),
       count: data.replica,
-      color: 'var(--chart-4)',
+      color: 'var(--chart-2)',
     },
   ].filter((row) => row.count > 0);
 

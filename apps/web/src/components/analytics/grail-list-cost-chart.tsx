@@ -42,7 +42,7 @@ export function GrailListCostChart({ data }: { data: GrailListCostPoint[] }) {
   const hasConfirmed = confirmedPoints.length > 0;
   const hasRange = data.some((point) => point.high !== point.low || point.confirmed !== point.low);
   const config = {
-    range: { label: t('charts.grailListCost'), color: 'var(--chart-2)' },
+    range: { label: t('charts.grailListCost'), color: 'var(--chart-1)' },
   } satisfies ChartConfig;
 
   // With only one line there is nothing to tell apart, so the names appear only with both.
@@ -102,7 +102,7 @@ export function GrailListCostChart({ data }: { data: GrailListCostPoint[] }) {
           x={toTime(date)}
           y={value}
           r={3}
-          fill="var(--chart-2)"
+          fill="var(--chart-1)"
           stroke="var(--card)"
           strokeWidth={2}
           label={<EndLabel text={text} />}

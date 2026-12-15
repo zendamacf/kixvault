@@ -20,7 +20,7 @@ type CountBarChartProps = {
 export function CountBarChart({ data, caption, labelHeader }: CountBarChartProps) {
   const { t } = useTranslation();
   const chartConfig = {
-    count: { label: t('charts.pairs'), color: 'var(--chart-3)' },
+    count: { label: t('charts.pairs'), color: 'var(--chart-1)' },
   } satisfies ChartConfig;
 
   const chart = (

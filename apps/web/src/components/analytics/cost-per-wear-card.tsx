@@ -16,7 +16,6 @@ function Group({
     <div className="space-y-2">
       <h3 className="text-sm font-medium text-muted-foreground">{title}</h3>
       <RankedList
-        barClassName="bg-chart-5"
         rows={entries.map((entry) => ({
           sneakerId: entry.sneakerId,
           name: entry.name,
