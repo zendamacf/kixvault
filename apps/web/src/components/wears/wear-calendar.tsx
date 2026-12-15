@@ -267,7 +267,7 @@ export function WearCalendar({ year, month, wears, onMonthChange, onAddWear }: W
                   <SneakerThumbnail
                     imageUrl={wear.primaryImage?.url ?? null}
                     alt=""
-                    className="size-12 shrink-0 rounded-lg bg-card p-1 ring-1 ring-border"
+                    className="size-16 shrink-0 rounded-lg bg-card p-1 ring-1 ring-border"
                   />
                   <Link
                     to="/sneakers/$sneakerId"
@@ -288,6 +288,7 @@ export function WearCalendar({ year, month, wears, onMonthChange, onAddWear }: W
                   <Button
                     variant="ghost"
                     size="icon"
+                    className="text-muted-foreground hover:text-destructive"
                     aria-label={t('wearCalendar.removeLabel', { name: wearLabel(wear) })}
                     disabled={removeWear.isPending}
                     onClick={() =>
@@ -302,7 +303,7 @@ export function WearCalendar({ year, month, wears, onMonthChange, onAddWear }: W
           ) : null}
 
           <Button
-            variant="outline"
+            variant={selectedWears.length === 0 ? 'default' : 'outline'}
             onClick={() => {
               if (selectedDate) {
                 onAddWear(selectedDate);
