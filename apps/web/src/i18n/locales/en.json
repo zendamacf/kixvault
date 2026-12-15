@@ -284,6 +284,41 @@
       "priceHistory": "Price history",
       "priceHistoryDescription": "Market price for size {{size}}.",
       "priceRangeHistoryDescription": "Lowest to highest market price across sizes."
+    },
+    "listLabel": "Grails",
+    "searchLabel": "Search your grails",
+    "searchPlaceholder": "Search brand, model, colorway, SKU, notes",
+    "sortLabel": "Sort grails",
+    "priorityLabel": "Priority",
+    "priorityFilter": {
+      "all": "All",
+      "high": "High",
+      "medium": "Medium",
+      "low": "Low"
+    },
+    "sort": {
+      "priority": "Priority, high first",
+      "created_at_desc": "Recently added",
+      "created_at_asc": "Oldest added",
+      "brand_asc": "Brand, A to Z",
+      "price_desc": "Price, high to low",
+      "price_asc": "Price, low to high"
+    },
+    "count_one": "{{count}} grail",
+    "count_other": "{{count}} grails",
+    "countOf_one": "{{shown}} of {{count}} grail",
+    "countOf_other": "{{shown}} of {{count}} grails",
+    "table": {
+      "grail": "Grail",
+      "priority": "Priority",
+      "size": "Size",
+      "price": "Price",
+      "release": "Releases",
+      "added": "Added"
+    },
+    "noMatches": {
+      "title": "No grails match",
+      "description": "Try a different search or priority, or reset the filters."
     }
   },
   "pricing": {
@@ -369,7 +404,9 @@
       "manualValues_other": "Includes your own values for {{count}} pairs ({{value}}).",
       "replicas_one": "Includes {{count}} rep, which has no market value.",
       "replicas_other": "Includes {{count}} reps, which have no market value."
-    }
+    },
+    "countOf_one": "{{shown}} of {{count}} pair",
+    "countOf_other": "{{shown}} of {{count}} pairs"
   },
   "analytics": {
     "title": "Analytics",
@@ -735,7 +772,8 @@
     "sizeInvalid": "Enter a size between 0.5 and 99",
     "card": {
       "size": "Size {{size}}",
-      "priceRange": "{{low}} – {{high}}"
+      "priceRange": "{{low}} – {{high}}",
+      "releases": "Releases {{date}}"
     }
   },
   "departure": {

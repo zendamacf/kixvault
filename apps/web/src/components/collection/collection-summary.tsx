@@ -1,4 +1,5 @@
 import { Trans, useTranslation } from 'react-i18next';
+import { PageSummary } from '@/components/layout/page-header';
 import { Skeleton } from '@/components/ui/skeleton';
 import { formatCurrency } from '@/lib/utils';
 
@@ -56,7 +57,7 @@ export function CollectionSummary({
 
   return (
     <section aria-label={t('collection.summary.label')} className="space-y-2">
-      <p className="max-w-4xl text-balance font-heading text-3xl leading-[1.15] tracking-tight text-muted-foreground sm:text-4xl">
+      <PageSummary>
         <Trans
           i18nKey="collection.summary.pairs"
           count={count}
@@ -92,7 +93,7 @@ export function CollectionSummary({
             )}
           </span>
         ) : null}
-      </p>
+      </PageSummary>
       {avgSpend > 0 ? (
         <p className="text-sm text-muted-foreground">
           {t('collection.summary.average', { value: formatCurrency(avgSpend) })}

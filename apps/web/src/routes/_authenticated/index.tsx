@@ -6,18 +6,16 @@ import {
 } from '@kixvault/shared';
 import { useQuery } from '@tanstack/react-query';
 import { createFileRoute } from '@tanstack/react-router';
-import { LayoutGrid, List, Search } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { CollectionSummary } from '@/components/collection/collection-summary';
 import { EmptyState } from '@/components/collection/empty-state';
+import { ListToolbar } from '@/components/collection/list-toolbar';
+import { PairGrid } from '@/components/collection/pair-grid';
 import { SneakerGridSkeleton } from '@/components/collection/sneaker-grid-skeleton';
 import { SneakerTable, SneakerTableSkeleton } from '@/components/collection/sneaker-table';
 import { SneakerCard } from '@/components/sneakers/sneaker-card';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { SegmentedControl } from '@/components/ui/segmented-control';
 import {
   Select,
   SelectContent,
@@ -32,6 +30,7 @@ import {
   sneakersQueryOptions,
   statsQueryOptions,
 } from '@/lib/queries';
+import { useStoredView } from '@/lib/use-stored-view';
 import { formatCondition } from '@/lib/utils';
 
 const DEBOUNCE_DELAY = 300;
@@ -54,16 +53,6 @@ const ALL_CONDITIONS = 'all';
 
 const VIEW_STORAGE_KEY = 'kixvault:collection-view';
 
-type CollectionView = 'grid' | 'list';
-
-function readStoredView(): CollectionView {
-  try {
-    return window.localStorage.getItem(VIEW_STORAGE_KEY) === 'list' ? 'list' : 'grid';
-  } catch {
-    return 'grid';
-  }
-}
-
 type SneakerConditionFilter = SneakerCondition | '';
 
 export const Route = createFileRoute('/_authenticated/')({
@@ -80,7 +69,7 @@ function CollectionPage() {
   // The filter is hidden with rep tracking off, so it must not keep narrowing the list.
   const activeAuthenticity = replicasEnabled ? authenticity : 'all';
   const [sortKey, setSortKey] = useState<string>(DEFAULT_SORT);
-  const [view, setView] = useState<CollectionView>(readStoredView);
+  const [view, changeView] = useStoredView(VIEW_STORAGE_KEY);
 
   const debouncedSearch = useDebouncedValue(search.trim(), DEBOUNCE_DELAY);
 
@@ -105,22 +94,18 @@ function CollectionPage() {
   const sneakers = (sneakersData?.sneakers ?? []) as Sneaker[];
   const totalCount = statsData?.stats.count ?? 0;
 
-  function changeView(next: CollectionView) {
-    setView(next);
-
-    try {
-      window.localStorage.setItem(VIEW_STORAGE_KEY, next);
-    } catch {
-      // Storage can be unavailable. The view then resets to the grid on the next visit.
-    }
-  }
-
   function clearFilters() {
     setSearch('');
     setCondition('');
     setAuthenticity('all');
     setSortKey(DEFAULT_SORT);
   }
+
+  const countLabel = isLoading
+    ? ''
+    : hasActiveFilters && totalCount > 0
+      ? t('collection.countOf', { shown: sneakers.length, count: totalCount })
+      : t('collection.pairCount', { count: sneakers.length });
 
   const conditionOptions: { value: string; label: string }[] = [
     { value: ALL_CONDITIONS, label: t('collection.allConditions') },
@@ -144,116 +129,76 @@ function CollectionPage() {
       />
 
       <section className="space-y-6" aria-label={t('collection.pairsLabel')}>
-        <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
-          <div className="relative lg:w-80">
-            <Label htmlFor="search-filter" className="sr-only">
-              {t('collection.searchLabel')}
-            </Label>
-            <Search
-              className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
-              aria-hidden
-            />
-            <Input
-              id="search-filter"
-              type="search"
-              className="pl-9"
-              placeholder={t('collection.searchPlaceholder')}
-              value={search}
-              onChange={(event) => setSearch(event.target.value)}
-            />
-          </div>
+        <ListToolbar
+          idPrefix="collection"
+          searchLabel={t('collection.searchLabel')}
+          searchPlaceholder={t('collection.searchPlaceholder')}
+          search={search}
+          onSearchChange={setSearch}
+          sort={{
+            label: t('collection.sortLabel'),
+            value: sortKey,
+            onChange: setSortKey,
+            options: SORT_OPTIONS.map((option) => ({
+              value: option,
+              label: t(`collection.sort.${option.replace(':', '_')}`),
+            })),
+          }}
+          view={view}
+          onViewChange={changeView}
+          countLabel={countLabel}
+          canReset={hasCustomView}
+          onReset={clearFilters}
+          filters={
+            <>
+              <div className="min-w-0 flex-1 sm:w-48 sm:flex-none">
+                <Label htmlFor="condition-filter" className="sr-only">
+                  {t('collection.conditionLegend')}
+                </Label>
+                <Select
+                  value={condition || ALL_CONDITIONS}
+                  onValueChange={(value) =>
+                    setCondition(value === ALL_CONDITIONS ? '' : (value as SneakerCondition))
+                  }
+                >
+                  <SelectTrigger id="condition-filter" className="w-full">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {conditionOptions.map((option) => (
+                      <SelectItem key={option.value} value={option.value}>
+                        {option.label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
 
-          <div className="lg:w-48">
-            <Label htmlFor="condition-filter" className="sr-only">
-              {t('collection.conditionLegend')}
-            </Label>
-            <Select
-              value={condition || ALL_CONDITIONS}
-              onValueChange={(value) =>
-                setCondition(value === ALL_CONDITIONS ? '' : (value as SneakerCondition))
-              }
-            >
-              <SelectTrigger id="condition-filter" className="w-full">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {conditionOptions.map((option) => (
-                  <SelectItem key={option.value} value={option.value}>
-                    {option.label}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-
-          {replicasEnabled ? (
-            <div className="lg:w-44">
-              <Label htmlFor="authenticity-filter" className="sr-only">
-                {t('collection.authenticityLabel')}
-              </Label>
-              <Select
-                value={authenticity}
-                onValueChange={(value) => setAuthenticity(value as SneakerAuthenticityFilter)}
-              >
-                <SelectTrigger id="authenticity-filter" className="w-full">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {sneakerAuthenticityFilters.map((value) => (
-                    <SelectItem key={value} value={value}>
-                      {t(`collection.authenticity.${value}`)}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-          ) : null}
-
-          <div className="flex items-center gap-2 lg:ml-auto">
-            {hasCustomView ? (
-              <Button type="button" variant="ghost" onClick={clearFilters}>
-                {t('collection.reset')}
-              </Button>
-            ) : null}
-            <SegmentedControl
-              label={t('collection.view.label')}
-              value={view}
-              onChange={changeView}
-              className="w-auto"
-              options={[
-                {
-                  value: 'grid',
-                  label: t('collection.view.grid'),
-                  icon: <LayoutGrid className="size-4" aria-hidden />,
-                },
-                {
-                  value: 'list',
-                  label: t('collection.view.list'),
-                  icon: <List className="size-4" aria-hidden />,
-                },
-              ]}
-            />
-            <Label htmlFor="sort-filter" className="sr-only">
-              {t('collection.sortLabel')}
-            </Label>
-            <Select value={sortKey} onValueChange={setSortKey}>
-              <SelectTrigger id="sort-filter" className="w-full lg:w-56">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {SORT_OPTIONS.map((option) => (
-                  <SelectItem key={option} value={option}>
-                    {t(`collection.sort.${option.replace(':', '_')}`)}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-        </div>
-
-        <p className="min-h-5 text-sm text-muted-foreground" aria-live="polite">
-          {isLoading ? '' : t('collection.pairCount', { count: sneakers.length })}
-        </p>
+              {replicasEnabled ? (
+                <div className="min-w-0 flex-1 sm:w-44 sm:flex-none">
+                  <Label htmlFor="authenticity-filter" className="sr-only">
+                    {t('collection.authenticityLabel')}
+                  </Label>
+                  <Select
+                    value={authenticity}
+                    onValueChange={(value) => setAuthenticity(value as SneakerAuthenticityFilter)}
+                  >
+                    <SelectTrigger id="authenticity-filter" className="w-full">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {sneakerAuthenticityFilters.map((value) => (
+                        <SelectItem key={value} value={value}>
+                          {t(`collection.authenticity.${value}`)}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+              ) : null}
+            </>
+          }
+        />
 
         {error ? <p className="text-sm text-destructive">{error.message}</p> : null}
 
@@ -282,13 +227,13 @@ function CollectionPage() {
         ) : null}
 
         {!isLoading && sneakers.length > 0 && view === 'grid' ? (
-          <ul className="grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-3 lg:grid-cols-4">
+          <PairGrid>
             {sneakers.map((sneaker) => (
               <li key={sneaker.id}>
                 <SneakerCard sneaker={sneaker} sortField={sortKey.split(':')[0]} />
               </li>
             ))}
-          </ul>
+          </PairGrid>
         ) : null}
       </section>
     </div>

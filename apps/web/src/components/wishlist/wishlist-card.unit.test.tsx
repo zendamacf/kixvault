@@ -50,7 +50,17 @@ describe('WishlistCard', () => {
 
     expect(screen.getByRole('heading').textContent).toBe('Nike Dunk Low');
     expect(screen.getByText('High priority')).toBeTruthy();
-    expect(screen.getByText('Need these')).toBeTruthy();
+    expect(screen.queryByText('Need these')).toBeNull();
+  });
+
+  test('shows the release date only for a pair that has not dropped', () => {
+    const { rerender } = render(<WishlistCard item={{ ...baseItem, releaseDate: '2999-03-04' }} />);
+
+    expect(screen.getByText(/^Releases /)).toBeTruthy();
+
+    rerender(<WishlistCard item={{ ...baseItem, releaseDate: '2001-03-04' }} />);
+
+    expect(screen.queryByText(/^Releases /)).toBeNull();
   });
 
   test('shows the market price for a grail with a size', () => {

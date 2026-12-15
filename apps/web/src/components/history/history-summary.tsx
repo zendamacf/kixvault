@@ -1,4 +1,5 @@
 import { Trans, useTranslation } from 'react-i18next';
+import { PageSummary } from '@/components/layout/page-header';
 import type { Sneaker } from '@/lib/queries';
 import { formatCurrency } from '@/lib/utils';
 
@@ -35,7 +36,7 @@ export function HistorySummary({ sneakers }: { sneakers: Sneaker[] }) {
 
   return (
     <section aria-label={t('history.summaryLabel')}>
-      <p className="max-w-4xl text-balance font-heading text-3xl leading-[1.15] tracking-tight text-muted-foreground sm:text-4xl">
+      <PageSummary>
         <Trans i18nKey="history.pairs" count={count} components={{ figure: <Figure /> }} />
         {soldCount > 0 ? (
           <Trans
@@ -60,7 +61,7 @@ export function HistorySummary({ sneakers }: { sneakers: Sneaker[] }) {
             )}
           </span>
         ) : null}
-      </p>
+      </PageSummary>
     </section>
   );
 }
