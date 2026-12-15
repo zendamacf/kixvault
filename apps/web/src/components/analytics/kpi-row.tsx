@@ -1,5 +1,7 @@
 import type { Analytics } from '@kixvault/shared';
+import { ArrowDownRight, ArrowUpRight } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import { MiniBars, Sparkline } from '@/components/ui/sparkline';
 import { StatTile } from '@/components/ui/stat-tile';
 import { valueChange } from '@/lib/analytics';
 import { useCountUp } from '@/lib/use-count-up';
@@ -14,6 +16,8 @@ export function KpiRow({ analytics }: { analytics: Analytics }) {
   const lastMonth = analytics.wearsByMonth.at(-2);
   const average = analytics.costPerWear.average;
   const emptyValue = t('common.emptyValue');
+  const recentWears = analytics.wearsByMonth.slice(-6).map((month) => month.count);
+  const topBrand = [...analytics.brands].sort((a, b) => b.count - a.count)[0];
   const value = useCountUp(latest?.value ?? 0, 'kpi-value');
 
   return (
@@ -23,11 +27,22 @@ export function KpiRow({ analytics }: { analytics: Analytics }) {
         className="col-span-2 lg:col-span-1"
         label={t('analytics.kpi.value')}
         value={latest ? formatCurrency(value) : emptyValue}
+        visual={
+          <Sparkline
+            values={analytics.portfolioValue.slice(-30).map((point) => point.value)}
+            className="text-chart-1"
+          />
+        }
       >
         {change ? (
           <>
-            <p>
-              <span className="font-medium text-foreground">
+            <p className="flex flex-wrap items-center gap-x-2 gap-y-1">
+              <span className="inline-flex items-center gap-1 rounded-full bg-muted px-2 py-0.5 font-medium text-foreground">
+                {change.amount < 0 ? (
+                  <ArrowDownRight className="size-3.5" aria-hidden />
+                ) : (
+                  <ArrowUpRight className="size-3.5" aria-hidden />
+                )}
                 {formatGainLoss(change.amount)}
                 {change.fraction !== null
                   ? ` (${formatPercent(change.fraction, {
@@ -35,8 +50,8 @@ export function KpiRow({ analytics }: { analytics: Analytics }) {
                       signDisplay: 'exceptZero',
                     })})`
                   : ''}
-              </span>{' '}
-              {t('analytics.kpi.change30')}
+              </span>
+              <span>{t('analytics.kpi.change30')}</span>
             </p>
             {change.added > 0 || change.removed > 0 ? (
               <p className="text-xs">
@@ -52,15 +67,27 @@ export function KpiRow({ analytics }: { analytics: Analytics }) {
         ) : null}
       </StatTile>
 
-      <StatTile label={t('analytics.kpi.pairs')} value={String(analytics.totalPairs)}>
+      <StatTile
+        label={t('analytics.kpi.pairs')}
+        value={String(analytics.totalPairs)}
+        visual={<BrandStrip brands={analytics.brands} />}
+      >
         {analytics.trackedPairs < analytics.totalPairs ? (
           <p>{t('analytics.kpi.pairsPriced', { tracked: analytics.trackedPairs })}</p>
+        ) : null}
+        {topBrand ? (
+          <p>{t('analytics.kpi.topBrand', { brand: topBrand.label, count: topBrand.count })}</p>
         ) : null}
       </StatTile>
 
       <StatTile
         label={t('analytics.kpi.wearsThisMonth')}
         value={thisMonth ? String(thisMonth.count) : emptyValue}
+        visual={
+          recentWears.filter((count) => count > 0).length >= 2 ? (
+            <MiniBars values={recentWears} className="text-chart-1" />
+          ) : null
+        }
       >
         {lastMonth ? <p>{t('analytics.kpi.wearsLastMonth', { count: lastMonth.count })}</p> : null}
       </StatTile>
@@ -72,6 +99,26 @@ export function KpiRow({ analytics }: { analytics: Analytics }) {
       >
         {average !== null ? <p>{t('analytics.kpi.costPerWearNote')}</p> : null}
       </StatTile>
+    </div>
+  );
+}
+
+/** The mix of brands as one thin bar. The text beside it names the leader, so color is not the message. */
+function BrandStrip({ brands }: { brands: Analytics['brands'] }) {
+  const top = [...brands].sort((a, b) => b.count - a.count).slice(0, 5);
+
+  if (top.length < 2) {
+    return null;
+  }
+
+  return (
+    <div aria-hidden className="flex h-2 gap-0.5 overflow-hidden rounded-full">
+      {top.map((brand, index) => (
+        <div
+          key={brand.label}
+          style={{ flex: `${brand.count} 1 0`, backgroundColor: `var(--chart-${index + 1})` }}
+        />
+      ))}
     </div>
   );
 }

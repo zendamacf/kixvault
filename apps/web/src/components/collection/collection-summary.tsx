@@ -103,24 +103,20 @@ function SummarySentence({
           </span>
         ) : null}
       </PageSummary>
-      {avgSpend > 0 ? (
-        <p className="text-sm text-muted-foreground">
-          {t('collection.summary.average', { value: formatCurrency(avgSpend) })}
-        </p>
-      ) : null}
-      {manualValueCount > 0 ? (
-        <p className="text-sm text-muted-foreground">
-          {t('collection.summary.manualValues', {
-            count: manualValueCount,
-            value: formatCurrency(manualValueTotal),
-          })}
-        </p>
-      ) : null}
-      {replicaCount ? (
-        <p className="text-sm text-muted-foreground">
-          {t('collection.summary.replicas', { count: replicaCount })}
-        </p>
-      ) : null}
+      <div className="flex flex-wrap gap-x-2 text-sm text-muted-foreground sm:[&>*+*]:before:mr-2 sm:[&>*+*]:before:content-['·']">
+        {avgSpend > 0 ? (
+          <p>{t('collection.summary.average', { value: formatCurrency(avgSpend) })}</p>
+        ) : null}
+        {manualValueCount > 0 ? (
+          <p>
+            {t('collection.summary.manualValues', {
+              count: manualValueCount,
+              value: formatCurrency(manualValueTotal),
+            })}
+          </p>
+        ) : null}
+        {replicaCount ? <p>{t('collection.summary.replicas', { count: replicaCount })}</p> : null}
+      </div>
     </section>
   );
 }

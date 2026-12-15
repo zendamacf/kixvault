@@ -113,7 +113,7 @@ function CollectionPage() {
   ];
 
   return (
-    <div className="space-y-10">
+    <div className="space-y-6">
       <h1 className="sr-only">{t('collection.pageTitle')}</h1>
 
       <CollectionSummary
@@ -128,7 +128,7 @@ function CollectionPage() {
         isLoading={statsLoading}
       />
 
-      <section className="space-y-6" aria-label={t('collection.pairsLabel')}>
+      <section className="space-y-5" aria-label={t('collection.pairsLabel')}>
         <ListToolbar
           idPrefix="collection"
           searchLabel={t('collection.searchLabel')}

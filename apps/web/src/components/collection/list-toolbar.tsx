@@ -58,9 +58,11 @@ export function ListToolbar({
   const { t } = useTranslation();
 
   return (
-    <div className="space-y-3">
-      <div className="flex items-center gap-3">
-        <div className="relative min-w-0 flex-1 lg:max-w-md">
+    // Two rows on small screens. From `lg` the row wrappers dissolve into one line:
+    // search, filters, then count, reset and sort pushed right, and the view toggle last.
+    <div className="space-y-3 lg:flex lg:flex-wrap lg:items-center lg:gap-x-3 lg:gap-y-3 lg:space-y-0">
+      <div className="flex items-center gap-3 lg:contents">
+        <div className="relative min-w-0 flex-1 lg:max-w-sm lg:min-w-56">
           <Label htmlFor={`${idPrefix}-search`} className="sr-only">
             {searchLabel}
           </Label>
@@ -82,7 +84,7 @@ export function ListToolbar({
           label={t('collection.view.label')}
           value={view}
           onChange={onViewChange}
-          className="ml-auto w-auto"
+          className="ml-auto w-auto lg:order-last lg:ml-0"
           options={[
             {
               value: 'grid',
@@ -98,7 +100,7 @@ export function ListToolbar({
         />
       </div>
 
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2 lg:contents">
         {filters}
 
         <div className="flex w-full flex-wrap items-center gap-x-3 gap-y-2 sm:ml-auto sm:w-auto">
@@ -112,7 +114,7 @@ export function ListToolbar({
             {sort.label}
           </Label>
           <Select value={sort.value} onValueChange={sort.onChange}>
-            <SelectTrigger id={`${idPrefix}-sort`} className="ml-auto w-56 max-w-full sm:ml-0">
+            <SelectTrigger id={`${idPrefix}-sort`} className="ml-auto w-52 max-w-full sm:ml-0">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>

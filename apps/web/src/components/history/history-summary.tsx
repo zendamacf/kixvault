@@ -1,10 +1,11 @@
 import { Trans, useTranslation } from 'react-i18next';
 import { PageSummary } from '@/components/layout/page-header';
 import type { Sneaker } from '@/lib/queries';
+import { useCountUp } from '@/lib/use-count-up';
 import { formatCurrency } from '@/lib/utils';
 
 function Figure({ children }: { children?: React.ReactNode }) {
-  return <strong className="font-semibold text-foreground">{children}</strong>;
+  return <strong className="font-semibold tabular-nums text-foreground">{children}</strong>;
 }
 
 /** What has left the vault, what the sold pairs fetched, and the realized gain or loss. */
@@ -26,6 +27,8 @@ export function summarizeHistory(sneakers: Sneaker[]) {
 export function HistorySummary({ sneakers }: { sneakers: Sneaker[] }) {
   const { t } = useTranslation();
   const { count, soldCount, soldTotal, realizedGainLoss } = summarizeHistory(sneakers);
+  const soldFigure = useCountUp(soldTotal, 'history-sold');
+  const gainFigure = useCountUp(Math.abs(realizedGainLoss ?? 0), 'history-gain');
 
   const gainClassName =
     realizedGainLoss == null || realizedGainLoss === 0
@@ -41,7 +44,7 @@ export function HistorySummary({ sneakers }: { sneakers: Sneaker[] }) {
         {soldCount > 0 ? (
           <Trans
             i18nKey="history.soldFor"
-            values={{ count: soldCount, value: formatCurrency(soldTotal) }}
+            values={{ count: soldCount, value: formatCurrency(soldFigure) }}
             components={{ figure: <Figure /> }}
           />
         ) : (
@@ -55,7 +58,7 @@ export function HistorySummary({ sneakers }: { sneakers: Sneaker[] }) {
             ) : (
               <Trans
                 i18nKey={realizedGainLoss > 0 ? 'history.realizedUp' : 'history.realizedDown'}
-                values={{ amount: formatCurrency(Math.abs(realizedGainLoss)) }}
+                values={{ amount: formatCurrency(gainFigure) }}
                 components={{ strong: <strong className="font-semibold" /> }}
               />
             )}
