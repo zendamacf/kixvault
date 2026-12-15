@@ -9,6 +9,8 @@ export function MostWornList({ entries }: { entries: MostWornEntry[] }) {
 
   return (
     <RankedList
+      // Wears are chart-5 everywhere, as in the wears per month chart.
+      barClassName="bg-chart-5"
       rows={entries.map((entry) => ({
         sneakerId: entry.sneakerId,
         name: entry.name,

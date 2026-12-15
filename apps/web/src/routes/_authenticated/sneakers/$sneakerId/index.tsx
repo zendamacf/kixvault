@@ -1,3 +1,4 @@
+import { summaryMonthSchema } from '@kixvault/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { createFileRoute, useNavigate } from '@tanstack/react-router';
 import { Archive, ArchiveRestore, Footprints, Pencil, Trash2 } from 'lucide-react';
@@ -49,9 +50,32 @@ const backTargets = {
   collection: { to: '/', labelKey: 'common.backToCollection' },
 } as const;
 
+/** Back link to the page the visitor came from, which for a monthly summary is that month. */
+function SneakerBackLink({
+  from,
+  month,
+}: {
+  from: keyof typeof backTargets | 'summaries' | undefined;
+  month: string | undefined;
+}) {
+  const { t } = useTranslation();
+
+  if (from === 'summaries' && month) {
+    return (
+      <BackLink to="/summaries/$month" params={{ month }}>
+        {t('common.backToSummary')}
+      </BackLink>
+    );
+  }
+
+  const target = backTargets[from && from !== 'summaries' ? from : 'collection'];
+  return <BackLink to={target.to}>{t(target.labelKey)}</BackLink>;
+}
+
 export const Route = createFileRoute('/_authenticated/sneakers/$sneakerId/')({
   validateSearch: z.object({
-    from: z.enum(['analytics', 'wears', 'history']).optional().catch(undefined),
+    from: z.enum(['analytics', 'wears', 'history', 'summaries']).optional().catch(undefined),
+    month: summaryMonthSchema.optional().catch(undefined),
   }),
   component: SneakerDetailPage,
 });
@@ -59,8 +83,7 @@ export const Route = createFileRoute('/_authenticated/sneakers/$sneakerId/')({
 function SneakerDetailPage() {
   const { t } = useTranslation();
   const { sneakerId } = Route.useParams();
-  const { from } = Route.useSearch();
-  const backTarget = backTargets[from ?? 'collection'];
+  const { from, month } = Route.useSearch();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [actionError, setActionError] = useState<string | null>(null);
@@ -114,7 +137,7 @@ function SneakerDetailPage() {
   if (error || !data?.sneaker) {
     return (
       <div className="space-y-4">
-        <BackLink to={backTarget.to}>{t(backTarget.labelKey)}</BackLink>
+        <SneakerBackLink from={from} month={month} />
         <p className="text-sm text-destructive" role="alert">
           {error?.message ?? t('sneakers.notFound')}
         </p>
@@ -181,7 +204,7 @@ function SneakerDetailPage() {
 
   return (
     <div className="space-y-10">
-      <BackLink to={backTarget.to}>{t(backTarget.labelKey)}</BackLink>
+      <SneakerBackLink from={from} month={month} />
 
       <div className="grid gap-8 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:gap-12">
         <div className="self-start rounded-3xl bg-card ring-1 ring-border lg:sticky lg:top-20">

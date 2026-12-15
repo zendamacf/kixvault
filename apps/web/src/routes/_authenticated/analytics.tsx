@@ -4,7 +4,6 @@ import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AuthenticityChart } from '@/components/analytics/authenticity-chart';
 import { BrandChart } from '@/components/analytics/brand-chart';
-import { ChartCard } from '@/components/analytics/chart-card';
 import { ConditionChart } from '@/components/analytics/condition-chart';
 import { CostPerWearCard } from '@/components/analytics/cost-per-wear-card';
 import { GrailListCostChart } from '@/components/analytics/grail-list-cost-chart';
@@ -14,6 +13,7 @@ import { PortfolioValueChart } from '@/components/analytics/portfolio-value-char
 import { RealizedGains } from '@/components/analytics/realized-gains';
 import { SizeChart } from '@/components/analytics/size-chart';
 import { WearsChart } from '@/components/analytics/wears-chart';
+import { ChartCard } from '@/components/ui/chart-card';
 import { SegmentedControl } from '@/components/ui/segmented-control';
 import { Skeleton } from '@/components/ui/skeleton';
 import {

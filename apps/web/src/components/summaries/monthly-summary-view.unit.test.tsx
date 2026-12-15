@@ -6,8 +6,13 @@ import type { ComponentProps } from 'react';
 const MockLink = ({
   to,
   params,
+  search: _search,
   ...props
-}: ComponentProps<'a'> & { to: string; params?: Record<string, string> }) => (
+}: ComponentProps<'a'> & {
+  to: string;
+  params?: Record<string, string>;
+  search?: unknown;
+}) => (
   <a
     href={to.replace('$sneakerId', params?.sneakerId ?? '').replace('$month', params?.month ?? '')}
     {...props}
@@ -17,6 +22,12 @@ const MockLink = ({
 mock.module('@tanstack/react-router', () => ({
   Link: MockLink,
 }));
+
+const MockBackLink = ({ to, ...props }: ComponentProps<'a'> & { to: string }) => (
+  <a href={to} {...props} />
+);
+
+mock.module('@/components/layout/back-link', () => ({ BackLink: MockBackLink }));
 
 const { MonthlySummaryView } = await import('./monthly-summary-view');
 
@@ -65,11 +76,24 @@ describe('MonthlySummaryView', () => {
   test('lists the most worn pairs and does not link deleted pairs', () => {
     render(<MonthlySummaryView data={data} />);
 
-    expect(screen.getByRole('link', { name: /Nike Dunk Low 6 wears/ }).getAttribute('href')).toBe(
-      `/sneakers/${ID_A}`,
-    );
-    expect(screen.queryByRole('link', { name: /Adidas Samba/ })).toBeNull();
-    expect(screen.getByText('Adidas Samba')).toBeTruthy();
+    const list = screen
+      .getByRole('heading', { name: 'Most worn' })
+      .closest('section') as HTMLElement;
+    expect(within(list).getByText('6 wears')).toBeTruthy();
+    expect(
+      within(list)
+        .getByRole('link', { name: /Nike Dunk Low/ })
+        .getAttribute('href'),
+    ).toBe(`/sneakers/${ID_A}`);
+    expect(within(list).queryByRole('link', { name: /Adidas Samba/ })).toBeNull();
+    expect(within(list).getByText(/Adidas Samba/)).toBeTruthy();
+  });
+
+  test('links back to the collection and shows the value of the added pairs', () => {
+    render(<MonthlySummaryView data={data} />);
+
+    expect(screen.getByRole('link', { name: 'Back to collection' }).getAttribute('href')).toBe('/');
+    expect(screen.getByText('Worth $300 at the end of the month.')).toBeTruthy();
   });
 
   test('shows the added pairs and hides the empty retired section', () => {

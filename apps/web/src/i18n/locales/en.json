@@ -21,6 +21,7 @@
     "saving": "Saving…",
     "saveChanges": "Save changes",
     "backToAnalytics": "Back to analytics",
+    "backToSummary": "Back to monthly summary",
     "backToWears": "Back to wears",
     "edit": "Edit",
     "tryAgain": "Try again",
@@ -863,28 +864,23 @@
     "notFound": "There is no summary for this month.",
     "stats": {
       "value": "Collection value",
+      "valueNote": "Market value at the end of the month",
       "priceChange": "Price change",
+      "priceChangeNote": "Pairs you had all month",
       "wears": "Wears",
       "pairsWorn": "Pairs worn"
     },
-    "value": {
-      "title": "Value",
-      "description": "Market value at the end of the month. Price change counts only pairs you had for the whole month.",
-      "priceChange": "Price change",
-      "added_one": "{{count}} pair added",
-      "added_other": "{{count}} pairs added",
-      "retired_one": "{{count}} pair retired",
-      "retired_other": "{{count}} pairs retired",
-      "end": "Value at month end"
-    },
     "mostWorn": {
       "title": "Most worn",
+      "description": "The pairs you wore most this month.",
       "empty": "No wears logged this month."
     },
     "added_one": "{{count}} pair added",
     "added_other": "{{count}} pairs added",
     "retired_one": "{{count}} pair retired",
-    "retired_other": "{{count}} pairs retired"
+    "retired_other": "{{count}} pairs retired",
+    "addedValue": "Worth {{value}} at the end of the month.",
+    "retiredValue": "Worth {{value}} on the day they left."
   },
   "replica": {
     "badge": "Rep",

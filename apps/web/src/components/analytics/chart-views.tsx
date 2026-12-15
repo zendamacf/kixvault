@@ -1,8 +1,8 @@
 import { type ReactNode, useContext, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
+import { ChartCardActionsContext } from '@/components/ui/chart-card';
 import { SegmentedControl } from '@/components/ui/segmented-control';
-import { ChartCardActionsContext } from './chart-card';
 
 type ChartView = 'chart' | 'table';
 

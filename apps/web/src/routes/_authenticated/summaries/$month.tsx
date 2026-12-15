@@ -17,11 +17,16 @@ function MonthlySummaryPage() {
 
   if (isLoading) {
     return (
-      <div className="mx-auto max-w-5xl space-y-8" aria-hidden>
-        <Skeleton className="h-16 w-2/3 max-w-md" />
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {[0, 1, 2, 3].map((index) => (
-            <Skeleton key={index} className="h-28 rounded-2xl" />
+      <div className="mx-auto max-w-5xl space-y-6" aria-hidden>
+        <div className="space-y-4">
+          <Skeleton className="h-5 w-40" />
+          <Skeleton className="h-8 w-full max-w-sm" />
+          <Skeleton className="h-14 w-2/3 max-w-xs" />
+        </div>
+        <div className="grid grid-cols-2 gap-4 lg:grid-cols-[2fr_1fr_1fr_1fr]">
+          <Skeleton className="col-span-2 h-32 rounded-2xl lg:col-span-1" />
+          {[0, 1, 2].map((index) => (
+            <Skeleton key={index} className="h-32 rounded-2xl" />
           ))}
         </div>
         <Skeleton className="h-72 w-full rounded-2xl" />
