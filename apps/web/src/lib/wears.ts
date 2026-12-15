@@ -9,6 +9,11 @@ export type CalendarWear = {
   primaryImage: { id: string; url: string } | null;
 };
 
+/** Brand and model, as shown for a worn pair. */
+export function wearLabel(wear: Pick<CalendarWear, 'brand' | 'model'>): string {
+  return `${wear.brand} ${wear.model}`;
+}
+
 function pad(value: number): string {
   return String(value).padStart(2, '0');
 }
@@ -16,6 +21,11 @@ function pad(value: number): string {
 /** Local calendar day as YYYY-MM-DD. */
 export function toIsoDate(date: Date): string {
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+}
+
+/** Weekday, month and day in the active locale, for example "Wednesday, December 2". */
+export function formatWearDay(date: Date): string {
+  return date.toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' });
 }
 
 /** Parses YYYY-MM-DD as a local date at midnight. */
@@ -91,17 +101,19 @@ export function groupWearsByDay(wears: CalendarWear[]): Map<string, CalendarWear
   return groups;
 }
 
+type PairTally = { name: string; count: number; last: string };
+
 export type MonthSummary = {
   wearCount: number;
   pairCount: number;
   /** Most worn pair in the month. Ties go to the pair worn most recently. */
-  top: { brand: string; model: string; count: number } | null;
+  top: { name: string; count: number } | null;
 };
 
 /** Totals for the wears that fall inside the given month (the grid also shows neighbouring days). */
 export function summarizeMonth(wears: CalendarWear[], year: number, month: number): MonthSummary {
   const prefix = `${year}-${pad(month + 1)}-`;
-  const counts = new Map<string, { brand: string; model: string; count: number; last: string }>();
+  const counts = new Map<string, PairTally>();
   let wearCount = 0;
 
   for (const wear of wears) {
@@ -118,16 +130,11 @@ export function summarizeMonth(wears: CalendarWear[], year: number, month: numbe
         entry.last = wear.wornOn;
       }
     } else {
-      counts.set(wear.sneakerId, {
-        brand: wear.brand,
-        model: wear.model,
-        count: 1,
-        last: wear.wornOn,
-      });
+      counts.set(wear.sneakerId, { name: wearLabel(wear), count: 1, last: wear.wornOn });
     }
   }
 
-  let top: { brand: string; model: string; count: number; last: string } | null = null;
+  let top: PairTally | null = null;
 
   for (const entry of counts.values()) {
     if (!top || entry.count > top.count || (entry.count === top.count && entry.last > top.last)) {
@@ -138,7 +145,7 @@ export function summarizeMonth(wears: CalendarWear[], year: number, month: numbe
   return {
     wearCount,
     pairCount: counts.size,
-    top: top ? { brand: top.brand, model: top.model, count: top.count } : null,
+    top: top ? { name: top.name, count: top.count } : null,
   };
 }
 

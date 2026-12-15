@@ -2,9 +2,11 @@ import { useSyncExternalStore } from 'react';
 
 /** Tracks a CSS media query. Reports `fallback` where `matchMedia` is unavailable. */
 export function useMediaQuery(query: string, fallback = true): boolean {
+  const supported = typeof window.matchMedia === 'function';
+
   return useSyncExternalStore(
     (onChange) => {
-      if (typeof window.matchMedia !== 'function') {
+      if (!supported) {
         return () => {};
       }
 
@@ -13,7 +15,7 @@ export function useMediaQuery(query: string, fallback = true): boolean {
 
       return () => list.removeEventListener('change', onChange);
     },
-    () => (typeof window.matchMedia === 'function' ? window.matchMedia(query).matches : fallback),
+    () => (supported ? window.matchMedia(query).matches : fallback),
     () => fallback,
   );
 }

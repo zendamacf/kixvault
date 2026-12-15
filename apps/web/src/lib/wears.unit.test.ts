@@ -155,11 +155,11 @@ describe('summarizeMonth', () => {
       11,
     );
 
-    expect(summary.top).toEqual({ brand: 'Nike', model: 'b', count: 2 });
+    expect(summary.top).toEqual({ name: 'Nike b', count: 2 });
     expect(
       summarizeMonth([wear('1', 'a', '2026-12-01'), wear('2', 'b', '2026-12-03')], 2026, 11).top
-        ?.model,
-    ).toBe('b');
+        ?.name,
+    ).toBe('Nike b');
   });
 
   test('is empty for a month with no wears', () => {

@@ -17,16 +17,15 @@ import { useRemoveWear } from '@/lib/wear-actions';
 import {
   buildMonthGrid,
   type CalendarWear,
+  formatWearDay,
   groupWearsByDay,
   parseIsoDate,
   summarizeMonth,
   toIsoDate,
-  wasWearJustLogged,
+  wearLabel,
 } from '@/lib/wears';
 import { WearDayList } from './wear-day-list';
-
-// Wearing two pairs in one day is rare, so the cell is built around one large sneaker.
-const MAX_THUMBNAILS = 2;
+import { MAX_THUMBNAILS, WORN_SURFACE, wearImageClass } from './wear-styles';
 
 type WearCalendarProps = {
   year: number;
@@ -35,10 +34,6 @@ type WearCalendarProps = {
   onMonthChange: (year: number, month: number) => void;
   onAddWear: (date: string) => void;
 };
-
-function wearLabel(wear: CalendarWear): string {
-  return `${wear.brand} ${wear.model}`;
-}
 
 /** Month grid of worn pairs. Days with wears open a dialog to review or remove them. */
 export function WearCalendar({ year, month, wears, onMonthChange, onAddWear }: WearCalendarProps) {
@@ -53,6 +48,7 @@ export function WearCalendar({ year, month, wears, onMonthChange, onAddWear }: W
   const wearsByDay = useMemo(() => groupWearsByDay(wears), [wears]);
 
   const now = new Date();
+  const today = toIsoDate(now);
   const isCurrentMonth = year === now.getFullYear() && month === now.getMonth();
 
   // The phone list is long, so "Today" also brings today's row into view once the month shows.
@@ -74,7 +70,6 @@ export function WearCalendar({ year, month, wears, onMonthChange, onAddWear }: W
 
   const summary = useMemo(() => summarizeMonth(wears, year, month), [wears, year, month]);
 
-  const today = toIsoDate(new Date());
   const monthLabel = new Date(year, month, 1).toLocaleDateString(undefined, {
     month: 'long',
     year: 'numeric',
@@ -139,7 +134,7 @@ export function WearCalendar({ year, month, wears, onMonthChange, onAddWear }: W
           {summary.top && summary.top.count > 1 ? (
             <span className="text-base text-muted-foreground">
               {t('wearCalendar.mostWorn', {
-                name: `${summary.top.brand} ${summary.top.model}`,
+                name: summary.top.name,
                 count: summary.top.count,
               })}
             </span>
@@ -173,19 +168,16 @@ export function WearCalendar({ year, month, wears, onMonthChange, onAddWear }: W
                   key={iso}
                   type="button"
                   disabled={isFuture}
+                  aria-current={isToday ? 'date' : undefined}
                   onClick={() => setSelectedDate(iso)}
                   aria-label={t('wearCalendar.dayLabel', {
-                    date: day.toLocaleDateString(undefined, {
-                      weekday: 'long',
-                      month: 'long',
-                      day: 'numeric',
-                    }),
+                    date: formatWearDay(day),
                     wears: t('common.wearCount', { count: dayWears.length }),
                   })}
                   className={cn(
                     'relative flex min-h-16 flex-col rounded-xl p-0.5 text-left outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring sm:min-h-28 sm:p-1.5',
                     worn
-                      ? 'bg-linear-to-t from-primary/15 to-card to-70% bg-card ring-1 ring-border hover:ring-foreground/40'
+                      ? `${WORN_SURFACE} hover:ring-foreground/40`
                       : 'bg-muted/40 hover:bg-muted/70',
                     isFuture &&
                       'cursor-default border border-dashed border-border bg-transparent hover:bg-transparent',
@@ -210,10 +202,7 @@ export function WearCalendar({ year, month, wears, onMonthChange, onAddWear }: W
                           key={wear.id}
                           imageUrl={wear.primaryImage?.url ?? null}
                           alt=""
-                          className={cn(
-                            'min-h-0 w-full flex-1 basis-0 bg-transparent p-0 text-[10px] leading-tight mix-blend-multiply dark:mix-blend-normal',
-                            wasWearJustLogged(wear) && 'wear-settle',
-                          )}
+                          className={cn('min-h-0 w-full flex-1 basis-0', wearImageClass(wear))}
                         />
                       ))}
                       {extra > 0 ? (
@@ -250,13 +239,7 @@ export function WearCalendar({ year, month, wears, onMonthChange, onAddWear }: W
         <DialogContent className="gap-4 sm:max-w-md">
           <DialogHeader>
             <DialogTitle>
-              {selectedDate
-                ? parseIsoDate(selectedDate).toLocaleDateString(undefined, {
-                    weekday: 'long',
-                    month: 'long',
-                    day: 'numeric',
-                  })
-                : ''}
+              {selectedDate ? formatWearDay(parseIsoDate(selectedDate)) : ''}
             </DialogTitle>
             <DialogDescription>
               {selectedWears.length === 0

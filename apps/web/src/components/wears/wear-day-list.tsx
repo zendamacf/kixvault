@@ -1,7 +1,8 @@
 import { useTranslation } from 'react-i18next';
 import { SneakerThumbnail } from '@/components/sneakers/sneaker-thumbnail';
 import { cn } from '@/lib/utils';
-import { type CalendarWear, toIsoDate, wasWearJustLogged } from '@/lib/wears';
+import { type CalendarWear, formatWearDay, toIsoDate } from '@/lib/wears';
+import { MAX_THUMBNAILS, WORN_SURFACE, wearImageClass } from './wear-styles';
 
 type WearDayListProps = {
   year: number;
@@ -10,28 +11,21 @@ type WearDayListProps = {
   onSelectDay: (iso: string) => void;
 };
 
-const MAX_THUMBNAILS = 2;
-
 /** Phone layout: one row per day of the month up to today, in calendar order, with large images. */
 export function WearDayList({ year, month, wearsByDay, onSelectDay }: WearDayListProps) {
   const { t } = useTranslation();
-  const now = new Date();
-  const today = toIsoDate(now);
+  const today = toIsoDate(new Date());
   const lastDay = new Date(year, month + 1, 0).getDate();
-  const isCurrentMonth = year === now.getFullYear() && month === now.getMonth();
-  const isFutureMonth = new Date(year, month, 1) > now;
-  let startDay = lastDay;
-
-  if (isFutureMonth) {
-    startDay = 0;
-  } else if (isCurrentMonth) {
-    startDay = now.getDate();
-  }
-
   const days: Date[] = [];
 
-  for (let day = 1; day <= startDay; day++) {
-    days.push(new Date(year, month, day));
+  for (let day = 1; day <= lastDay; day++) {
+    const date = new Date(year, month, day);
+
+    if (toIsoDate(date) > today) {
+      break;
+    }
+
+    days.push(date);
   }
 
   return (
@@ -42,11 +36,7 @@ export function WearDayList({ year, month, wearsByDay, onSelectDay }: WearDayLis
         const worn = wears.length > 0;
         const first = wears[0];
         const label = t('wearCalendar.dayLabel', {
-          date: day.toLocaleDateString(undefined, {
-            weekday: 'long',
-            month: 'long',
-            day: 'numeric',
-          }),
+          date: formatWearDay(day),
           wears: t('common.wearCount', { count: wears.length }),
         });
 
@@ -59,9 +49,7 @@ export function WearDayList({ year, month, wearsByDay, onSelectDay }: WearDayLis
               onClick={() => onSelectDay(iso)}
               className={cn(
                 'flex w-full items-center gap-3 rounded-xl p-2 text-left outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring',
-                worn
-                  ? 'bg-linear-to-t from-primary/15 to-card to-70% bg-card ring-1 ring-border'
-                  : 'bg-muted/40 py-1.5 text-muted-foreground',
+                worn ? WORN_SURFACE : 'bg-muted/40 py-1.5 text-muted-foreground',
                 iso === today && 'ring-2 ring-primary',
               )}
             >
@@ -87,10 +75,7 @@ export function WearDayList({ year, month, wearsByDay, onSelectDay }: WearDayLis
                         key={wear.id}
                         imageUrl={wear.primaryImage?.url ?? null}
                         alt=""
-                        className={cn(
-                          'size-14 bg-transparent p-0 text-[10px] leading-tight mix-blend-multiply dark:mix-blend-normal',
-                          wasWearJustLogged(wear) && 'wear-settle',
-                        )}
+                        className={cn('size-14', wearImageClass(wear))}
                       />
                     ))}
                   </span>
