@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { SneakerThumbnail } from '@/components/sneakers/sneaker-thumbnail';
 import { cn } from '@/lib/utils';
-import { type CalendarWear, toIsoDate } from '@/lib/wears';
+import { type CalendarWear, toIsoDate, wasWearJustLogged } from '@/lib/wears';
 
 type WearDayListProps = {
   year: number;
@@ -87,7 +87,10 @@ export function WearDayList({ year, month, wearsByDay, onSelectDay }: WearDayLis
                         key={wear.id}
                         imageUrl={wear.primaryImage?.url ?? null}
                         alt=""
-                        className="size-14 bg-transparent p-0 text-[10px] leading-tight"
+                        className={cn(
+                          'size-14 bg-transparent p-0 text-[10px] leading-tight',
+                          wasWearJustLogged(wear) && 'wear-settle',
+                        )}
                       />
                     ))}
                   </span>

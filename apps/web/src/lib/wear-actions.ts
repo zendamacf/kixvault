@@ -4,7 +4,7 @@ import { i18n } from '@/i18n';
 import { api, parseApiError } from '@/lib/api';
 import { celebrate } from '@/lib/celebrate';
 import { formatCondition } from '@/lib/utils';
-import { toIsoDate } from '@/lib/wears';
+import { markWearLogged, toIsoDate } from '@/lib/wears';
 
 type LogWearVariables = {
   sneakerId: string;
@@ -86,6 +86,7 @@ export function useLogWear() {
     onSuccess: async (result, variables) => {
       // Celebrate before the refetch so the confetti is not delayed.
       if (result.created) {
+        markWearLogged(variables.sneakerId, result.date);
         celebrate('small');
       }
 

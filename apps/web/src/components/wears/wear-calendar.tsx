@@ -21,6 +21,7 @@ import {
   parseIsoDate,
   summarizeMonth,
   toIsoDate,
+  wasWearJustLogged,
 } from '@/lib/wears';
 import { WearDayList } from './wear-day-list';
 
@@ -208,7 +209,10 @@ export function WearCalendar({ year, month, wears, onMonthChange, onAddWear }: W
                           key={wear.id}
                           imageUrl={wear.primaryImage?.url ?? null}
                           alt=""
-                          className="min-h-0 w-full flex-1 basis-0 bg-transparent p-0 text-[10px] leading-tight"
+                          className={cn(
+                            'min-h-0 w-full flex-1 basis-0 bg-transparent p-0 text-[10px] leading-tight',
+                            wasWearJustLogged(wear) && 'wear-settle',
+                          )}
                         />
                       ))}
                       {extra > 0 ? (

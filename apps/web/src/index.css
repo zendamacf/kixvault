@@ -1083,3 +1083,17 @@
   --sidebar-border: hsl(0 0% 20%);
   --sidebar-ring: hsl(48 100% 60%);
 }
+
+/* A newly logged wear settles into its calendar day. Opacity and position only, so small art stays crisp. */
+@keyframes wear-settle {
+  from {
+    opacity: 0;
+    transform: translateY(-0.5rem);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .wear-settle {
+    animation: wear-settle 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+}

@@ -4,11 +4,13 @@ import {
   type CalendarWear,
   getMonthRange,
   groupWearsByDay,
+  markWearLogged,
   matchesSneakerSearch,
   parseIsoDate,
   sortSneakersForQuickLog,
   summarizeMonth,
   toIsoDate,
+  wasWearJustLogged,
 } from './wears';
 
 describe('toIsoDate / parseIsoDate', () => {
@@ -162,5 +164,15 @@ describe('summarizeMonth', () => {
 
   test('is empty for a month with no wears', () => {
     expect(summarizeMonth([], 2026, 11)).toEqual({ wearCount: 0, pairCount: 0, top: null });
+  });
+});
+
+describe('markWearLogged', () => {
+  test('flags only the wear that was just logged', () => {
+    markWearLogged('sneaker-1', '2026-12-01');
+
+    expect(wasWearJustLogged({ sneakerId: 'sneaker-1', wornOn: '2026-12-01' })).toBe(true);
+    expect(wasWearJustLogged({ sneakerId: 'sneaker-1', wornOn: '2026-12-02' })).toBe(false);
+    expect(wasWearJustLogged({ sneakerId: 'sneaker-2', wornOn: '2026-12-01' })).toBe(false);
   });
 });

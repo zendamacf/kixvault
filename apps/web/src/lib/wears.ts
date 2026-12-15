@@ -56,6 +56,25 @@ export function getMonthRange(year: number, month: number): { from: string; to: 
   return { from: toIsoDate(weeks[0][0]), to: toIsoDate(lastWeek[6]) };
 }
 
+const RECENT_WEAR_MS = 5000;
+const recentlyLogged = new Set<string>();
+
+function recentKey(sneakerId: string, wornOn: string): string {
+  return `${sneakerId}:${wornOn}`;
+}
+
+/** Remembers a wear logged just now so the calendar can animate it in once it loads. */
+export function markWearLogged(sneakerId: string, wornOn: string) {
+  const key = recentKey(sneakerId, wornOn);
+
+  recentlyLogged.add(key);
+  setTimeout(() => recentlyLogged.delete(key), RECENT_WEAR_MS);
+}
+
+export function wasWearJustLogged(wear: Pick<CalendarWear, 'sneakerId' | 'wornOn'>): boolean {
+  return recentlyLogged.has(recentKey(wear.sneakerId, wear.wornOn));
+}
+
 export function groupWearsByDay(wears: CalendarWear[]): Map<string, CalendarWear[]> {
   const groups = new Map<string, CalendarWear[]>();
 
