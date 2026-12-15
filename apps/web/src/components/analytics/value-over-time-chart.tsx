@@ -15,6 +15,8 @@ type ValueOverTimeChartProps<Point extends { date: string }> = {
   ariaLabel: string;
   /** Tooltip rows for a point: a label on the left and a formatted amount on the right. */
   tooltipRows: (point: Point) => Array<{ label: string; value: string }>;
+  /** Optional content under the rows, set apart by a divider (for example, events on that date). */
+  tooltipExtra?: (point: Point) => ReactNode;
   /**
    * The series (`Area`, `Line`), as direct children of the chart. Only one should appear in
    * the tooltip; give the others `tooltipType="none"`.
@@ -28,6 +30,7 @@ export function ValueOverTimeChart<Point extends { date: string }>({
   config,
   ariaLabel,
   tooltipRows,
+  tooltipExtra,
   children,
 }: ValueOverTimeChartProps<Point>) {
   return (
@@ -53,16 +56,23 @@ export function ValueOverTimeChart<Point extends { date: string }>({
           content={
             <ChartTooltipContent
               labelFormatter={(_, payload) => formatDate(payload[0]?.payload?.date)}
-              formatter={(_value, _name, item) => (
-                <span className="grid w-full gap-1">
-                  {tooltipRows(item.payload as Point).map((row) => (
-                    <span key={row.label} className="flex items-center justify-between gap-4">
-                      <span className="text-muted-foreground">{row.label}</span>
-                      <span className="font-medium tabular-nums">{row.value}</span>
-                    </span>
-                  ))}
-                </span>
-              )}
+              formatter={(_value, _name, item) => {
+                const extra = tooltipExtra?.(item.payload as Point);
+                return (
+                  <span className="grid w-full gap-1">
+                    {tooltipRows(item.payload as Point).map((row) => (
+                      <span
+                        key={`${row.label}:${row.value}`}
+                        className="flex items-center justify-between gap-4"
+                      >
+                        <span className="text-muted-foreground">{row.label}</span>
+                        <span className="font-medium tabular-nums">{row.value}</span>
+                      </span>
+                    ))}
+                    {extra ? <span className="mt-1 grid gap-1 border-t pt-2">{extra}</span> : null}
+                  </span>
+                );
+              }}
             />
           }
         />

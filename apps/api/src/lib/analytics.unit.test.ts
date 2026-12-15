@@ -10,6 +10,7 @@ import {
   buildCostPerWear,
   buildGrailListCost,
   buildMostWorn,
+  buildPortfolioEvents,
   buildPortfolioValue,
   buildRealized,
   buildSizeBreakdown,
@@ -45,7 +46,70 @@ function snapshot(date: string, price: string, overrides: Partial<AnalyticsSnaps
   };
 }
 
+describe('buildPortfolioEvents', () => {
+  const snapshots = [snapshot('2026-06-01', '100.00'), snapshot('2026-08-01', '100.00')];
+
+  test('lists purchases and departures by date, grouping pairs on the same day', () => {
+    const sneakers = [
+      sneaker({ id: 'a', model: 'Zoom', purchaseDate: '2026-07-08' }),
+      sneaker({ id: 'b', model: 'Air Max', purchaseDate: '2026-07-08' }),
+      sneaker({ id: 'c', nickname: 'Reds', purchaseDate: '2026-06-01', departedOn: '2026-07-20' }),
+    ];
+
+    expect(buildPortfolioEvents(sneakers, snapshots)).toEqual([
+      { date: '2026-06-01', type: 'added', pairs: [{ model: 'Air Max 1', colorway: 'Reds' }] },
+      {
+        date: '2026-07-08',
+        type: 'added',
+        pairs: [
+          { model: 'Air Max', colorway: null },
+          { model: 'Zoom', colorway: null },
+        ],
+      },
+      { date: '2026-07-20', type: 'removed', pairs: [{ model: 'Air Max 1', colorway: 'Reds' }] },
+    ]);
+  });
+
+  test('skips pairs without a catalog link or without price history', () => {
+    expect(
+      buildPortfolioEvents([sneaker({ sku: null, purchaseDate: '2026-07-08' })], snapshots),
+    ).toEqual([]);
+    expect(buildPortfolioEvents([sneaker({ purchaseDate: '2026-07-08' })], [])).toEqual([]);
+  });
+
+  test('skips dates outside the price history', () => {
+    const sneakers = [
+      sneaker({ purchaseDate: '2025-01-01' }),
+      sneaker({ id: 's2', purchaseDate: '2026-09-01' }),
+    ];
+
+    expect(buildPortfolioEvents(sneakers, snapshots)).toEqual([]);
+  });
+});
+
 describe('buildPortfolioValue', () => {
+  test('drops a pair from the total on its departure date', () => {
+    const sneakers = [sneaker(), sneaker({ id: 's2', departedOn: '2026-07-04' })];
+    const snapshots = [snapshot('2026-07-01', '100.00'), snapshot('2026-07-08', '100.00')];
+
+    expect(buildPortfolioValue(sneakers, snapshots)).toEqual([
+      { date: '2026-07-01', value: 200, pairs: 2 },
+      { date: '2026-07-04', value: 100, pairs: 1 },
+      { date: '2026-07-08', value: 100, pairs: 1 },
+    ]);
+  });
+
+  test('adds a point on a purchase date between snapshots', () => {
+    const sneakers = [sneaker(), sneaker({ id: 's2', purchaseDate: '2026-07-04' })];
+    const snapshots = [snapshot('2026-07-01', '100.00'), snapshot('2026-07-08', '100.00')];
+
+    expect(buildPortfolioValue(sneakers, snapshots)).toEqual([
+      { date: '2026-07-01', value: 100, pairs: 1 },
+      { date: '2026-07-04', value: 200, pairs: 2 },
+      { date: '2026-07-08', value: 200, pairs: 2 },
+    ]);
+  });
+
   test('sums the latest known price of each pair per date', () => {
     const sneakers = [sneaker(), sneaker({ id: 's2', sku: 'SKU-2' })];
     const snapshots = [
@@ -399,7 +463,7 @@ describe('buildAnalytics', () => {
 });
 
 describe('retired pairs', () => {
-  test('portfolio value keeps a pair up to its departure date and drops it after', () => {
+  test('portfolio value keeps a pair until its departure date and drops it from that date', () => {
     const sneakers = [
       sneaker({ departureType: 'sold', departedOn: '2026-07-08' }),
       sneaker({ id: 's2', sku: 'SKU-2' }),
@@ -414,7 +478,7 @@ describe('retired pairs', () => {
 
     expect(buildPortfolioValue(sneakers, snapshots)).toEqual([
       { date: '2026-07-01', value: 300, pairs: 2 },
-      { date: '2026-07-08', value: 310, pairs: 2 },
+      { date: '2026-07-08', value: 200, pairs: 1 },
       { date: '2026-07-15', value: 210, pairs: 1 },
     ]);
   });
