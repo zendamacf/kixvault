@@ -46,14 +46,15 @@ export function AppShell() {
 
   const navLinkClass = (active: boolean) =>
     cn(
-      'rounded-md px-3 py-1.5 text-sm font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-brand',
+      'relative rounded-md px-3 py-1.5 text-sm font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-brand',
       active
-        ? 'bg-chrome-foreground/12 text-chrome-foreground'
+        ? // The accent underline sits on the header's bottom edge, so the colorway shows in the chrome.
+          'bg-chrome-foreground/12 text-chrome-foreground after:absolute after:inset-x-3 after:-bottom-3 after:h-0.5 after:rounded-full after:bg-brand'
         : 'text-chrome-muted hover:text-chrome-foreground',
     );
 
   return (
-    <div className="flex min-h-screen flex-col bg-background">
+    <div className="flex min-h-screen flex-col bg-stage">
       <a
         href="#main-content"
         className="sr-only focus-visible:not-sr-only focus-visible:fixed focus-visible:top-2 focus-visible:left-4 focus-visible:z-50 focus-visible:rounded-md focus-visible:bg-primary focus-visible:px-3 focus-visible:py-2 focus-visible:text-sm focus-visible:font-semibold focus-visible:text-primary-foreground"

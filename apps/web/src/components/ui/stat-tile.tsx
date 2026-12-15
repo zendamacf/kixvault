@@ -28,7 +28,9 @@ export function StatTile({
   return (
     <div
       className={cn(
-        'flex min-w-0 flex-col rounded-2xl bg-card p-4 ring-1 ring-border sm:p-5',
+        'flex min-w-0 flex-col rounded-2xl p-4 ring-1 ring-border sm:p-5',
+        // The headline tile leans toward the colorway's accent.
+        hero ? 'bg-plinth-accent' : 'bg-card',
         className,
       )}
     >
