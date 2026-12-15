@@ -14,11 +14,16 @@ type CountBarChartProps = {
   caption: string;
   /** Header of the first table column. */
   labelHeader: string;
-  color: string;
+  color?: string;
 };
 
 /** Ranked horizontal bars of pairs per label, with a toggle to the same numbers as a table. */
-export function CountBarChart({ data, caption, labelHeader, color }: CountBarChartProps) {
+export function CountBarChart({
+  data,
+  caption,
+  labelHeader,
+  color = 'var(--chart-3)',
+}: CountBarChartProps) {
   const { t } = useTranslation();
   const chartConfig = {
     count: { label: t('charts.pairs'), color },

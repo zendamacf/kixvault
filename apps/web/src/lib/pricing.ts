@@ -22,4 +22,3 @@ export function sortSnapshotsAscending<T extends { snapshotDate: string }>(histo
 }
 
 /** Dash pattern for price lines that depend on size, e.g. the edges of a grail's price range. */
-export const RANGE_LINE_DASH = '5 4';

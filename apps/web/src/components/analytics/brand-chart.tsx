@@ -11,7 +11,6 @@ export function BrandChart({ data }: { data: BrandBreakdownEntry[] }) {
       data={data}
       caption={t('charts.pairsPerBrand')}
       labelHeader={t('charts.brand')}
-      color="var(--chart-3)"
     />
   );
 }

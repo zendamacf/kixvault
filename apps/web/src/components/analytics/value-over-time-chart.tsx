@@ -6,10 +6,9 @@ import {
   ChartTooltip,
   ChartTooltipContent,
 } from '@/components/ui/chart';
-import { niceTicks } from '@/lib/analytics';
+import { DAY_MS, niceTicks } from '@/lib/analytics';
 import { formatCurrency, formatDate } from '@/lib/utils';
 
-const DAY_MS = 86_400_000;
 const TICK_COUNT = 6;
 
 /** The x position of a `YYYY-MM-DD` date on the chart's time axis. */

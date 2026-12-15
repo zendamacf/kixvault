@@ -15,11 +15,6 @@ export function SizeChart({ data }: { data: SizeBreakdownEntry[] }) {
   }));
 
   return (
-    <CountBarChart
-      data={rows}
-      caption={t('charts.pairsPerSize')}
-      labelHeader={t('charts.size')}
-      color="var(--chart-3)"
-    />
+    <CountBarChart data={rows} caption={t('charts.pairsPerSize')} labelHeader={t('charts.size')} />
   );
 }

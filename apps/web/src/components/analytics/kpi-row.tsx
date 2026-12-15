@@ -22,8 +22,8 @@ function Tile({
       <p className="text-sm text-muted-foreground">{label}</p>
       <p
         className={cn(
-          'font-heading font-semibold tracking-tight',
-          hero ? 'mt-1 text-5xl' : 'mt-1 text-3xl',
+          'mt-1 font-heading font-semibold tracking-tight',
+          hero ? 'text-5xl' : 'text-3xl',
         )}
       >
         {value}

@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { createFileRoute } from '@tanstack/react-router';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AuthenticityChart } from '@/components/analytics/authenticity-chart';
 import { BrandChart } from '@/components/analytics/brand-chart';
@@ -34,11 +34,19 @@ function AnalyticsPage() {
   const { data, isLoading, error } = useQuery(analyticsQueryOptions);
   const analytics = data?.analytics;
   const [range, setRange] = useState<AnalyticsRange>('all');
-  const start = rangeStart(range);
-  const portfolioValue = analytics ? inRange(analytics.portfolioValue, start) : [];
-  const portfolioEvents = analytics ? inRange(analytics.portfolioEvents, start) : [];
-  const grailListCost = analytics ? inRange(analytics.grailListCost, start) : [];
-  const wearsByMonth = analytics ? monthsInRange(analytics.wearsByMonth, start) : [];
+  // Memoized so range-slices keep their identity across renders unrelated to the range.
+  const { portfolioValue, portfolioEvents, grailListCost, wearsByMonth } = useMemo(() => {
+    if (!analytics) {
+      return { portfolioValue: [], portfolioEvents: [], grailListCost: [], wearsByMonth: [] };
+    }
+    const start = rangeStart(range);
+    return {
+      portfolioValue: inRange(analytics.portfolioValue, start),
+      portfolioEvents: inRange(analytics.portfolioEvents, start),
+      grailListCost: inRange(analytics.grailListCost, start),
+      wearsByMonth: monthsInRange(analytics.wearsByMonth, start),
+    };
+  }, [analytics, range]);
   // A range that cuts everything out says so, rather than claiming nothing was ever recorded.
   const emptyFor = (all: unknown[], original: string) =>
     range !== 'all' && all.length > 0 ? t('analytics.range.empty') : original;

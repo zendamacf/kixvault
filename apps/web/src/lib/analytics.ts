@@ -1,7 +1,10 @@
 import { i18n } from '@/i18n';
 
 /** Formats a `YYYY-MM` month for chart labels. */
-export function formatMonth(value: string | null | undefined, style: 'short' | 'long'): string {
+export function formatMonth(
+  value: string | null | undefined,
+  style: 'short' | 'long' | 'name',
+): string {
   if (!value) {
     return i18n.t('common.emptyValue');
   }
@@ -12,20 +15,15 @@ export function formatMonth(value: string | null | undefined, style: 'short' | '
   }
 
   return new Date(Date.UTC(year, month - 1, 1)).toLocaleDateString(undefined, {
-    month: style === 'short' ? 'short' : 'long',
-    year: style === 'long' || month === 1 ? 'numeric' : undefined,
+    month: style === 'long' ? 'long' : 'short',
+    year: style === 'long' || (style === 'short' && month === 1) ? 'numeric' : undefined,
     timeZone: 'UTC',
   });
 }
 
 /** The month's short name with no year, for axis labels that carry the year separately. */
 export function formatMonthName(value: string): string {
-  const [year, month] = value.split('-').map(Number);
-  if (!year || !month) return value;
-  return new Date(Date.UTC(year, month - 1, 1)).toLocaleDateString(undefined, {
-    month: 'short',
-    timeZone: 'UTC',
-  });
+  return formatMonth(value, 'name');
 }
 
 /**
@@ -52,7 +50,7 @@ const RANGE_DAYS: Record<Exclude<AnalyticsRange, 'all'>, number> = {
   '90d': 90,
   '1y': 365,
 };
-const DAY_MS = 86_400_000;
+export const DAY_MS = 86_400_000;
 
 function daysBefore(date: string, days: number): string {
   return new Date(Date.parse(date) - days * DAY_MS).toISOString().slice(0, 10);
