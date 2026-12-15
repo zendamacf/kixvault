@@ -1,6 +1,6 @@
 import { Link } from '@tanstack/react-router';
 import { ChevronLeft, ChevronRight, Plus, Trash2 } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { SneakerThumbnail } from '@/components/sneakers/sneaker-thumbnail';
 import { Button } from '@/components/ui/button';
@@ -45,9 +45,31 @@ export function WearCalendar({ year, month, wears, onMonthChange, onAddWear }: W
   const [selectedDate, setSelectedDate] = useState<string | null>(null);
   const removeWear = useRemoveWear();
   const isWide = useMediaQuery('(min-width: 40rem)');
+  const listRef = useRef<HTMLDivElement>(null);
+  const [scrollToToday, setScrollToToday] = useState(false);
 
   const weeks = useMemo(() => buildMonthGrid(year, month), [year, month]);
   const wearsByDay = useMemo(() => groupWearsByDay(wears), [wears]);
+
+  const now = new Date();
+  const isCurrentMonth = year === now.getFullYear() && month === now.getMonth();
+
+  // The phone list is long, so "Today" also brings today's row into view once the month shows.
+  useEffect(() => {
+    if (!scrollToToday || !isCurrentMonth) {
+      return;
+    }
+
+    setScrollToToday(false);
+
+    if (!isWide) {
+      const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+
+      listRef.current
+        ?.querySelector('[aria-current="date"]')
+        ?.scrollIntoView?.({ block: 'center', behavior: reduceMotion ? 'auto' : 'smooth' });
+    }
+  }, [scrollToToday, isCurrentMonth, isWide]);
 
   const summary = useMemo(() => summarizeMonth(wears, year, month), [wears, year, month]);
 
@@ -96,8 +118,9 @@ export function WearCalendar({ year, month, wears, onMonthChange, onAddWear }: W
           variant="ghost"
           size="sm"
           onClick={() => {
-            const now = new Date();
-            onMonthChange(now.getFullYear(), now.getMonth());
+            const current = new Date();
+            setScrollToToday(true);
+            onMonthChange(current.getFullYear(), current.getMonth());
           }}
         >
           {t('wearCalendar.today')}
@@ -201,12 +224,14 @@ export function WearCalendar({ year, month, wears, onMonthChange, onAddWear }: W
           </div>
         </div>
       ) : (
-        <WearDayList
-          year={year}
-          month={month}
-          wearsByDay={wearsByDay}
-          onSelectDay={setSelectedDate}
-        />
+        <div ref={listRef}>
+          <WearDayList
+            year={year}
+            month={month}
+            wearsByDay={wearsByDay}
+            onSelectDay={setSelectedDate}
+          />
+        </div>
       )}
 
       <Dialog

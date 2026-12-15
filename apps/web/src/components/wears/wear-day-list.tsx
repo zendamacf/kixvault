@@ -55,6 +55,7 @@ export function WearDayList({ year, month, wearsByDay, onSelectDay }: WearDayLis
             <button
               type="button"
               aria-label={label}
+              aria-current={iso === today ? 'date' : undefined}
               onClick={() => onSelectDay(iso)}
               className={cn(
                 'flex w-full items-center gap-3 rounded-xl p-2 text-left outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring',
