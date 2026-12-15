@@ -382,7 +382,12 @@
     "empty": {
       "title": "Your vault is empty",
       "description": "Add your first pair to start tracking brands, sizes, and spend.",
-      "action": "Add your first pair"
+      "action": "Add your first pair",
+      "steps": {
+        "add": "Add a pair from the catalog, or enter it by hand.",
+        "wear": "Log a wear each time you lace them up.",
+        "track": "Watch what your collection is worth."
+      }
     },
     "noMatches": {
       "title": "No matches found",

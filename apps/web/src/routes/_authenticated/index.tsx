@@ -211,6 +211,11 @@ function CollectionPage() {
             description={t('collection.empty.description')}
             actionLabel={t('collection.empty.action')}
             actionTo="/sneakers/new"
+            steps={[
+              t('collection.empty.steps.add'),
+              t('collection.empty.steps.wear'),
+              t('collection.empty.steps.track'),
+            ]}
           />
         ) : null}
 

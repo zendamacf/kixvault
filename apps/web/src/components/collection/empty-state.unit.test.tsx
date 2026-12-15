@@ -45,6 +45,22 @@ describe('EmptyState', () => {
     expect(screen.queryByRole('button')).toBeNull();
   });
 
+  test('lists the first-run steps in order', () => {
+    render(
+      <EmptyState
+        title="Your vault is empty"
+        description="Add your first pair."
+        actionLabel="Add your first pair"
+        actionTo="/sneakers/new"
+        steps={['Add a pair', 'Log a wear', 'Watch the value']}
+      />,
+    );
+
+    const items = screen.getAllByRole('listitem').map((item) => item.textContent);
+
+    expect(items).toEqual(['1Add a pair', '2Log a wear', '3Watch the value']);
+  });
+
   test('offers a reset when filters hide everything', () => {
     const onClearFilters = mock(() => {});
 

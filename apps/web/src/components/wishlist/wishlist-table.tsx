@@ -85,7 +85,7 @@ export function WishlistTable({ items }: { items: WishlistItem[] }) {
                   </Link>
                 </td>
                 <td className={CELL}>
-                  <WishlistPriorityBadge priority={item.priority} className="bg-muted" />
+                  <WishlistPriorityBadge priority={item.priority} />
                 </td>
                 <td className={cn(CELL, NUMERIC, 'text-muted-foreground')}>
                   {item.targetSize != null
