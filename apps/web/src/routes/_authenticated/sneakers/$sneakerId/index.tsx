@@ -9,7 +9,11 @@ import { BackLink } from '@/components/layout/back-link';
 import { PriceHistory } from '@/components/sneakers/price-history';
 import { RemoveFromVaultDialog } from '@/components/sneakers/remove-from-vault-dialog';
 import { ReplicaBadge } from '@/components/sneakers/replica-badge';
-import { sneakerTitle } from '@/components/sneakers/sneaker-name';
+import {
+  colorwayRepeatsNickname,
+  SneakerName,
+  sneakerTitle,
+} from '@/components/sneakers/sneaker-name';
 import { SneakerThumbnail } from '@/components/sneakers/sneaker-thumbnail';
 import {
   AlertDialog,
@@ -219,8 +223,9 @@ function SneakerDetailPage() {
         <div className="min-w-0 space-y-8">
           <header className="space-y-3">
             <h1 className="font-heading text-4xl leading-[1.05] tracking-tight sm:text-5xl">
-              <span className="font-normal text-muted-foreground">{sneaker.brand}</span>{' '}
-              <span className="font-semibold">{sneaker.model}</span>
+              <span className="font-semibold">
+                <SneakerName brand={sneaker.brand} model={sneaker.model} />
+              </span>
             </h1>
             {sneaker.isReplica ? (
               <p className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
@@ -232,9 +237,11 @@ function SneakerDetailPage() {
             ) : null}
             <div className="space-y-0.5 text-lg">
               {sneaker.nickname ? <p>{`"${sneaker.nickname}"`}</p> : null}
-              <p className="text-muted-foreground">
-                {sneaker.colorway || t('sneakers.detail.noColorway')}
-              </p>
+              {colorwayRepeatsNickname(sneaker.nickname, sneaker.colorway) ? null : (
+                <p className="text-muted-foreground">
+                  {sneaker.colorway || t('sneakers.detail.noColorway')}
+                </p>
+              )}
             </div>
             {sneaker.sku || (sneaker.catalogUrl && catalogSourceLabel) ? (
               <p className="flex flex-wrap items-baseline gap-x-4 gap-y-1 text-sm text-muted-foreground">

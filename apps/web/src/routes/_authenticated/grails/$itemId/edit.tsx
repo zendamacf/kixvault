@@ -5,6 +5,7 @@ import { Trash2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { BackLink } from '@/components/layout/back-link';
 import { PriceHistory } from '@/components/sneakers/price-history';
+import { SneakerName } from '@/components/sneakers/sneaker-name';
 import { SneakerThumbnail } from '@/components/sneakers/sneaker-thumbnail';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -135,8 +136,9 @@ function EditGrailPage() {
             />
           </div>
           <h1 className="font-heading text-3xl leading-[1.1] tracking-tight sm:text-4xl">
-            <span className="font-normal text-muted-foreground">{item.brand}</span>{' '}
-            <span className="font-semibold">{item.model}</span>
+            <span className="font-semibold">
+              <SneakerName brand={item.brand} model={item.model} />
+            </span>
           </h1>
         </div>
       </div>

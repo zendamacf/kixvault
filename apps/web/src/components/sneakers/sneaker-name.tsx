@@ -35,3 +35,17 @@ export function SneakerName({ brand, model }: { brand: string; model: string }) 
     </>
   );
 }
+
+/**
+ * Catalog pairs get their colorway as their nickname, so showing both prints the same words twice.
+ * True when the colorway adds nothing beyond the nickname (ignoring case and extra spaces).
+ */
+export function colorwayRepeatsNickname(
+  nickname: string | null | undefined,
+  colorway: string | null | undefined,
+): boolean {
+  const normalize = (value: string | null | undefined) =>
+    (value ?? '').trim().replace(/\s+/g, ' ').toLowerCase();
+
+  return normalize(nickname) !== '' && normalize(nickname) === normalize(colorway);
+}
