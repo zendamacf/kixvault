@@ -23,6 +23,14 @@ describe('monthlySummaryDataSchema', () => {
     expect(monthlySummaryDataSchema.safeParse(data).success).toBe(true);
   });
 
+  test('fills in the fields added in version 2 for rows saved before it', () => {
+    const parsed = monthlySummaryDataSchema.parse(data);
+    expect(parsed.marketValue.start).toBeNull();
+    expect(parsed.marketValue.heldChangeFraction).toBeNull();
+    expect(parsed.previousWears).toBeNull();
+    expect(parsed.dailyWears).toEqual([]);
+  });
+
   test('rejects more than 5 most-worn pairs', () => {
     const pair = {
       sneakerId: '00000000-0000-4000-8000-000000000001',

@@ -606,6 +606,7 @@
     "grailListCost": "Grail list cost",
     "grailListCostOverTime": "Grail list cost over time",
     "wearsPerMonth": "Wears per month",
+    "wearsPerDay": "Wears per day",
     "viewLabel": "{{chart}}: chart or table",
     "chart": "Chart",
     "table": "Table",
@@ -867,8 +868,24 @@
       "valueNote": "Market value at the end of the month",
       "priceChange": "Price change",
       "priceChangeNote": "Pairs you had all month",
+      "priceChangePercent": "{{percent}} on pairs you had all month",
+      "wearsLastMonth": "{{count}} last month",
+      "pairsOf_one": "of {{count}} pair",
+      "pairsOf_other": "of {{count}} pairs",
       "wears": "Wears",
       "pairsWorn": "Pairs worn"
+    },
+    "bridge": {
+      "title": "How value moved",
+      "description": "From the start of the month to the end. Price change counts pairs you had all month.",
+      "start": "Start of month",
+      "priceChange": "Price change",
+      "other": "Other changes",
+      "end": "End of month"
+    },
+    "dailyWears": {
+      "title": "Wears by day",
+      "description": "When you wore your pairs this month."
     },
     "mostWorn": {
       "title": "Most worn",
@@ -878,9 +895,7 @@
     "added_one": "{{count}} pair added",
     "added_other": "{{count}} pairs added",
     "retired_one": "{{count}} pair retired",
-    "retired_other": "{{count}} pairs retired",
-    "addedValue": "Worth {{value}} at the end of the month.",
-    "retiredValue": "Worth {{value}} on the day they left."
+    "retired_other": "{{count}} pairs retired"
   },
   "replica": {
     "badge": "Rep",

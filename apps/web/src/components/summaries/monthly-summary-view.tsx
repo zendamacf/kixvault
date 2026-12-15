@@ -6,10 +6,12 @@ import { useTranslation } from 'react-i18next';
 import { RankedList } from '@/components/analytics/ranked-list';
 import { BackLink } from '@/components/layout/back-link';
 import { SneakerThumbnail } from '@/components/sneakers/sneaker-thumbnail';
+import { DailyWearsChart } from '@/components/summaries/daily-wears-chart';
+import { ValueBridge } from '@/components/summaries/value-bridge';
 import { ChartCard } from '@/components/ui/chart-card';
 import { StatTile } from '@/components/ui/stat-tile';
 import { formatSummaryMonth } from '@/lib/summaries';
-import { cn, formatCurrency, formatGainLoss } from '@/lib/utils';
+import { cn, formatCurrency, formatGainLoss, formatPercent } from '@/lib/utils';
 
 function gainLossClass(value: number | null) {
   if (value == null || value === 0) return 'text-muted-foreground';
@@ -75,13 +77,11 @@ function MonthNav({ month, direction }: { month: string | null; direction: 'prev
 
 function PairGrid({
   title,
-  description,
   icon: Icon,
   pairs,
   month,
 }: {
   title: string;
-  description?: string;
   icon: typeof Plus;
   pairs: MonthlySummaryPair[];
   month: string;
@@ -96,7 +96,6 @@ function PairGrid({
           {title}
         </>
       }
-      description={description}
     >
       {/* Three across when the card is full width, two when it shares the row. */}
       <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-2">
@@ -128,6 +127,10 @@ export function MonthlySummaryView({ data }: { data: MonthlySummaryResponse }) {
   const { marketValue } = summary;
   const maxWears = Math.max(...summary.mostWorn.map((pair) => pair.count), 1);
   const hasMoves = summary.added.length > 0 || summary.retired.length > 0;
+  // Summaries saved before the bridge and the daily wears were stored have neither, until the
+  // job rebuilds them.
+  const hasDetails = summary.dailyWears.length > 0;
+  const { heldChangeFraction } = marketValue;
 
   return (
     <div className="mx-auto max-w-5xl space-y-6">
@@ -164,15 +167,41 @@ export function MonthlySummaryView({ data }: { data: MonthlySummaryResponse }) {
           value={formatGainLoss(marketValue.heldChange)}
           valueClassName={gainLossClass(marketValue.heldChange)}
         >
-          <p>{t('summaries.stats.priceChangeNote')}</p>
+          <p>
+            {heldChangeFraction !== null
+              ? t('summaries.stats.priceChangePercent', {
+                  percent: formatPercent(heldChangeFraction, {
+                    maximumFractionDigits: 1,
+                    signDisplay: 'exceptZero',
+                  }),
+                })
+              : t('summaries.stats.priceChangeNote')}
+          </p>
         </StatTile>
-        <StatTile label={t('summaries.stats.wears')} value={String(summary.wears)} />
-        <StatTile label={t('summaries.stats.pairsWorn')} value={String(summary.pairsWorn)} />
+        <StatTile label={t('summaries.stats.wears')} value={String(summary.wears)}>
+          {summary.previousWears !== null ? (
+            <p>{t('summaries.stats.wearsLastMonth', { count: summary.previousWears })}</p>
+          ) : null}
+        </StatTile>
+        <StatTile label={t('summaries.stats.pairsWorn')} value={String(summary.pairsWorn)}>
+          {summary.pairsInVault > 0 ? (
+            <p>{t('summaries.stats.pairsOf', { count: summary.pairsInVault })}</p>
+          ) : null}
+        </StatTile>
       </div>
 
       <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
+        {hasDetails ? (
+          <ChartCard
+            title={t('summaries.bridge.title')}
+            description={t('summaries.bridge.description')}
+          >
+            <ValueBridge summary={summary} />
+          </ChartCard>
+        ) : null}
+
         <ChartCard
-          className={hasMoves ? undefined : 'lg:col-span-2'}
+          className={hasDetails ? undefined : 'lg:col-span-2'}
           title={t('summaries.mostWorn.title')}
           description={t('summaries.mostWorn.description')}
           emptyMessage={t('summaries.mostWorn.empty')}
@@ -191,36 +220,33 @@ export function MonthlySummaryView({ data }: { data: MonthlySummaryResponse }) {
             }))}
           />
         </ChartCard>
-
-        {hasMoves ? (
-          <div className="min-w-0 space-y-4">
-            <PairGrid
-              title={t('summaries.added', { count: summary.added.length })}
-              description={
-                marketValue.addedValue != null
-                  ? t('summaries.addedValue', { value: formatCurrency(marketValue.addedValue) })
-                  : undefined
-              }
-              icon={Plus}
-              pairs={summary.added}
-              month={data.month}
-            />
-            <PairGrid
-              title={t('summaries.retired', { count: summary.retired.length })}
-              description={
-                marketValue.retiredValue != null
-                  ? t('summaries.retiredValue', {
-                      value: formatCurrency(marketValue.retiredValue),
-                    })
-                  : undefined
-              }
-              icon={Minus}
-              pairs={summary.retired}
-              month={data.month}
-            />
-          </div>
-        ) : null}
       </div>
+
+      {hasDetails && summary.wears > 0 ? (
+        <ChartCard
+          title={t('summaries.dailyWears.title')}
+          description={t('summaries.dailyWears.description')}
+        >
+          <DailyWearsChart month={data.month} counts={summary.dailyWears} />
+        </ChartCard>
+      ) : null}
+
+      {hasMoves ? (
+        <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
+          <PairGrid
+            title={t('summaries.added', { count: summary.added.length })}
+            icon={Plus}
+            pairs={summary.added}
+            month={data.month}
+          />
+          <PairGrid
+            title={t('summaries.retired', { count: summary.retired.length })}
+            icon={Minus}
+            pairs={summary.retired}
+            month={data.month}
+          />
+        </div>
+      ) : null}
     </div>
   );
 }

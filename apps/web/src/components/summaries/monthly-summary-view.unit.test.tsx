@@ -47,9 +47,20 @@ const data: MonthlySummaryResponse = {
   previousMonth: '2026-08',
   nextMonth: null,
   summary: {
-    marketValue: { end: 1250, heldChange: -40, addedValue: 300, retiredValue: null },
+    marketValue: {
+      start: 990,
+      end: 1250,
+      heldChange: -40,
+      heldChangeFraction: -0.04,
+      addedValue: 300,
+      retiredValue: null,
+      retiredStartValue: null,
+    },
     wears: 9,
     pairsWorn: 2,
+    pairsInVault: 12,
+    previousWears: 4,
+    dailyWears: Array.from({ length: 30 }, (_, index) => (index < 9 ? 1 : 0)),
     added: [pair(ID_A, 'Nike Dunk Low')],
     retired: [],
     mostWorn: [
@@ -89,11 +100,55 @@ describe('MonthlySummaryView', () => {
     expect(within(list).getByText(/Adidas Samba/)).toBeTruthy();
   });
 
-  test('links back to the collection and shows the value of the added pairs', () => {
+  test('links back to the collection', () => {
     render(<MonthlySummaryView data={data} />);
 
     expect(screen.getByRole('link', { name: 'Back to collection' }).getAttribute('href')).toBe('/');
-    expect(screen.getByText('Worth $300 at the end of the month.')).toBeTruthy();
+  });
+
+  test('adds context to the tiles', () => {
+    render(<MonthlySummaryView data={data} />);
+
+    expect(screen.getByText('-4% on pairs you had all month')).toBeTruthy();
+    expect(screen.getByText('4 last month')).toBeTruthy();
+    expect(screen.getByText('of 12 pairs')).toBeTruthy();
+  });
+
+  test('walks from the start value to the end value', () => {
+    render(<MonthlySummaryView data={data} />);
+
+    const bridge = screen.getByRole('heading', { name: 'How value moved' }).closest('section');
+    const rows = within(bridge as HTMLElement)
+      .getAllByRole('term')
+      .map((term) => [term.textContent, term.nextElementSibling?.textContent]);
+    expect(rows).toEqual([
+      ['Start of month', '$990'],
+      ['Price change', '-$40'],
+      ['1 pair added', '+$300'],
+      ['End of month', '$1,250'],
+    ]);
+  });
+
+  test('charts wears by day', () => {
+    render(<MonthlySummaryView data={data} />);
+
+    expect(screen.getByRole('heading', { name: 'Wears by day' })).toBeTruthy();
+    expect(screen.getByRole('img', { name: 'Wears per day' })).toBeTruthy();
+  });
+
+  test('leaves out the bridge and the daily chart for a summary saved before they existed', () => {
+    render(
+      <MonthlySummaryView
+        data={{
+          ...data,
+          summary: { ...data.summary, dailyWears: [], pairsInVault: 0, previousWears: null },
+        }}
+      />,
+    );
+
+    expect(screen.queryByRole('heading', { name: 'How value moved' })).toBeNull();
+    expect(screen.queryByRole('heading', { name: 'Wears by day' })).toBeNull();
+    expect(screen.getByRole('heading', { name: 'Most worn' })).toBeTruthy();
   });
 
   test('shows the added pairs and hides the empty retired section', () => {
