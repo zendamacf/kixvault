@@ -1,7 +1,7 @@
+import { useTranslation } from 'react-i18next';
 import { SneakerThumbnail } from '@/components/sneakers/sneaker-thumbnail';
 import { cn } from '@/lib/utils';
 import { type CalendarWear, toIsoDate, wasWearJustLogged } from '@/lib/wears';
-import { useTranslation } from 'react-i18next';
 
 type WearDayListProps = {
   year: number;

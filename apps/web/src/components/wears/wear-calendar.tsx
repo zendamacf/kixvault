@@ -1,3 +1,7 @@
+import { Link } from '@tanstack/react-router';
+import { ChevronLeft, ChevronRight, Plus, Trash2 } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { SneakerThumbnail } from '@/components/sneakers/sneaker-thumbnail';
 import { Button } from '@/components/ui/button';
 import {
@@ -19,10 +23,6 @@ import {
   toIsoDate,
   wasWearJustLogged,
 } from '@/lib/wears';
-import { Link } from '@tanstack/react-router';
-import { ChevronLeft, ChevronRight, Plus, Trash2 } from 'lucide-react';
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { useTranslation } from 'react-i18next';
 import { WearDayList } from './wear-day-list';
 
 // Wearing two pairs in one day is rare, so the cell is built around one large sneaker.
