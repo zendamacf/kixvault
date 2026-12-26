@@ -1,4 +1,6 @@
 import {
+  type LocationFilter as LocationFilterValue,
+  NO_LOCATION_FILTER,
   type SneakerAuthenticityFilter,
   type SneakerCondition,
   sneakerAuthenticityFilters,
@@ -14,6 +16,7 @@ import { ListToolbar } from '@/components/collection/list-toolbar';
 import { PairGrid } from '@/components/collection/pair-grid';
 import { SneakerGridSkeleton } from '@/components/collection/sneaker-grid-skeleton';
 import { SneakerTable, SneakerTableSkeleton } from '@/components/collection/sneaker-table';
+import { LocationFilter } from '@/components/locations/location-filter';
 import { SneakerCard } from '@/components/sneakers/sneaker-card';
 import { Label } from '@/components/ui/label';
 import {
@@ -25,6 +28,7 @@ import {
 } from '@/components/ui/select';
 import { useDebouncedValue } from '@/lib/hooks';
 import {
+  locationsQueryOptions,
   type Sneaker,
   sessionQueryOptions,
   sneakersQueryOptions,
@@ -68,6 +72,15 @@ function CollectionPage() {
   const replicasEnabled = session?.user?.replicasEnabled ?? false;
   // The filter is hidden with rep tracking off, so it must not keep narrowing the list.
   const activeAuthenticity = replicasEnabled ? authenticity : 'all';
+  const [location, setLocation] = useState<LocationFilterValue>();
+  const { data: locationsData } = useQuery(locationsQueryOptions);
+  const locations = locationsData?.locations ?? [];
+  // The filter is hidden without locations, and a location can be deleted in another tab.
+  const activeLocation =
+    locations.some(({ id }) => id === location) ||
+    (location === NO_LOCATION_FILTER && locations.length > 0)
+      ? location
+      : undefined;
   const [sortKey, setSortKey] = useState<string>(DEFAULT_SORT);
   const [view, changeView] = useStoredView(VIEW_STORAGE_KEY);
 
@@ -80,12 +93,15 @@ function CollectionPage() {
       search: debouncedSearch || undefined,
       condition: condition || undefined,
       authenticity: activeAuthenticity === 'all' ? undefined : activeAuthenticity,
+      location: activeLocation,
       sort,
       order,
     };
-  }, [debouncedSearch, condition, activeAuthenticity, sortKey]);
+  }, [debouncedSearch, condition, activeAuthenticity, activeLocation, sortKey]);
 
-  const hasActiveFilters = Boolean(debouncedSearch || condition || activeAuthenticity !== 'all');
+  const hasActiveFilters = Boolean(
+    debouncedSearch || condition || activeAuthenticity !== 'all' || activeLocation,
+  );
   const hasCustomView = hasActiveFilters || sortKey !== DEFAULT_SORT;
 
   const { data: sneakersData, isLoading, error } = useQuery(sneakersQueryOptions(filters));
@@ -98,6 +114,7 @@ function CollectionPage() {
     setSearch('');
     setCondition('');
     setAuthenticity('all');
+    setLocation(undefined);
     setSortKey(DEFAULT_SORT);
   }
 
@@ -151,7 +168,7 @@ function CollectionPage() {
           onReset={clearFilters}
           filters={
             <>
-              <div className="min-w-0 flex-1 sm:w-48 sm:flex-none">
+              <div className="min-w-32 flex-1 sm:w-48 sm:flex-none">
                 <Label htmlFor="condition-filter" className="sr-only">
                   {t('collection.conditionLegend')}
                 </Label>
@@ -174,8 +191,16 @@ function CollectionPage() {
                 </Select>
               </div>
 
+              {locations.length > 0 ? (
+                <LocationFilter
+                  locations={locations}
+                  value={activeLocation}
+                  onChange={setLocation}
+                />
+              ) : null}
+
               {replicasEnabled ? (
-                <div className="min-w-0 flex-1 sm:w-44 sm:flex-none">
+                <div className="min-w-32 flex-1 sm:w-44 sm:flex-none">
                   <Label htmlFor="authenticity-filter" className="sr-only">
                     {t('collection.authenticityLabel')}
                   </Label>

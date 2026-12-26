@@ -113,6 +113,7 @@ function EditSneakerPage() {
           isSubmitting={updateMutation.isPending}
           showManualMarketValue
           showReplicaFields={showReplicaFields}
+          showLocation={sneaker.departureType === null}
           defaultValues={{
             size: sneaker.size,
             sizeSystem: sneaker.sizeSystem,
@@ -120,6 +121,7 @@ function EditSneakerPage() {
             purchasePrice: sneaker.purchasePrice,
             purchaseDate: sneaker.purchaseDate ?? '',
             notes: sneaker.notes,
+            locationId: sneaker.location?.id ?? null,
             manualMarketValue: sneaker.manualMarketValue,
             isReplica: sneaker.isReplica,
             replicaBatch: sneaker.replicaBatch,
@@ -134,6 +136,7 @@ function EditSneakerPage() {
           isSubmitting={updateMutation.isPending}
           showManualMarketValue
           showReplicaFields={showReplicaFields}
+          showLocation={sneaker.departureType === null}
           defaultValues={{
             brand: sneaker.brand,
             model: sneaker.model,
@@ -145,6 +148,7 @@ function EditSneakerPage() {
             purchasePrice: sneaker.purchasePrice,
             purchaseDate: sneaker.purchaseDate ?? '',
             notes: sneaker.notes,
+            locationId: sneaker.location?.id ?? null,
             manualMarketValue: sneaker.manualMarketValue,
             isReplica: sneaker.isReplica,
             replicaBatch: sneaker.replicaBatch,

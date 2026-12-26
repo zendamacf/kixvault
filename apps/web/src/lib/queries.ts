@@ -1,6 +1,7 @@
 import type {
   DepartureType,
   GrailPricingFields,
+  LocationFilter,
   SizeSystem,
   SneakerAuthenticityFilter,
   SneakerCondition,
@@ -11,6 +12,11 @@ import type {
 import { keepPreviousData, queryOptions } from '@tanstack/react-query';
 import { i18n } from '@/i18n';
 import { api } from './api';
+
+export type Location = {
+  id: string;
+  name: string;
+};
 
 export type Sneaker = SneakerPricingFields & {
   id: string;
@@ -25,6 +31,8 @@ export type Sneaker = SneakerPricingFields & {
   purchasePrice: number | null;
   purchaseDate: string | null;
   notes: string | null;
+  /** Where the pair is stored. Always null for a retired pair. */
+  location: Location | null;
   sku: string | null;
   primaryImage: {
     id: string;
@@ -154,6 +162,19 @@ export const analyticsQueryOptions = queryOptions({
   },
 });
 
+export const locationsQueryOptions = queryOptions({
+  queryKey: ['locations'],
+  queryFn: async () => {
+    const response = await api.api.locations.$get();
+
+    if (!response.ok) {
+      throw new Error(i18n.t('errors.loadLocations'));
+    }
+
+    return response.json();
+  },
+});
+
 export function sneakersQueryOptions(filters: {
   search?: string;
   condition?: SneakerCondition;
@@ -162,6 +183,8 @@ export function sneakersQueryOptions(filters: {
   departureType?: DepartureType;
   /** All pairs by default. */
   authenticity?: SneakerAuthenticityFilter;
+  /** A location id, or `none` for pairs without a location. */
+  location?: LocationFilter;
   sort?: string;
   order?: string;
 }) {
@@ -177,6 +200,7 @@ export function sneakersQueryOptions(filters: {
           status: filters.status,
           departureType: filters.departureType,
           authenticity: filters.authenticity,
+          location: filters.location,
           sort:
             (filters.sort as
               | 'created_at'

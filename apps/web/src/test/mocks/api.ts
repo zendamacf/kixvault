@@ -13,6 +13,7 @@ type FetchHandlers = {
   sneakers?: (url: URL) => Response | Promise<Response>;
   catalogSearch?: (url: URL) => Response | Promise<Response>;
   catalogProduct?: (url: URL) => Response | Promise<Response>;
+  locations?: (url: URL, request: Request) => Response | Promise<Response>;
   wishlist?: (url: URL) => Response | Promise<Response>;
 };
 
@@ -39,6 +40,10 @@ export function installFetchMock(handlers: FetchHandlers = {}) {
 
     if (url.pathname.startsWith('/api/catalog/products/') && handlers.catalogProduct) {
       return handlers.catalogProduct(url);
+    }
+
+    if (url.pathname.startsWith('/api/locations') && handlers.locations) {
+      return handlers.locations(url, request);
     }
 
     if (url.pathname.startsWith('/api/wishlist') && handlers.wishlist) {

@@ -3,6 +3,7 @@ import type { Control, FieldErrors, UseFormRegister } from 'react-hook-form';
 import { Controller, useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { z } from 'zod';
+import { LocationField } from '@/components/locations/location-field';
 import { SizeSystemSelect } from '@/components/sneakers/size-system-select';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -64,6 +65,14 @@ export function replicaPayload(
   return shown ? { isReplica: Boolean(isReplica), replicaBatch } : {};
 }
 
+/** Nothing is sent while the field is hidden, because the API refuses it for a retired pair. */
+export function locationPayload(
+  shown: boolean,
+  locationId: string | null | undefined,
+): { locationId?: string | null } {
+  return shown ? { locationId: locationId ?? null } : {};
+}
+
 /** The values `SneakerCollectionFields` registers; each form casts its own form to these. */
 export type CollectionFieldValues = {
   size: number;
@@ -72,6 +81,7 @@ export type CollectionFieldValues = {
   purchasePrice?: number | null;
   purchaseDate?: string | null;
   notes?: string | null;
+  locationId?: string | null;
   manualMarketValue?: number | null;
   isReplica?: boolean;
   replicaBatch?: string | null;
@@ -84,15 +94,18 @@ type SneakerCollectionFieldsProps = {
   /** Shows the owner's own market value, a fallback for pairs StockX has no price for. */
   showManualMarketValue?: boolean;
   showReplicaFields?: boolean;
+  /** Off for a retired pair, which cannot have a location. */
+  showLocation?: boolean;
 };
 
-/** Shared form fields for size and size system, condition, purchase price/date, and notes. */
+/** Shared form fields for size and size system, condition, purchase price/date, location, and notes. */
 export function SneakerCollectionFields({
   register,
   control,
   errors,
   showManualMarketValue = false,
   showReplicaFields = false,
+  showLocation = true,
 }: SneakerCollectionFieldsProps) {
   const { t } = useTranslation();
   const isReplica = useWatch({ control, name: 'isReplica' }) ?? false;
@@ -172,6 +185,16 @@ export function SneakerCollectionFields({
             <p className="text-sm text-destructive">{errors.purchaseDate.message}</p>
           ) : null}
         </div>
+
+        {showLocation ? (
+          <Controller
+            name="locationId"
+            control={control}
+            render={({ field }) => (
+              <LocationField value={field.value ?? null} onChange={field.onChange} />
+            )}
+          />
+        ) : null}
 
         {showMarketValue ? (
           <div className="space-y-2">

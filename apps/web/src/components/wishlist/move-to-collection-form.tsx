@@ -76,6 +76,7 @@ export function MoveToCollectionForm({
             values.purchasePrice != null ? inputAmountToUsd(values.purchasePrice) : null,
           purchaseDate: values.purchaseDate || null,
           notes: values.notes || null,
+          locationId: values.locationId ?? null,
         });
       })}
     >

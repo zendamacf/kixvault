@@ -10,6 +10,7 @@ import { useTranslation } from 'react-i18next';
 import { z } from 'zod';
 import {
   type CollectionFieldValues,
+  locationPayload,
   manualMarketValueFormField,
   manualMarketValuePayload,
   manualMarketValueToInput,
@@ -49,6 +50,8 @@ type ManualSneakerFormProps = {
   /** Shows the owner's own market value field; only sent when shown. */
   showManualMarketValue?: boolean;
   showReplicaFields?: boolean;
+  /** Off for a retired pair, which cannot have a location. */
+  showLocation?: boolean;
   onSubmit: (values: ManualSneakerFormSubmit) => Promise<void>;
 };
 
@@ -59,6 +62,7 @@ export function ManualSneakerForm({
   isSubmitting = false,
   showManualMarketValue = false,
   showReplicaFields = false,
+  showLocation = true,
   onSubmit,
 }: ManualSneakerFormProps) {
   const { t } = useTranslation();
@@ -108,6 +112,7 @@ export function ManualSneakerForm({
               : null,
           purchaseDate: values.purchaseDate || null,
           notes: values.notes || null,
+          ...locationPayload(showLocation, values.locationId),
           ...manualMarketValuePayload(
             showManualMarketValue && !values.isReplica,
             values.manualMarketValue,
@@ -169,6 +174,7 @@ export function ManualSneakerForm({
         errors={errors as FieldErrors<CollectionFieldValues>}
         showManualMarketValue={showManualMarketValue}
         showReplicaFields={showReplicaFields}
+        showLocation={showLocation}
       />
 
       <Button type="submit" size="lg" className="sm:w-fit" disabled={isSubmitting}>
