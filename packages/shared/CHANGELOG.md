@@ -1,5 +1,12 @@
 # @kixvault/shared
 
+## 0.9.0
+
+### Minor Changes
+
+- 07c3556: Add locations to the API. You can save where a pair is stored and filter pairs by location. The CSV export has a new `location` column at the end.
+- 5cb0377: Add a chart of pairs per location to analytics. It appears when a pair has a location.
+
 ## 0.8.0
 
 ### Minor Changes
