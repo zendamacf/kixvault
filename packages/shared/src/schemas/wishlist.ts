@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { sneakerConditions } from '../types';
 import { catalogSources } from './catalog';
+import { locationIdField } from './location';
 import { sizeSystemField } from './sneaker';
 
 export const wishlistPriorities = ['low', 'medium', 'high'] as const;
@@ -70,6 +71,7 @@ export const moveWishlistToCollectionSchema = z.object({
   ),
   purchaseDate: dateField,
   notes: z.string().trim().max(2000).optional().nullable(),
+  locationId: locationIdField,
 });
 
 export type CreateWishlistItemInput = z.infer<typeof createWishlistItemSchema>;

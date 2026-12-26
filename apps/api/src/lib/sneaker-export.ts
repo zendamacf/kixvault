@@ -2,6 +2,7 @@ import { sneakers } from '@kixvault/db';
 import { and, asc, eq, isNull } from 'drizzle-orm';
 import { createCsvWriter } from './csv';
 import { db } from './db';
+import { getLocationsForSneakers } from './locations';
 import { getMarketPriceForSneaker, getMarketPricesForSneakers } from './pricing';
 import { formatPurchaseDate } from './sneakers';
 import { getWearStatsForSneakerIds, type WearStats } from './wears';
@@ -31,6 +32,7 @@ export const SNEAKER_EXPORT_COLUMNS = [
   'added_at',
   'is_replica',
   'replica_batch',
+  'location',
 ] as const;
 
 const EXPORT_BATCH_SIZE = 500;
@@ -43,7 +45,7 @@ export function formatExportFilename(now = new Date()): string {
 
 export function formatSneakerExportRow(
   row: SneakerRow,
-  extras: { marketValue: number | null; wearStats?: WearStats },
+  extras: { marketValue: number | null; wearStats?: WearStats; location?: string | null },
 ): string {
   return sneakerExportCsv.row({
     brand: row.brand,
@@ -64,6 +66,7 @@ export function formatSneakerExportRow(
     added_at: row.createdAt.toISOString(),
     is_replica: row.isReplica ? 'true' : 'false',
     replica_batch: row.replicaBatch,
+    location: extras.location ?? null,
   });
 }
 
@@ -87,9 +90,10 @@ export async function* streamSneakerExport(userId: string): AsyncGenerator<strin
       return;
     }
 
-    const [marketPrices, wearStats] = await Promise.all([
+    const [marketPrices, wearStats, locations] = await Promise.all([
       getMarketPricesForSneakers(rows),
       getWearStatsForSneakerIds(rows.map((row) => row.id)),
+      getLocationsForSneakers(rows),
     ]);
 
     yield rows
@@ -97,6 +101,7 @@ export async function* streamSneakerExport(userId: string): AsyncGenerator<strin
         formatSneakerExportRow(row, {
           marketValue: getMarketPriceForSneaker(row, marketPrices)?.price ?? null,
           wearStats: wearStats.get(row.id),
+          location: row.locationId ? locations.get(row.locationId)?.name : null,
         }),
       )
       .join('');

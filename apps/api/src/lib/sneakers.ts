@@ -10,6 +10,7 @@ import type {
 import { buildCatalogUrl, suggestCondition } from '@kixvault/shared';
 import { eq, isNotNull, isNull, or, type SQL, sql } from 'drizzle-orm';
 import { computeCostPerWear } from './cost-per-wear';
+import { getLocationsForSneakers, type Location } from './locations';
 import {
   computeGainLoss,
   getMarketPriceForSneaker,
@@ -171,6 +172,7 @@ export function buildSneakerUpdate(
       ? { purchaseDate: parsePurchaseDate(input.purchaseDate) }
       : {}),
     ...(input.notes !== undefined ? { notes: input.notes } : {}),
+    ...(input.locationId !== undefined ? { locationId: input.locationId } : {}),
     ...(!isCatalogLinked && input.sku !== undefined ? { sku: input.sku } : {}),
     ...(!isCatalogLinked && input.catalogSource !== undefined
       ? { catalogSource: input.catalogSource }
@@ -235,6 +237,8 @@ export function buildRetireUpdate(
     departedOn: parsePurchaseDate(input.departedOn),
     salePrice: input.salePrice != null ? input.salePrice.toString() : null,
     departureNotes: input.notes || null,
+    // The pair is no longer stored there. A restore does not bring the location back.
+    locationId: null,
   };
 }
 
@@ -289,6 +293,7 @@ export function formatSneaker(
     primaryImage?: SneakerImageRow | null;
     gallery360Images?: SneakerGallery360ImageRow[];
     wearStats?: WearStats;
+    location?: Location | null;
   } = {},
 ) {
   const wearCount = options.wearStats?.wearCount ?? 0;
@@ -316,6 +321,7 @@ export function formatSneaker(
     purchasePrice: row.purchasePrice ? Number(row.purchasePrice) : null,
     purchaseDate: formatPurchaseDate(row.purchaseDate),
     notes: row.notes,
+    location: options.location ?? null,
     sku: row.sku,
     primaryImage: formattedPrimaryImage,
     gallery360Images: formattedGallery360Images,
@@ -355,11 +361,13 @@ export async function formatSneakersWithPricing(rows: SneakerRow[]) {
     primaryImagesBySneakerId,
     gallery360ImagesBySneakerId,
     wearStatsBySneakerId,
+    locationsById,
   ] = await Promise.all([
     getMarketPricesForSneakers(rows),
     getPrimaryImagesForSneakerIds(sneakerIds),
     getGallery360ImagesForSneakerIds(sneakerIds),
     getWearStatsForSneakerIds(sneakerIds),
+    getLocationsForSneakers(rows),
   ]);
 
   return rows.map((row) =>
@@ -368,6 +376,7 @@ export async function formatSneakersWithPricing(rows: SneakerRow[]) {
       primaryImage: primaryImagesBySneakerId.get(row.id) ?? null,
       gallery360Images: gallery360ImagesBySneakerId.get(row.id) ?? [],
       wearStats: wearStatsBySneakerId.get(row.id),
+      location: row.locationId ? (locationsById.get(row.locationId) ?? null) : null,
     }),
   );
 }

@@ -18,6 +18,7 @@ import {
 import { getRequestClientIp } from '../lib/client-ip';
 import { db } from '../lib/db';
 import { isKicksdbConfigured } from '../lib/kicksdb';
+import { getLocationError } from '../lib/locations';
 import { getCatalogProductWithPrices } from '../lib/pricing';
 import { parsePurchaseDate } from '../lib/sneakers';
 import {
@@ -272,6 +273,12 @@ export const wishlistRoutes = new Hono<ApiEnv>()
 
       if (!existing) {
         return c.json({ error: 'Wishlist item not found' }, 404);
+      }
+
+      const locationError = await getLocationError(user?.id ?? '', input.locationId);
+
+      if (locationError) {
+        return c.json({ error: locationError }, 422);
       }
 
       try {

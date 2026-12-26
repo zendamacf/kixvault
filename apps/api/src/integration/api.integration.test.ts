@@ -2393,14 +2393,201 @@ describe.skipIf(!testDatabaseUrl)('API integration', () => {
       const lines = (await response.text()).split('\r\n');
 
       expect(lines[1]).toStartWith('Nike,Air Jordan 4,,,,10,deadstock,90,,,,USD,0,,,');
-      expect(lines[1]).toEndWith(',true,LJR');
-      expect(lines[2]).toEndWith(',false,');
+      expect(lines[1]).toEndWith(',true,LJR,');
+      expect(lines[2]).toEndWith(',false,,');
+    });
+  });
+
+  describe('locations', () => {
+    type LocationSneaker = { id: string; location: { id: string; name: string } | null };
+
+    function send(cookie: string, method: string, path: string, body?: unknown) {
+      return app.request(path, {
+        method,
+        headers: { Cookie: cookie, 'Content-Type': 'application/json' },
+        body: body === undefined ? undefined : JSON.stringify(body),
+      });
+    }
+
+    async function signUp() {
+      return (await registerTestUser(app, `location-${crypto.randomUUID()}@example.com`)).cookie;
+    }
+
+    async function addLocation(cookie: string, name: string) {
+      const response = await send(cookie, 'POST', '/api/locations', { name });
+      expect(response.status).toBe(201);
+      return ((await response.json()) as { location: { id: string; name: string } }).location;
+    }
+
+    async function addPair(cookie: string, body: Record<string, unknown> = {}) {
+      const response = await send(cookie, 'POST', '/api/sneakers/custom', {
+        brand: 'Nike',
+        model: 'Dunk Low',
+        size: 10,
+        condition: 'worn',
+        ...body,
+      });
+      expect(response.status).toBe(201);
+      return ((await response.json()) as { sneaker: LocationSneaker }).sneaker;
+    }
+
+    async function getPair(cookie: string, id: string) {
+      const response = await send(cookie, 'GET', `/api/sneakers/${id}`);
+      return ((await response.json()) as { sneaker: LocationSneaker }).sneaker;
+    }
+
+    async function listIds(cookie: string, location: string) {
+      const response = await send(cookie, 'GET', `/api/sneakers?location=${location}`);
+      return ((await response.json()) as { sneakers: LocationSneaker[] }).sneakers.map(
+        (sneaker) => sneaker.id,
+      );
+    }
+
+    test('requires authentication', async () => {
+      expect((await app.request('/api/locations')).status).toBe(401);
+    });
+
+    test('lists locations by name and refuses a duplicate name in any case', async () => {
+      const cookie = await signUp();
+      const shelf = await addLocation(cookie, 'shelf');
+      const closet = await addLocation(cookie, 'Closet');
+
+      expect((await send(cookie, 'POST', '/api/locations', { name: 'SHELF' })).status).toBe(409);
+      expect(
+        (await send(cookie, 'PATCH', `/api/locations/${closet.id}`, { name: 'Shelf' })).status,
+      ).toBe(409);
+      // A change of case only is not a duplicate of itself.
+      expect(
+        (await send(cookie, 'PATCH', `/api/locations/${shelf.id}`, { name: 'Shelf' })).status,
+      ).toBe(200);
+
+      const response = await send(cookie, 'GET', '/api/locations');
+      expect(await response.json()).toEqual({
+        locations: [closet, { id: shelf.id, name: 'Shelf' }],
+      });
+
+      // Another user can use the same name.
+      await addLocation(await signUp(), 'Shelf');
+    });
+
+    test('sets, changes, renames and clears the location of a pair', async () => {
+      const cookie = await signUp();
+      const closet = await addLocation(cookie, 'Closet');
+      const garage = await addLocation(cookie, 'Garage');
+      const pair = await addPair(cookie, { locationId: closet.id });
+      const path = `/api/sneakers/${pair.id}`;
+
+      expect(pair.location).toEqual(closet);
+
+      await send(cookie, 'PATCH', path, { locationId: garage.id });
+      await send(cookie, 'PATCH', `/api/locations/${garage.id}`, { name: 'Attic' });
+      // An update without the field keeps the location.
+      await send(cookie, 'PATCH', path, { notes: 'Boxed' });
+      expect((await getPair(cookie, pair.id)).location).toEqual({ id: garage.id, name: 'Attic' });
+
+      await send(cookie, 'PATCH', path, { locationId: null });
+      expect((await getPair(cookie, pair.id)).location).toBeNull();
+    });
+
+    test('filters pairs by location and by no location', async () => {
+      const cookie = await signUp();
+      const closet = await addLocation(cookie, 'Closet');
+      const stored = await addPair(cookie, { locationId: closet.id });
+      const loose = await addPair(cookie);
+
+      expect(await listIds(cookie, closet.id)).toEqual([stored.id]);
+      expect(await listIds(cookie, 'none')).toEqual([loose.id]);
+      expect((await send(cookie, 'GET', '/api/sneakers?location=closet')).status).toBe(400);
+    });
+
+    test('keeps the pairs when their location is deleted', async () => {
+      const cookie = await signUp();
+      const closet = await addLocation(cookie, 'Closet');
+      const pair = await addPair(cookie, { locationId: closet.id });
+
+      expect((await send(cookie, 'DELETE', `/api/locations/${closet.id}`)).status).toBe(200);
+      expect((await send(cookie, 'DELETE', `/api/locations/${closet.id}`)).status).toBe(404);
+      expect((await getPair(cookie, pair.id)).location).toBeNull();
+    });
+
+    test('does not let users change or use the location of another user', async () => {
+      const owner = await signUp();
+      const other = await signUp();
+      const closet = await addLocation(owner, 'Closet');
+      const pair = await addPair(other);
+      const path = `/api/locations/${closet.id}`;
+
+      expect((await send(other, 'PATCH', path, { name: 'Mine' })).status).toBe(404);
+      expect((await send(other, 'DELETE', path)).status).toBe(404);
+      expect(
+        (await send(other, 'PATCH', `/api/sneakers/${pair.id}`, { locationId: closet.id })).status,
+      ).toBe(422);
+      expect(
+        (
+          await send(other, 'POST', '/api/sneakers/custom', {
+            brand: 'Nike',
+            model: 'Dunk Low',
+            size: 10,
+            condition: 'worn',
+            locationId: closet.id,
+          })
+        ).status,
+      ).toBe(422);
+    });
+
+    test('clears the location when a pair is retired and does not restore it', async () => {
+      const cookie = await signUp();
+      const closet = await addLocation(cookie, 'Closet');
+      const pair = await addPair(cookie, { locationId: closet.id });
+      const path = `/api/sneakers/${pair.id}`;
+
+      await send(cookie, 'POST', `${path}/retire`, {
+        departureType: 'gifted',
+        departedOn: '2025-03-01',
+      });
+      expect((await getPair(cookie, pair.id)).location).toBeNull();
+      expect((await send(cookie, 'PATCH', path, { locationId: closet.id })).status).toBe(422);
+
+      await send(cookie, 'POST', `${path}/restore`);
+      expect((await getPair(cookie, pair.id)).location).toBeNull();
+    });
+
+    test('sets the location when a grail moves to the collection', async () => {
+      const cookie = await signUp();
+      const closet = await addLocation(cookie, 'Closet');
+      const created = (await (
+        await send(cookie, 'POST', '/api/wishlist/custom', { brand: 'Nike', model: 'Mag' })
+      ).json()) as { item: { id: string } };
+      const path = `/api/wishlist/${created.item.id}/move-to-collection`;
+      const body = { size: 10, condition: 'worn' };
+
+      expect(
+        (await send(cookie, 'POST', path, { ...body, locationId: crypto.randomUUID() })).status,
+      ).toBe(422);
+
+      const response = await send(cookie, 'POST', path, { ...body, locationId: closet.id });
+      expect(response.status).toBe(201);
+      expect(((await response.json()) as { sneaker: LocationSneaker }).sneaker.location).toEqual(
+        closet,
+      );
+    });
+
+    test('exports the location name and keeps it out of the activity log', async () => {
+      const cookie = await signUp();
+      const closet = await addLocation(cookie, 'Closet');
+      await addPair(cookie, { locationId: closet.id });
+
+      const csv = await (await send(cookie, 'GET', '/api/sneakers/export?format=csv')).text();
+      expect(csv.split('\r\n')[1]).toEndWith(',false,,Closet');
+
+      const audit = await (await send(cookie, 'GET', '/api/audit')).text();
+      expect(audit).not.toContain('Closet');
     });
   });
 
   describe('CSV export', () => {
     const HEADER =
-      'brand,model,colorway,nickname,sku,size,condition,purchase_price,purchase_date,release_date,market_value,market_value_currency,wear_count,last_worn,notes,added_at,is_replica,replica_batch';
+      'brand,model,colorway,nickname,sku,size,condition,purchase_price,purchase_date,release_date,market_value,market_value_currency,wear_count,last_worn,notes,added_at,is_replica,replica_batch,location';
 
     function createSneaker(cookie: string, body: Record<string, unknown>) {
       return app.request('/api/sneakers/custom', {
