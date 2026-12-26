@@ -8,6 +8,7 @@ import { ConditionChart } from '@/components/analytics/condition-chart';
 import { CostPerWearCard } from '@/components/analytics/cost-per-wear-card';
 import { GrailListCostChart } from '@/components/analytics/grail-list-cost-chart';
 import { KpiRow } from '@/components/analytics/kpi-row';
+import { LocationChart } from '@/components/analytics/location-chart';
 import { MostWornList } from '@/components/analytics/most-worn-list';
 import { PortfolioValueChart } from '@/components/analytics/portfolio-value-chart';
 import { RealizedGains } from '@/components/analytics/realized-gains';
@@ -204,6 +205,18 @@ function AnalyticsPage() {
               >
                 <SizeChart data={analytics.sizes} />
               </ChartCard>
+
+              {/* Empty until a pair has a location. */}
+              {analytics.locations.length > 0 ? (
+                <ChartCard
+                  title={t('analytics.byLocation.title')}
+                  description={t('analytics.byLocation.description')}
+                  emptyMessage={t('analytics.byLocation.empty')}
+                  isEmpty={false}
+                >
+                  <LocationChart data={analytics.locations} />
+                </ChartCard>
+              ) : null}
 
               {/* Only with rep tracking on (the API sends null otherwise) and at least one rep. */}
               {analytics.authenticity && analytics.authenticity.replica > 0 ? (

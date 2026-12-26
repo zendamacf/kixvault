@@ -3,7 +3,9 @@ import { cleanup, fireEvent, render, screen, within } from '@testing-library/rea
 import { ChartCard } from '@/components/ui/chart-card';
 import { AuthenticityChart } from './authenticity-chart';
 import { ConditionChart } from './condition-chart';
+import { shortenLabel } from './count-bar-chart';
 import { GrailListCostChart } from './grail-list-cost-chart';
+import { LocationChart } from './location-chart';
 import { MostWornList } from './most-worn-list';
 import { attachEvents, PortfolioValueChart } from './portfolio-value-chart';
 import { SizeChart } from './size-chart';
@@ -223,6 +225,37 @@ describe('SizeChart', () => {
     expect(table.getByText('10')).toBeTruthy();
     expect(table.getByText('8W')).toBeTruthy();
     expect(table.getByText('Other sizes')).toBeTruthy();
+  });
+});
+
+describe('shortenLabel', () => {
+  test('keeps labels that fit and cuts long labels and long words', () => {
+    expect(shortenLabel('New Balance')).toBe('New Balance');
+    expect(shortenLabel('Storage unit on 5th Street')).toBe('Storage unit on 5th Str…');
+    expect(shortenLabel('Supercalifragilistic')).toBe('Supercalifrag…');
+  });
+});
+
+describe('LocationChart', () => {
+  test('lists each location, the grouped ones and pairs without one', () => {
+    const longName = 'Storage unit on 5th Street, third shelf';
+    render(
+      <LocationChart
+        data={[
+          { type: 'location', name: longName, count: 4 },
+          { type: 'other', name: null, count: 3 },
+          { type: 'none', name: null, count: 2 },
+        ]}
+      />,
+    );
+
+    expect(screen.getByRole('img', { name: 'Pairs per location' })).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('radio', { name: 'Table' }));
+    const table = within(screen.getByRole('table', { name: 'Pairs per location' }));
+    expect(table.getByText(longName)).toBeTruthy();
+    expect(table.getByText('Other locations')).toBeTruthy();
+    expect(table.getByText('No location')).toBeTruthy();
   });
 });
 

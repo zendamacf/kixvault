@@ -9,6 +9,7 @@ import {
   buildConditionBreakdown,
   buildCostPerWear,
   buildGrailListCost,
+  buildLocationBreakdown,
   buildMostWorn,
   buildPortfolioEvents,
   buildPortfolioValue,
@@ -459,6 +460,47 @@ describe('buildAnalytics', () => {
     expect(result.trackedPairs).toBe(1);
     expect(result.totalPairs).toBe(2);
     expect(result.wearsByMonth).toHaveLength(12);
+  });
+});
+
+describe('buildLocationBreakdown', () => {
+  const closet = { id: 'l1', name: 'Closet' };
+  const garage = { id: 'l2', name: 'Garage' };
+  const attic = { id: 'l3', name: 'Attic' };
+
+  test('counts pairs per location, largest first, with unplaced pairs last', () => {
+    const result = buildLocationBreakdown([
+      sneaker({ location: null }),
+      sneaker({ location: null }),
+      sneaker({ location: null }),
+      sneaker({ location: closet }),
+      sneaker({ location: garage }),
+      sneaker({ location: garage }),
+      sneaker({ location: attic }),
+    ]);
+
+    expect(result).toEqual([
+      { type: 'location', name: 'Garage', count: 2 },
+      { type: 'location', name: 'Attic', count: 1 },
+      { type: 'location', name: 'Closet', count: 1 },
+      { type: 'none', name: null, count: 3 },
+    ]);
+  });
+
+  test('groups locations past the limit', () => {
+    const result = buildLocationBreakdown(
+      [closet, closet, garage, attic].map((location) => sneaker({ location })),
+      1,
+    );
+
+    expect(result).toEqual([
+      { type: 'location', name: 'Closet', count: 2 },
+      { type: 'other', name: null, count: 2 },
+    ]);
+  });
+
+  test('is empty when no pair has a location', () => {
+    expect(buildLocationBreakdown([sneaker(), sneaker({ location: null })])).toEqual([]);
   });
 });
 

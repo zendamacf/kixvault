@@ -483,6 +483,12 @@
       "description": "Your most common sizes.",
       "empty": "Add sneakers to see their sizes."
     },
+    "byLocation": {
+      "title": "By location",
+      "description": "Where your pairs are stored.",
+      "empty": "Set a location on a pair to see this.",
+      "other": "Other locations"
+    },
     "byAuthenticity": {
       "title": "Authentic and reps",
       "description": "Share of authentic pairs and reps in your vault.",
@@ -661,6 +667,7 @@
     "pairsPerCondition": "Pairs per condition",
     "pairsPerAuthenticity": "Pairs that are authentic or reps",
     "pairsPerSize": "Pairs per size",
+    "pairsPerLocation": "Pairs per location",
     "otherSizes": "Other sizes",
     "pairsOwned": "Pairs in collection",
     "pairsAdded": "Added to collection",

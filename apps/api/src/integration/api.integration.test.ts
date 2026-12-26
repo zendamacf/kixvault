@@ -2572,6 +2572,31 @@ describe.skipIf(!testDatabaseUrl)('API integration', () => {
       );
     });
 
+    test('counts pairs per location in analytics, without retired pairs', async () => {
+      const cookie = await signUp();
+      const locations = async () => {
+        const response = await send(cookie, 'GET', '/api/stats/analytics');
+        return ((await response.json()) as { analytics: { locations: unknown } }).analytics
+          .locations;
+      };
+
+      await addPair(cookie);
+      expect(await locations()).toEqual([]);
+
+      const closet = await addLocation(cookie, 'Closet');
+      await addPair(cookie, { locationId: closet.id });
+      const retired = await addPair(cookie, { locationId: closet.id });
+      await send(cookie, 'POST', `/api/sneakers/${retired.id}/retire`, {
+        departureType: 'gifted',
+        departedOn: '2025-03-01',
+      });
+
+      expect(await locations()).toEqual([
+        { type: 'location', name: 'Closet', count: 1 },
+        { type: 'none', name: null, count: 1 },
+      ]);
+    });
+
     test('exports the location name and keeps it out of the activity log', async () => {
       const cookie = await signUp();
       const closet = await addLocation(cookie, 'Closet');

@@ -7,6 +7,7 @@ import type {
   CostPerWearSummary,
   DepartureType,
   GrailListCostPoint,
+  LocationBreakdownEntry,
   MostWornEntry,
   PortfolioEvent,
   PortfolioEventPair,
@@ -41,6 +42,8 @@ export type AnalyticsSneaker = {
   departedOn?: string | null;
   salePrice?: string | null;
   isReplica?: boolean;
+  /** Where the pair is stored. */
+  location?: { id: string; name: string } | null;
 };
 
 export type AnalyticsSnapshot = {
@@ -71,6 +74,7 @@ export const WEARS_MONTHS = 12;
 export const MOST_WORN_LIMIT = 5;
 export const BRAND_LIMIT = 6;
 export const SIZE_LIMIT = 4;
+export const LOCATION_LIMIT = 8;
 
 function pairKey(source: string, sku: string, size: string, sizeSystem: SizeSystem): string {
   return `${source}:${sku}:${sizeSystem}:${Number(size).toFixed(1)}`;
@@ -567,6 +571,45 @@ export function buildRealized(sneakers: AnalyticsSneaker[]): RealizedSummary {
   return { totalGainLoss, soldCount: sales.length, sales };
 }
 
+/**
+ * Pairs per location, largest first. Locations past `limit` are grouped into one entry, and
+ * pairs without a location come last. Empty when no pair has a location, so owners who don't
+ * use locations never see the chart.
+ */
+export function buildLocationBreakdown(
+  sneakers: AnalyticsSneaker[],
+  limit = LOCATION_LIMIT,
+): LocationBreakdownEntry[] {
+  const counts = new Map<string, { name: string; count: number }>();
+  let withoutLocation = 0;
+
+  for (const { location } of sneakers) {
+    if (!location) {
+      withoutLocation += 1;
+      continue;
+    }
+
+    const entry = counts.get(location.id) ?? { name: location.name, count: 0 };
+    entry.count += 1;
+    counts.set(location.id, entry);
+  }
+
+  if (counts.size === 0) {
+    return [];
+  }
+
+  const sorted = [...counts.values()].sort(
+    (a, b) => b.count - a.count || a.name.localeCompare(b.name),
+  );
+  const other = sorted.slice(limit).reduce((sum, entry) => sum + entry.count, 0);
+
+  return [
+    ...sorted.slice(0, limit).map((entry) => ({ type: 'location' as const, ...entry })),
+    ...(other > 0 ? [{ type: 'other' as const, name: null, count: other }] : []),
+    ...(withoutLocation > 0 ? [{ type: 'none' as const, name: null, count: withoutLocation }] : []),
+  ];
+}
+
 export function buildAuthenticityBreakdown(sneakers: AnalyticsSneaker[]): AuthenticityBreakdown {
   const replica = sneakers.filter((sneaker) => sneaker.isReplica).length;
   return { authentic: sneakers.length - replica, replica };
@@ -599,6 +642,7 @@ export function buildAnalytics(input: {
     brands: buildBrandBreakdown(sneakers),
     conditions: buildConditionBreakdown(sneakers),
     sizes: buildSizeBreakdown(sneakers),
+    locations: buildLocationBreakdown(sneakers),
     realized: buildRealized(allSneakers),
     costPerWear: buildCostPerWear(wears, sneakers),
     authenticity: replicasEnabled ? buildAuthenticityBreakdown(sneakers) : null,
