@@ -3,7 +3,7 @@ import { i18n } from '@/i18n';
 import { api, parseApiError } from '@/lib/api';
 import { type Location, locationsQueryOptions } from '@/lib/queries';
 
-/** Pairs carry the name of their location, so they go stale with it. */
+/** Pairs and analytics carry the name of a location, so they go stale with it. */
 function useInvalidateLocations() {
   const queryClient = useQueryClient();
 
@@ -11,6 +11,7 @@ function useInvalidateLocations() {
     Promise.all([
       queryClient.invalidateQueries({ queryKey: locationsQueryOptions.queryKey }),
       queryClient.invalidateQueries({ queryKey: ['sneakers'] }),
+      queryClient.invalidateQueries({ queryKey: ['stats'] }),
     ]);
 }
 

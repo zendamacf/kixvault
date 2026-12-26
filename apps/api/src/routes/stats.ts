@@ -4,6 +4,7 @@ import { Hono } from 'hono';
 import { buildAnalytics } from '../lib/analytics';
 import { computeCollectionMarketStats } from '../lib/collection-stats';
 import { db } from '../lib/db';
+import { getLocationsForSneakers } from '../lib/locations';
 import { loadSnapshotsForItems } from '../lib/price-snapshots';
 import { getMarketPricesForSneakers } from '../lib/pricing';
 import { requireAuth, sessionMiddleware } from '../middleware/session';
@@ -71,6 +72,8 @@ export const statsRoutes = new Hono<ApiEnv>()
       .from(sneakerWears)
       .where(eq(sneakerWears.userId, userId));
 
+    const locationsById = await getLocationsForSneakers(rows);
+
     const analytics = buildAnalytics({
       sneakers: rows.map((row) => ({
         id: row.id,
@@ -88,6 +91,7 @@ export const statsRoutes = new Hono<ApiEnv>()
         departedOn: row.departedOn ? row.departedOn.toISOString().slice(0, 10) : null,
         salePrice: row.salePrice,
         isReplica: row.isReplica,
+        location: row.locationId ? locationsById.get(row.locationId) : null,
       })),
       grails: grailRows,
       snapshots,

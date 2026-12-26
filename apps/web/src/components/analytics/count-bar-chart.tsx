@@ -16,6 +16,19 @@ type CountBarChartProps = {
   labelHeader: string;
 };
 
+/** About two lines of the label axis, and one line for a word that cannot wrap. */
+const MAX_LABEL_LENGTH = 24;
+const MAX_WORD_LENGTH = 14;
+
+/** Cuts a label to fit the axis. The table view always shows the full label. */
+export function shortenLabel(label: string): string {
+  const longWord = label.split(' ').find((word) => word.length > MAX_WORD_LENGTH);
+  const wordEnd = longWord ? label.indexOf(longWord) + MAX_WORD_LENGTH : label.length;
+  const end = Math.min(MAX_LABEL_LENGTH, wordEnd);
+
+  return label.length > end ? `${label.slice(0, end - 1).trimEnd()}…` : label;
+}
+
 /** Ranked horizontal bars of pairs per label, with a toggle to the same numbers as a table. */
 export function CountBarChart({ data, caption, labelHeader }: CountBarChartProps) {
   const { t } = useTranslation();
@@ -40,6 +53,7 @@ export function CountBarChart({ data, caption, labelHeader }: CountBarChartProps
           tickLine={false}
           axisLine={false}
           interval={0}
+          tickFormatter={shortenLabel}
         />
         <ChartTooltip content={<ChartTooltipContent hideLabel />} />
         <Bar

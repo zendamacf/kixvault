@@ -62,6 +62,14 @@ export const sizeBreakdownEntrySchema = z.object({
   count: z.number(),
 });
 
+export const locationBreakdownEntrySchema = z.object({
+  /** `none` is for pairs without a location, and `other` groups the locations past the limit. */
+  type: z.enum(['location', 'other', 'none']),
+  /** Only set for a `location`. */
+  name: z.string().nullable(),
+  count: z.number(),
+});
+
 export const realizedSaleSchema = z.object({
   sneakerId: z.string(),
   name: z.string(),
@@ -118,6 +126,8 @@ export const analyticsSchema = z.object({
   brands: z.array(brandBreakdownEntrySchema),
   conditions: z.array(conditionBreakdownEntrySchema),
   sizes: z.array(sizeBreakdownEntrySchema),
+  /** Empty when no pair in the vault has a location. */
+  locations: z.array(locationBreakdownEntrySchema),
   realized: realizedSchema,
   costPerWear: costPerWearSchema,
   /** Pairs in the vault by authenticity. Null when the owner has rep tracking off. */
@@ -133,6 +143,7 @@ export type MostWornEntry = z.infer<typeof mostWornEntrySchema>;
 export type BrandBreakdownEntry = z.infer<typeof brandBreakdownEntrySchema>;
 export type ConditionBreakdownEntry = z.infer<typeof conditionBreakdownEntrySchema>;
 export type SizeBreakdownEntry = z.infer<typeof sizeBreakdownEntrySchema>;
+export type LocationBreakdownEntry = z.infer<typeof locationBreakdownEntrySchema>;
 export type RealizedSale = z.infer<typeof realizedSaleSchema>;
 export type RealizedSummary = z.infer<typeof realizedSchema>;
 export type CostPerWearEntry = z.infer<typeof costPerWearEntrySchema>;
