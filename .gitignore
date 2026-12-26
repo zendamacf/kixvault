@@ -6,6 +6,7 @@ data/images/
 apps/api/data/images/
 *.tsbuildinfo
 .DS_Store
+*.rdb
 **/routeTree.gen.ts
 .vite/
 coverage/
