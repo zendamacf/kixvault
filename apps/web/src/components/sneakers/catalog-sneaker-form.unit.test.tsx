@@ -94,6 +94,7 @@ describe('CatalogSneakerForm', () => {
       purchasePrice: null,
       purchaseDate: null,
       notes: null,
+      locationId: null,
     });
   });
 

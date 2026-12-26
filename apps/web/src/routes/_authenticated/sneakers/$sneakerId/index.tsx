@@ -167,6 +167,9 @@ function SneakerDetailPage() {
       value: formatSize(sneaker.size, sneaker.sizeSystem, { long: true }),
     },
     { label: t('sneakers.detail.facts.condition'), value: formatCondition(sneaker.condition) },
+    ...(sneaker.location
+      ? [{ label: t('sneakers.detail.facts.location'), value: sneaker.location.name }]
+      : []),
     {
       label: t('sneakers.detail.facts.worn'),
       value:
@@ -458,7 +461,7 @@ function SneakerDetailPage() {
             {facts.map((fact) => (
               <div key={fact.label} className="flex items-baseline justify-between gap-4 px-4 py-3">
                 <dt className="text-sm text-muted-foreground">{fact.label}</dt>
-                <dd className="text-right font-medium">{fact.value}</dd>
+                <dd className="min-w-0 break-words text-right font-medium">{fact.value}</dd>
               </div>
             ))}
           </dl>

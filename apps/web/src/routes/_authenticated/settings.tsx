@@ -12,6 +12,7 @@ import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { ExportCsvButton } from '@/components/collection/export-csv-button';
 import { BackLink } from '@/components/layout/back-link';
+import { LocationSettings } from '@/components/locations/location-settings';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import {
@@ -101,6 +102,8 @@ function SettingsPage() {
             : t('settingsPage.ratesUnavailable')}
         </p>
       </section>
+
+      <LocationSettings />
 
       <NotificationSettings />
 

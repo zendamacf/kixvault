@@ -33,6 +33,7 @@ function retiredSneaker(overrides: Partial<Sneaker> = {}): Sneaker {
     purchasePrice: 180,
     purchaseDate: '2024-06-15',
     notes: null,
+    location: null,
     sku: null,
     primaryImage: null,
     catalogSource: null,

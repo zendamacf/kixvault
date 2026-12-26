@@ -13,6 +13,7 @@ import {
 import { CatalogMarketPricePreview } from '@/components/sneakers/market-value';
 import {
   type CollectionFieldValues,
+  locationPayload,
   manualMarketValueFormField,
   manualMarketValuePayload,
   manualMarketValueToInput,
@@ -52,6 +53,8 @@ type CollectionSneakerFormProps = {
   /** Shows the owner's own market value field; only sent when shown. */
   showManualMarketValue?: boolean;
   showReplicaFields?: boolean;
+  /** Off for a retired pair, which cannot have a location. */
+  showLocation?: boolean;
   onSubmit: (values: CollectionSneakerFormValues) => Promise<void>;
 };
 
@@ -65,6 +68,7 @@ export function CollectionSneakerForm({
   isSubmitting = false,
   showManualMarketValue = false,
   showReplicaFields = false,
+  showLocation = true,
   onSubmit,
 }: CollectionSneakerFormProps) {
   const { t } = useTranslation();
@@ -121,6 +125,7 @@ export function CollectionSneakerForm({
               : null,
           purchaseDate: values.purchaseDate || null,
           notes: values.notes || null,
+          ...locationPayload(showLocation, values.locationId),
           ...manualMarketValuePayload(
             showManualMarketValue && !values.isReplica,
             values.manualMarketValue,
@@ -138,6 +143,7 @@ export function CollectionSneakerForm({
         errors={errors as FieldErrors<CollectionFieldValues>}
         showManualMarketValue={showManualMarketValue}
         showReplicaFields={showReplicaFields}
+        showLocation={showLocation}
       />
 
       {/* A rep has no market value, so the catalog price would only mislead. */}

@@ -1,6 +1,10 @@
 import { afterEach, describe, expect, mock, test } from 'bun:test';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { CollectionSneakerForm } from '@/components/sneakers/collection-sneaker-form';
+import { createJsonResponse, installFetchMock } from '@/test/mocks/api';
+
+const closet = { id: '11111111-1111-4111-8111-111111111111', name: 'Closet' };
 
 afterEach(() => {
   cleanup();
@@ -23,23 +27,31 @@ function renderForm(
     showReplicaFields?: boolean;
     isReplica?: boolean;
     replicaBatch?: string | null;
+    showLocation?: boolean;
+    locationId?: string | null;
   } = {},
 ) {
+  installFetchMock({ locations: () => createJsonResponse({ locations: [closet] }) });
+
   return render(
-    <CollectionSneakerForm
-      summary={summary}
-      submitLabel="Save changes"
-      showManualMarketValue={props.showManualMarketValue}
-      showReplicaFields={props.showReplicaFields}
-      defaultValues={{
-        size: 12,
-        condition: 'deadstock',
-        manualMarketValue: props.manualMarketValue,
-        isReplica: props.isReplica,
-        replicaBatch: props.replicaBatch,
-      }}
-      onSubmit={onSubmit}
-    />,
+    <QueryClientProvider client={new QueryClient()}>
+      <CollectionSneakerForm
+        summary={summary}
+        submitLabel="Save changes"
+        showManualMarketValue={props.showManualMarketValue}
+        showReplicaFields={props.showReplicaFields}
+        showLocation={props.showLocation}
+        defaultValues={{
+          size: 12,
+          condition: 'deadstock',
+          manualMarketValue: props.manualMarketValue,
+          isReplica: props.isReplica,
+          replicaBatch: props.replicaBatch,
+          locationId: props.locationId,
+        }}
+        onSubmit={onSubmit}
+      />
+    </QueryClientProvider>,
   );
 }
 
@@ -170,5 +182,45 @@ describe('CollectionSneakerForm rep fields', () => {
 
     // The API drops the batch of a pair that is not a rep.
     expect(onSubmit.mock.calls[0]?.[0]).toMatchObject({ isReplica: false });
+  });
+});
+
+describe('CollectionSneakerForm location', () => {
+  test('keeps the current location of the pair', async () => {
+    const onSubmit = mock(async (_values: unknown) => {});
+    renderForm(onSubmit, { locationId: closet.id });
+
+    await waitFor(() => {
+      expect(screen.getByRole('combobox', { name: 'Location' }).textContent).toBe('Closet');
+    });
+    await submit(onSubmit);
+
+    expect(onSubmit.mock.calls[0]?.[0]).toMatchObject({ locationId: closet.id });
+  });
+
+  test('keeps the location when the form is sent before the list loads', async () => {
+    const onSubmit = mock(async (_values: unknown) => {});
+    renderForm(onSubmit, { locationId: closet.id });
+    await submit(onSubmit);
+
+    expect(onSubmit.mock.calls[0]?.[0]).toMatchObject({ locationId: closet.id });
+  });
+
+  test('sends null when no location is set', async () => {
+    const onSubmit = mock(async (_values: unknown) => {});
+    renderForm(onSubmit);
+    await submit(onSubmit);
+
+    expect(onSubmit.mock.calls[0]?.[0]).toMatchObject({ locationId: null });
+  });
+
+  test('is hidden and not sent for a retired pair', async () => {
+    const onSubmit = mock(async (_values: unknown) => {});
+    renderForm(onSubmit, { showLocation: false });
+
+    expect(screen.queryByRole('combobox', { name: 'Location' })).toBeNull();
+    await submit(onSubmit);
+
+    expect(onSubmit.mock.calls[0]?.[0]).not.toHaveProperty('locationId');
   });
 });

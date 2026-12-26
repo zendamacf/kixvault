@@ -191,7 +191,10 @@
     "restoreSneaker": "Failed to restore pair",
     "loadNotifications": "Failed to load notifications",
     "markNotificationsRead": "Failed to mark notifications as read",
-    "loadSummary": "Could not load this summary."
+    "loadSummary": "Could not load this summary.",
+    "loadLocations": "Failed to load locations",
+    "saveLocation": "Failed to save location",
+    "deleteLocation": "Failed to delete location"
   },
   "condition": {
     "deadstock": "Deadstock",
@@ -608,6 +611,7 @@
       "facts": {
         "size": "Size",
         "condition": "Condition",
+        "location": "Location",
         "worn": "Worn",
         "paid": "Paid",
         "costPerWear": "Cost per wear",
@@ -963,5 +967,26 @@
     "badge": "Rep",
     "batch": "{{batch}} batch",
     "noMarketValue": "Reps have no resale value in KixVault."
+  },
+  "locations": {
+    "fieldLabel": "Location",
+    "none": "No location",
+    "all": "All locations",
+    "addTitle": "Add a location",
+    "addDescription": "Name a place where you store pairs.",
+    "addSubmit": "Add location",
+    "renameTitle": "Rename location",
+    "renameDescription": "The new name shows on every pair in {{name}}.",
+    "renameSubmit": "Rename",
+    "renameLabel": "Rename {{name}}",
+    "nameLabel": "Name",
+    "namePlaceholder": "Hall closet",
+    "deleteLabel": "Delete {{name}}",
+    "deleteTitle": "Delete {{name}}?",
+    "deleteDescription": "Pairs stored here stay in your vault, but they will have no location.",
+    "deleteConfirm": "Delete location",
+    "settingsTitle": "Locations",
+    "settingsDescription": "The places where you store your pairs. Choose one when you add or edit a pair.",
+    "empty": "You have no locations yet."
   }
 }
