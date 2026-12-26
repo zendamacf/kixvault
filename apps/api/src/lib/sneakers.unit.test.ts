@@ -58,6 +58,7 @@ function createSneakerRow(overrides: Partial<SneakerRow> = {}): SneakerRow {
     manualMarketValueSetAt: null,
     isReplica: false,
     replicaBatch: null,
+    locationId: null,
     primaryImageId: null,
     searchVector: "'air':1 'max':2 'nike':3",
     createdAt: new Date('2024-01-01T00:00:00.000Z'),
@@ -119,6 +120,7 @@ describe('formatSneaker', () => {
       purchasePrice: 180,
       purchaseDate: '2024-06-15',
       notes: 'Deadstock pickup',
+      location: null,
       sku: 'TEST-SKU-001',
       primaryImage: {
         id: '22222222-2222-4222-8222-222222222222',
@@ -409,6 +411,7 @@ describe('retiring pairs', () => {
       departedOn: new Date('2025-03-01T00:00:00.000Z'),
       salePrice: '250.5',
       departureNotes: 'Sold on eBay',
+      locationId: null,
     });
   });
 

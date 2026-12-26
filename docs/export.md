@@ -32,5 +32,6 @@ The header names and their order are stable. **Changing, renaming, reordering or
 | `added_at` | When the pair was added, ISO 8601 in UTC |
 | `is_replica` | `true` for a rep, else `false` |
 | `replica_batch` | Factory batch of a rep, for example `LJR`. Empty when unknown or not a rep |
+| `location` | Name of the place where the pair is stored. Empty when not set |
 
 Amounts are always USD, whatever display currency you picked.

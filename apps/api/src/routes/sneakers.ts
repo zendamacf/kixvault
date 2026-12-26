@@ -23,6 +23,7 @@ import { getRequestClientIp } from '../lib/client-ip';
 import { db } from '../lib/db';
 import { enqueueImageFetches } from '../lib/image-fetch-queue';
 import { isKicksdbConfigured } from '../lib/kicksdb';
+import { buildLocationCondition, getLocationError } from '../lib/locations';
 import {
   getCatalogProductWithPrices,
   getPriceSnapshotsForSneaker,
@@ -93,6 +94,10 @@ export const sneakerRoutes = new Hono<ApiEnv>()
       filters.push(authenticityCondition);
     }
 
+    if (query.location) {
+      filters.push(buildLocationCondition(query.location));
+    }
+
     const sortColumn = {
       created_at: sneakers.createdAt,
       purchase_date: sneakers.purchaseDate,
@@ -157,6 +162,12 @@ export const sneakerRoutes = new Hono<ApiEnv>()
         return c.json({ error: replica.error }, 422);
       }
 
+      const locationError = await getLocationError(user?.id ?? '', input.locationId);
+
+      if (locationError) {
+        return c.json({ error: locationError }, 422);
+      }
+
       try {
         const { product: catalogProduct, variantPrices } = await getCatalogProductWithPrices(
           input.catalogSource,
@@ -177,6 +188,7 @@ export const sneakerRoutes = new Hono<ApiEnv>()
             purchasePrice: input.purchasePrice?.toString() ?? null,
             purchaseDate: parsePurchaseDate(input.purchaseDate),
             notes: input.notes ?? null,
+            locationId: input.locationId ?? null,
             sku: catalogProduct.sku,
             catalogSource: catalogProduct.catalogSource,
             catalogId: catalogProduct.catalogId,
@@ -303,6 +315,12 @@ export const sneakerRoutes = new Hono<ApiEnv>()
       return c.json({ error: replica.error }, 422);
     }
 
+    const locationError = await getLocationError(user?.id ?? '', input.locationId);
+
+    if (locationError) {
+      return c.json({ error: locationError }, 422);
+    }
+
     const [row] = await db
       .insert(sneakers)
       .values({
@@ -317,6 +335,7 @@ export const sneakerRoutes = new Hono<ApiEnv>()
         purchasePrice: input.purchasePrice?.toString() ?? null,
         purchaseDate: parsePurchaseDate(input.purchaseDate),
         notes: input.notes ?? null,
+        locationId: input.locationId ?? null,
         sku: input.sku ?? null,
         catalogSource: input.catalogSource ?? null,
         catalogId: input.catalogId ?? null,
@@ -387,6 +406,16 @@ export const sneakerRoutes = new Hono<ApiEnv>()
 
     if (!replicaUpdate.ok) {
       return c.json({ error: replicaUpdate.error }, 422);
+    }
+
+    if (input.locationId && isRetired(existing)) {
+      return c.json({ error: 'A retired pair cannot have a location' }, 422);
+    }
+
+    const locationError = await getLocationError(user?.id ?? '', input.locationId);
+
+    if (locationError) {
+      return c.json({ error: locationError }, 422);
     }
 
     const updates = { ...buildSneakerUpdate(existing, input), ...replicaUpdate.value };

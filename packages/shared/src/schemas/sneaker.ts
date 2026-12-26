@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { departureTypes, sizeSystems, sneakerConditions } from '../types';
 import { catalogSources } from './catalog';
+import { locationFilterSchema, locationIdField } from './location';
 import { isWearDateAllowed } from './wear';
 
 export const sneakerImageUrlSchema = z.string().trim().url().max(2000);
@@ -61,6 +62,7 @@ export const createSneakerSchema = z.object({
   purchasePrice: optionalNumericField,
   purchaseDate: dateField,
   notes: z.string().trim().max(2000).optional().nullable(),
+  locationId: locationIdField,
   ...sneakerCatalogFields,
   ...sneakerReplicaFields,
 });
@@ -79,6 +81,7 @@ export const createSneakerFromCatalogSchema = z.object({
   purchasePrice: optionalNumericField,
   purchaseDate: dateField,
   notes: z.string().trim().max(2000).optional().nullable(),
+  locationId: locationIdField,
   ...sneakerReplicaFields,
 });
 
@@ -138,6 +141,8 @@ export const listSneakersQuerySchema = z.object({
   departureType: z.enum(departureTypes).optional(),
   /** All pairs by default. `replica` lists only reps, `authentic` only other pairs. */
   authenticity: z.enum(sneakerAuthenticityFilters).default('all'),
+  /** A location id, or `none` for pairs without a location. */
+  location: locationFilterSchema.optional(),
   sort: z
     .enum(['created_at', 'purchase_date', 'purchase_price', 'brand', 'departed_on', 'wear_count'])
     .default('created_at'),

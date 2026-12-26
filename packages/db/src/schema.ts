@@ -92,6 +92,26 @@ export const sessions = pgTable('sessions', {
   expiresAt: timestamp('expires_at', { withTimezone: true, mode: 'date' }).notNull(),
 });
 
+/** A place where the owner stores pairs, for example `Hall closet`. */
+export const locations = pgTable(
+  'locations',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    userId: text('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    name: text('name').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true, mode: 'date' }).notNull().defaultNow(),
+    updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'date' })
+      .notNull()
+      .defaultNow()
+      .$onUpdate(() => new Date()),
+  },
+  (table) => [
+    uniqueIndex('locations_user_id_name_unique').on(table.userId, sql`lower(${table.name})`),
+  ],
+);
+
 export const sneakers = pgTable(
   'sneakers',
   {
@@ -130,6 +150,8 @@ export const sneakers = pgTable(
     isReplica: boolean('is_replica').notNull().default(false),
     /** Collectors tell reps of the same pair apart by factory batch, for example `LJR`. */
     replicaBatch: text('replica_batch'),
+    /** Where the pair is stored. Null means no location, and is always null for a retired pair. */
+    locationId: uuid('location_id').references(() => locations.id, { onDelete: 'set null' }),
     /** When the daily job last sent a wear reminder for this pair. */
     lastWearReminderAt: timestamp('last_wear_reminder_at', { withTimezone: true, mode: 'date' }),
     searchVector: tsvector('search_vector')
@@ -157,6 +179,7 @@ export const sneakers = pgTable(
     index('sneakers_search_vector_idx').using('gin', table.searchVector),
     uniqueIndex('sneakers_primary_image_id_unique').on(table.primaryImageId),
     index('sneakers_user_id_departure_type_idx').on(table.userId, table.departureType),
+    index('sneakers_location_id_idx').on(table.locationId),
   ],
 );
 
@@ -275,6 +298,7 @@ export const wishlistItems = pgTable(
 export const usersRelations = relations(users, ({ many }) => ({
   sessions: many(sessions),
   sneakers: many(sneakers),
+  locations: many(locations),
   auditEvents: many(auditEvents),
   notifications: many(notifications),
   monthlySummaries: many(monthlySummaries),
@@ -385,6 +409,14 @@ export const sneakerGallery360Images = pgTable(
   ],
 );
 
+export const locationsRelations = relations(locations, ({ one, many }) => ({
+  user: one(users, {
+    fields: [locations.userId],
+    references: [users.id],
+  }),
+  sneakers: many(sneakers),
+}));
+
 export const sneakersRelations = relations(sneakers, ({ one, many }) => ({
   user: one(users, {
     fields: [sneakers.userId],
@@ -393,6 +425,10 @@ export const sneakersRelations = relations(sneakers, ({ one, many }) => ({
   primaryImage: one(sneakerImages, {
     fields: [sneakers.primaryImageId],
     references: [sneakerImages.id],
+  }),
+  location: one(locations, {
+    fields: [sneakers.locationId],
+    references: [locations.id],
   }),
   gallery360Images: many(sneakerGallery360Images),
   wears: many(sneakerWears),

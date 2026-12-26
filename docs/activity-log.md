@@ -9,7 +9,7 @@ Events older than **90 days** are not returned in the activity feed. Stored rows
 ## What is recorded
 
 - Sign-in, sign-out, and account creation
-- Adding, updating, or removing sneakers (brand and model names only in the timeline; notes and other personal fields are not copied into the log)
+- Adding, updating, or removing sneakers (brand and model names only in the timeline; notes, locations and other personal fields are not copied into the log)
 - Marking a pair as a rep, or as not a rep (only the change itself; the batch is not copied into the log)
 - Retiring a pair (the way it left the vault, such as sold or gifted) and restoring it. The sale price, date, and notes are not copied into the log
 - Logging or removing a wear
