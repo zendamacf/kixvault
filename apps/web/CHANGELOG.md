@@ -1,5 +1,12 @@
 # @kixvault/web
 
+## 0.16.0
+
+### Minor Changes
+
+- e64ba04: Save where each pair is stored. Pick a location when you add or edit a pair, filter your collection by location, and manage your locations in settings.
+- 5cb0377: Add a chart of pairs per location to analytics. It appears when a pair has a location.
+
 ## 0.15.0
 
 ### Minor Changes
