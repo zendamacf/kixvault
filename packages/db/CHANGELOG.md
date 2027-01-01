@@ -1,5 +1,14 @@
 # @kixvault/db
 
+## 0.9.1
+
+### Patch Changes
+
+- e72aa86: Updated dependencies:
+  
+  - @types/bun from 1.4.4 to 1.4.5
+  - postgres from 4.0.0 to 4.2.0
+
 ## 0.9.0
 
 ### Minor Changes
